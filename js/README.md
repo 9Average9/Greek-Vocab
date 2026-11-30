@@ -22,6 +22,14 @@ Code that does something when the app starts (listeners, start-up calls,
 
 - `data/`: large built-in data (practice sentences, Bible journeys, Advanced
   Greek check and quiz answers).
+- `studies.js`, `study-community.js`: personal studies, the library and
+  workspace, the word log, and the community study board.
+- `maps.js`: Bible journeys and the atlas.
+- `reading-plan.js`, `device-backup.js`, `memorization.js`, `habits.js`,
+  `calendar.js`: one file per tool.
+
+Within each file the code keeps its original order. A tool's start-up lines
+(listeners, `window.x = ...` exports, values read from storage) stay in app.js.
 
 ## Adding a file
 
@@ -35,7 +43,8 @@ The release `sed` updates both versions, and `npm test` checks both.
 ## Checking a move
 
 `tests/tools/globals-snapshot.js` opens the app, tours the main screens, and
-records every top-level name from app.js and js/, plus any page errors.
+opens every tool on the All Tools page, and records every top-level name from
+app.js and js/, plus any page errors.
 Compare a checkout from before the move with the current one:
 
     git worktree add ../before origin/main

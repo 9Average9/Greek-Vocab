@@ -1,0 +1,1734 @@
+// Reading plans: building, saving and syncing plans, guided reading, the Today tab and Home card.
+// Moved out of app.js as-is. Loaded just before app.js; see js/README.md.
+
+/* =========================
+   READING PLAN
+   A full-screen tool that turns a scripture goal (whole Bible, a testament,
+   the gospels, or any custom selection) plus a deadline into a daily reading
+   pace, with optional commit to the Habit Builder. Self-contained: it carries
+   its own canonical book + chapter-count table so it never waits on the large
+   Rhema text files to load.
+========================= */
+
+const RP_BOOKS = [
+  { code:"GEN", name:"Genesis", t:"OT", ch:50 },   { code:"EXO", name:"Exodus", t:"OT", ch:40 },
+  { code:"LEV", name:"Leviticus", t:"OT", ch:27 }, { code:"NUM", name:"Numbers", t:"OT", ch:36 },
+  { code:"DEU", name:"Deuteronomy", t:"OT", ch:34 }, { code:"JOS", name:"Joshua", t:"OT", ch:24 },
+  { code:"JDG", name:"Judges", t:"OT", ch:21 },    { code:"RUT", name:"Ruth", t:"OT", ch:4 },
+  { code:"1SA", name:"1 Samuel", t:"OT", ch:31 },  { code:"2SA", name:"2 Samuel", t:"OT", ch:24 },
+  { code:"1KI", name:"1 Kings", t:"OT", ch:22 },   { code:"2KI", name:"2 Kings", t:"OT", ch:25 },
+  { code:"1CH", name:"1 Chronicles", t:"OT", ch:29 }, { code:"2CH", name:"2 Chronicles", t:"OT", ch:36 },
+  { code:"EZR", name:"Ezra", t:"OT", ch:10 },      { code:"NEH", name:"Nehemiah", t:"OT", ch:13 },
+  { code:"EST", name:"Esther", t:"OT", ch:10 },    { code:"JOB", name:"Job", t:"OT", ch:42 },
+  { code:"PSA", name:"Psalms", t:"OT", ch:150 },   { code:"PRO", name:"Proverbs", t:"OT", ch:31 },
+  { code:"ECC", name:"Ecclesiastes", t:"OT", ch:12 }, { code:"SNG", name:"Song of Solomon", t:"OT", ch:8 },
+  { code:"ISA", name:"Isaiah", t:"OT", ch:66 },    { code:"JER", name:"Jeremiah", t:"OT", ch:52 },
+  { code:"LAM", name:"Lamentations", t:"OT", ch:5 }, { code:"EZK", name:"Ezekiel", t:"OT", ch:48 },
+  { code:"DAN", name:"Daniel", t:"OT", ch:12 },    { code:"HOS", name:"Hosea", t:"OT", ch:14 },
+  { code:"JOL", name:"Joel", t:"OT", ch:3 },       { code:"AMO", name:"Amos", t:"OT", ch:9 },
+  { code:"OBA", name:"Obadiah", t:"OT", ch:1 },    { code:"JON", name:"Jonah", t:"OT", ch:4 },
+  { code:"MIC", name:"Micah", t:"OT", ch:7 },      { code:"NAM", name:"Nahum", t:"OT", ch:3 },
+  { code:"HAB", name:"Habakkuk", t:"OT", ch:3 },   { code:"ZEP", name:"Zephaniah", t:"OT", ch:3 },
+  { code:"HAG", name:"Haggai", t:"OT", ch:2 },     { code:"ZEC", name:"Zechariah", t:"OT", ch:14 },
+  { code:"MAL", name:"Malachi", t:"OT", ch:4 },
+  { code:"MAT", name:"Matthew", t:"NT", ch:28 },   { code:"MRK", name:"Mark", t:"NT", ch:16 },
+  { code:"LUK", name:"Luke", t:"NT", ch:24 },      { code:"JHN", name:"John", t:"NT", ch:21 },
+  { code:"ACT", name:"Acts", t:"NT", ch:28 },      { code:"ROM", name:"Romans", t:"NT", ch:16 },
+  { code:"1CO", name:"1 Corinthians", t:"NT", ch:16 }, { code:"2CO", name:"2 Corinthians", t:"NT", ch:13 },
+  { code:"GAL", name:"Galatians", t:"NT", ch:6 },  { code:"EPH", name:"Ephesians", t:"NT", ch:6 },
+  { code:"PHP", name:"Philippians", t:"NT", ch:4 }, { code:"COL", name:"Colossians", t:"NT", ch:4 },
+  { code:"1TH", name:"1 Thessalonians", t:"NT", ch:5 }, { code:"2TH", name:"2 Thessalonians", t:"NT", ch:3 },
+  { code:"1TI", name:"1 Timothy", t:"NT", ch:6 },  { code:"2TI", name:"2 Timothy", t:"NT", ch:4 },
+  { code:"TIT", name:"Titus", t:"NT", ch:3 },      { code:"PHM", name:"Philemon", t:"NT", ch:1 },
+  { code:"HEB", name:"Hebrews", t:"NT", ch:13 },   { code:"JAS", name:"James", t:"NT", ch:5 },
+  { code:"1PE", name:"1 Peter", t:"NT", ch:5 },    { code:"2PE", name:"2 Peter", t:"NT", ch:3 },
+  { code:"1JN", name:"1 John", t:"NT", ch:5 },     { code:"2JN", name:"2 John", t:"NT", ch:1 },
+  { code:"3JN", name:"3 John", t:"NT", ch:1 },     { code:"JUD", name:"Jude", t:"NT", ch:1 },
+  { code:"REV", name:"Revelation", t:"NT", ch:22 }
+];
+const RP_BOOK_BY_CODE = Object.fromEntries(RP_BOOKS.map(b => [b.code, b]));
+const RP_CANON_INDEX = Object.fromEntries(RP_BOOKS.map((b, i) => [b.code, i]));
+const RP_GOSPELS = ["MAT","MRK","LUK","JHN"];
+// Book-level chronological-ish order (approximate — good enough for "read it in
+// roughly the order events happened / letters were written").
+const RP_CHRONO = [
+  "JOB","GEN","EXO","LEV","NUM","DEU","JOS","JDG","RUT","1SA","2SA","PSA","1CH","2CH",
+  "PRO","ECC","SNG","1KI","2KI","JON","AMO","HOS","ISA","MIC","NAM","ZEP","HAB","JER",
+  "LAM","OBA","EZK","DAN","EZR","EST","NEH","HAG","ZEC","MAL","JOL",
+  "LUK","MRK","MAT","JHN","ACT","1TH","2TH","1CO","2CO","GAL","ROM","EPH","PHP","COL",
+  "PHM","1TI","TIT","1PE","JAS","2TI","HEB","2PE","JUD","1JN","2JN","3JN","REV"
+];
+const RP_CHRONO_INDEX = Object.fromEntries(RP_CHRONO.map((c, i) => [c, i]));
+const RP_PLANS_KEY = "rp_plans_v1";
+const RP_ACTIVE_KEY = "rp_active_plan_v1";
+// The plan's book table uses a few different codes from the reader (Rhēma).
+const RP_TO_RHEMA = { JHN: "JOH", MRK: "MAR", JAS: "JAM", "1JN": "1JO", "2JN": "2JO", "3JN": "3JO" };
+function _rpRhemaBook(code) { return RP_TO_RHEMA[code] || code; }
+
+let _rpState = null;
+function _rpFreshState() {
+  return {
+    scope: "whole",          // whole | ot | nt | gospels | custom
+    customMode: "browse",    // browse | type
+    browseBooks: new Set(),  // Set<code> whole-book selection
+    typeText: "",
+    timeframe: "year",       // year | month | m3 | m6 | y1 | custom
+    customDate: "",          // YYYY-MM-DD
+    order: "straight",       // straight | chronological | fresh
+    reminderOn: false,
+    reminderTime: "08:00",
+    name: "",
+    nameEdited: false,
+    editingId: null,
+    committedHabitId: null,
+    partners: new Set(),     // friends tagged on the plan's habit
+    partnersTouched: false
+  };
+}
+
+function openReadingPlanPage(tab) {
+  setNavActive('reading-plan');
+  hideBottomNav();
+  showScreen('readingPlanPage');
+  hideBottomNav();
+  if (!_rpState) _rpState = _rpFreshState();
+  rpRenderForm();
+  rpRenderSaved();
+  setReadingPlanTab(tab || (rpActivePlan() ? 'today' : 'new'));
+  setTimeout(_applyPendingAppUpdateReload, 50);
+}
+function closeReadingPlan() { showNavPage('home'); }
+
+function setReadingPlanTab(tab) {
+  const hasActive = !!rpActivePlan();
+  if (tab === 'today' && !hasActive) tab = 'new';
+  const todayTab = document.getElementById('rpTabToday');
+  todayTab?.classList.toggle('hidden', !hasActive);
+  todayTab?.classList.toggle('active', tab === 'today');
+  document.getElementById('rpTodayView')?.classList.toggle('hidden', tab !== 'today');
+  if (tab === 'today') rpRenderToday();
+  document.getElementById('rpTabNew')?.classList.toggle('active', tab === 'new');
+  document.getElementById('rpTabSaved')?.classList.toggle('active', tab === 'saved');
+  document.getElementById('rpNewView')?.classList.toggle('hidden', tab !== 'new');
+  document.getElementById('rpSavedView')?.classList.toggle('hidden', tab !== 'saved');
+  if (tab === 'saved') rpRenderSaved();
+  const scroll = document.querySelector('#readingPlanPage .rp-scroll');
+  if (scroll) scroll.scrollTop = 0;
+}
+
+/* ---------- selection → chapter math ---------- */
+function _rpScopeBooks(st = _rpState) {
+  const s = st;
+  if (s.scope === "whole") return RP_BOOKS.map(b => b.code);
+  if (s.scope === "ot") return RP_BOOKS.filter(b => b.t === "OT").map(b => b.code);
+  if (s.scope === "nt") return RP_BOOKS.filter(b => b.t === "NT").map(b => b.code);
+  if (s.scope === "gospels") return RP_GOSPELS.slice();
+  return null; // custom handled separately
+}
+
+// Returns normalized segments [{code, from, to}] honoring scope/custom selection.
+function rpSegments(st = _rpState) {
+  const s = st;
+  const codes = _rpScopeBooks(s);
+  if (codes) return codes.map(code => ({ code, from: 1, to: RP_BOOK_BY_CODE[code].ch }));
+  // custom
+  if (s.customMode === "type") {
+    const parsed = rpParseReferences(s.typeText);
+    if (parsed.length) return parsed;
+    return [];
+  }
+  const books = s.browseBooks instanceof Set ? [...s.browseBooks] : (s.browseBooks || []);
+  return books
+    .sort((a, b) => RP_CANON_INDEX[a] - RP_CANON_INDEX[b])
+    .map(code => ({ code, from: 1, to: RP_BOOK_BY_CODE[code].ch }));
+}
+
+// Flat ordered chapter list for the chosen reading order.
+function rpFlatChapters(segments, order, perDayHint = null) {
+  // canonical flat list first
+  let flat = [];
+  segments
+    .slice()
+    .sort((a, b) => RP_CANON_INDEX[a.code] - RP_CANON_INDEX[b.code])
+    .forEach(seg => {
+      const b = RP_BOOK_BY_CODE[seg.code];
+      const from = Math.max(1, seg.from || 1);
+      const to = Math.min(b.ch, seg.to || b.ch);
+      for (let c = from; c <= to; c++) flat.push({ code: seg.code, name: b.name, ch: c });
+    });
+  if (order === "chronological") {
+    flat.sort((a, b) => {
+      const ia = RP_CHRONO_INDEX[a.code] ?? 999, ib = RP_CHRONO_INDEX[b.code] ?? 999;
+      return ia !== ib ? ia - ib : a.ch - b.ch;
+    });
+  } else if (order === "fresh") {
+    // Spread book-runs evenly across the whole plan so it still bounces between
+    // books, but without forcing every single chapter to come from a different
+    // book. This keeps days readable, e.g. "Genesis 1-4, 2 Kings 3-4".
+    const groups = {};
+    flat.forEach(it => { (groups[it.code] = groups[it.code] || []).push(it); });
+    const keyed = [];
+    const blockSize = Math.max(1, Math.min(6, perDayHint || 1, Math.ceil((perDayHint || 1) / 2)));
+    Object.keys(groups).forEach(code => {
+      const arr = groups[code];
+      const chunks = [];
+      for (let i = 0; i < arr.length; i += blockSize) chunks.push(arr.slice(i, i + blockSize));
+      chunks.forEach((chunk, i) => keyed.push({
+        chunk,
+        pos: (i + 0.5) / chunks.length,
+        ci: RP_CANON_INDEX[code]
+      }));
+    });
+    keyed.sort((a, b) => (a.pos !== b.pos ? a.pos - b.pos : a.ci - b.ci));
+    flat = keyed.flatMap(k => k.chunk);
+  } else if (order === "balanced") {
+    flat = _rpBalancedOrder(flat, perDayHint);
+  }
+  return flat;
+}
+
+// Balanced mix: every day takes a share of each stream — the Old Testament,
+// Psalms & Proverbs, and the New Testament — sized so all three finish together
+// (a day of four chapters reads like "Genesis 1–2, Psalm 1, Matthew 1"). Each
+// day is exactly perDay chapters, so the daily slices line up with the mix.
+function _rpBalancedOrder(flat, perDay) {
+  const wis = c => c === "PSA" || c === "PRO";
+  const streams = [
+    flat.filter(i => RP_BOOK_BY_CODE[i.code].t === "OT" && !wis(i.code)),
+    flat.filter(i => wis(i.code)),
+    flat.filter(i => RP_BOOK_BY_CODE[i.code].t === "NT")
+  ].filter(st => st.length);
+  if (streams.length < 2) return flat;
+  const P = Math.max(1, perDay || 1);
+  const total = flat.length;
+  const pos = streams.map(() => 0);
+  const out = [];
+  while (out.length < total) {
+    const take = Math.min(P, total - out.length);
+    const after = out.length + take;
+    // How far each stream should be by the end of this day, then hand out the
+    // day's chapters one at a time to whichever stream is furthest behind.
+    const need = streams.map((st, k) => st.length * after / total - pos[k]);
+    const q = streams.map(() => 0);
+    for (let n = 0; n < take; n++) {
+      let best = -1;
+      for (let k = 0; k < streams.length; k++) {
+        if (pos[k] + q[k] >= streams[k].length) continue;
+        if (best < 0 || need[k] - q[k] > need[best] - q[best]) best = k;
+      }
+      if (best < 0) break;
+      q[best]++;
+    }
+    streams.forEach((st, k) => { out.push(...st.slice(pos[k], pos[k] + q[k])); pos[k] += q[k]; });
+  }
+  return out;
+}
+
+function _rpStartOfDay(d) { const x = new Date(d); x.setHours(0,0,0,0); return x; }
+function rpEndDate(st = _rpState) {
+  const s = st;
+  const now = _rpStartOfDay(new Date());
+  if (s.timeframe === "year") return new Date(now.getFullYear(), 11, 31);
+  if (s.timeframe === "month") return new Date(now.getFullYear(), now.getMonth() + 1, 0);
+  if (s.timeframe === "m3") { const d = new Date(now); d.setMonth(d.getMonth() + 3); return d; }
+  if (s.timeframe === "m6") { const d = new Date(now); d.setMonth(d.getMonth() + 6); return d; }
+  if (s.timeframe === "y1") { const d = new Date(now); d.setFullYear(d.getFullYear() + 1); return d; }
+  if (s.timeframe === "custom" && s.customDate) return _rpStartOfDay(s.customDate + "T00:00:00");
+  return null;
+}
+function rpDaysAvailable(st = _rpState) {
+  const end = rpEndDate(st);
+  if (!end) return null;
+  const now = _rpStartOfDay(new Date());
+  const diff = Math.round((end - now) / 86400000) + 1; // inclusive of today
+  return diff;
+}
+
+function rpCompute(st = _rpState) {
+  const segments = rpSegments(st);
+  const baseFlat = rpFlatChapters(segments, st.order === "chronological" ? "chronological" : "straight");
+  const total = baseFlat.length;
+  const days = rpDaysAvailable(st);
+  const end = rpEndDate(st);
+  let perDay = null, finishDate = null;
+  if (total > 0 && days && days > 0) {
+    perDay = Math.max(1, Math.ceil(total / days));
+    const daysNeeded = Math.ceil(total / perDay);
+    finishDate = new Date(_rpStartOfDay(new Date()).getTime() + (daysNeeded - 1) * 86400000);
+  }
+  const flat = (st.order === "fresh" || st.order === "balanced") ? rpFlatChapters(segments, st.order, perDay) : baseFlat;
+  return { segments, flat, total, days, perDay, end, finishDate };
+}
+
+// Build the per-day schedule starting today: [{ date:'YYYY-MM-DD', reading:'Genesis 1–4' }].
+function rpDailySchedule(calc) {
+  const out = [];
+  if (!calc.total || !calc.perDay) return out;
+  const start = _rpStartOfDay(new Date());
+  let day = 0;
+  for (let i = 0; i < calc.flat.length; i += calc.perDay) {
+    const chunk = calc.flat.slice(i, i + calc.perDay);
+    const d = new Date(start.getTime() + day * 86400000);
+    const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+    out.push({ date: key, reading: rpFmtReading(chunk) });
+    day++;
+  }
+  return out;
+}
+// Rebuild a transient state object from a stored plan so we can recompute it.
+function rpCfgFromPlan(p) {
+  return {
+    scope: p.scope, customMode: p.customMode || "browse",
+    browseBooks: new Set(p.browseBooks || []), typeText: p.typeText || "",
+    timeframe: p.timeframe, customDate: p.customDate || "", order: p.order
+  };
+}
+
+/* ---------- formatting ---------- */
+function rpFmtDate(d) {
+  if (!d) return "—";
+  return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+}
+function rpScopeLabel(st = _rpState) {
+  const s = st;
+  if (s.scope === "whole") return "Whole Bible";
+  if (s.scope === "ot") return "Old Testament";
+  if (s.scope === "nt") return "New Testament";
+  if (s.scope === "gospels") return "The Gospels";
+  const segs = rpSegments(s);
+  if (!segs.length) return "Custom selection";
+  if (segs.length <= 3) return segs.map(rpSegLabel).join(", ");
+  return `${segs.length} selections`;
+}
+function rpSegLabel(seg) {
+  const b = RP_BOOK_BY_CODE[seg.code];
+  if (!b) return "";
+  if ((seg.from || 1) === 1 && (seg.to || b.ch) === b.ch) return b.name;
+  if ((seg.from || 1) === (seg.to || b.ch)) return `${b.name} ${seg.from}`;
+  return `${b.name} ${seg.from || 1}–${seg.to || b.ch}`;
+}
+function rpOrderLabel(o) {
+  return o === "chronological" ? "Chronological" : o === "fresh" ? "Fresh mix" : o === "balanced" ? "Balanced mix" : "Straight through";
+}
+// Compress a chapter list (one day's reading) into "Genesis 1–4, Exodus 1".
+function rpFmtReading(items) {
+  if (!items || !items.length) return "—";
+  const out = [];
+  let cur = null;
+  items.forEach(it => {
+    if (cur && cur.code === it.code && it.ch === cur.last + 1) { cur.last = it.ch; return; }
+    if (cur) out.push(cur);
+    cur = { code: it.code, name: it.name, first: it.ch, last: it.ch };
+  });
+  if (cur) out.push(cur);
+  return out.map(r => r.first === r.last ? `${r.code === "PSA" ? "Psalm" : r.name} ${r.first}` : `${r.name} ${r.first}–${r.last}`).join(", ");
+}
+
+/* ---------- reference text parser ---------- */
+function _rpNormName(s) { return String(s).toLowerCase().replace(/\s+/g, " ").trim(); }
+function rpParseReferences(text) {
+  if (!text) return [];
+  const segs = [];
+  String(text).split(/[,;\n]+/).forEach(rawTok => {
+    const tok = _rpNormName(rawTok);
+    if (!tok) return;
+    // split trailing chapter spec: e.g. "1 john 1-3" -> name="1 john" range="1-3"
+    const m = tok.match(/^(.*?)(?:\s+(\d+)\s*(?:[-–]\s*(\d+))?(?::\d+)?)?$/);
+    if (!m) return;
+    let namePart = (m[1] || "").trim();
+    const chA = m[2] ? parseInt(m[2], 10) : null;
+    const chB = m[3] ? parseInt(m[3], 10) : null;
+    if (!namePart && chA) { namePart = (m[0] || "").replace(/[\d\s:–-]+$/, "").trim(); }
+    let code = RP_NAME_LOOKUP[namePart] || RP_NAME_LOOKUP[namePart.replace(/\s/g, "")];
+    if (!code) return;
+    const b = RP_BOOK_BY_CODE[code];
+    let from = chA ? Math.max(1, Math.min(b.ch, chA)) : 1;
+    let to = chB ? Math.max(from, Math.min(b.ch, chB)) : (chA ? from : b.ch);
+    segs.push({ code, from, to });
+  });
+  return segs;
+}
+
+/* ---------- form rendering ---------- */
+function rpChip(label, active, onclick, sub) {
+  return `<button type="button" class="rp-chip${active ? " active" : ""}" onclick="${onclick}">${label}${sub ? `<span class="rp-chip-sub">${sub}</span>` : ""}</button>`;
+}
+function rpRenderForm() {
+  const host = document.getElementById('rpNewView');
+  if (!host) return;
+  const s = _rpState;
+  const calc = rpCompute();
+
+  const scopeChips = [
+    ["whole","Whole Bible","1,189 ch"],
+    ["ot","Old Testament","929 ch"],
+    ["nt","New Testament","260 ch"],
+    ["gospels","Gospels","89 ch"],
+    ["custom","Custom","Pick your own"]
+  ].map(([v,l,sub]) => rpChip(l, s.scope === v, `rpSetScope('${v}')`, sub)).join("");
+
+  const tfChips = [
+    ["year","By end of year",`${new Date().getFullYear()}`],
+    ["month","By end of month",""],
+    ["m3","3 months",""],
+    ["m6","6 months",""],
+    ["y1","One year",""],
+    ["custom","Custom date",""]
+  ].map(([v,l,sub]) => rpChip(l, s.timeframe === v, `rpSetTimeframe('${v}')`, sub)).join("");
+
+  const orderChips = [
+    ["straight","Straight through","In canonical order"],
+    ["chronological","Chronological","Roughly in time order"],
+    ["fresh","Fresh mix","Bounce between books"],
+    ["balanced","Balanced mix","OT, Psalms & NT mixed"]
+  ].map(([v,l,sub]) => rpChip(l, s.order === v, `rpSetOrder('${v}')`, sub)).join("");
+
+  let customBlock = "";
+  if (s.scope === "custom") {
+    const segs = rpSegments();
+    const summary = segs.length
+      ? segs.map(rpSegLabel).join(", ")
+      : `<span class="rp-muted">Nothing selected yet</span>`;
+    customBlock = `
+      <div class="rp-subcard">
+        <div class="rp-mode-toggle">
+          <button class="${s.customMode==='browse'?'active':''}" onclick="rpSetCustomMode('browse')"><span class="material-symbols-outlined">checklist</span>Pick books</button>
+          <button class="${s.customMode==='type'?'active':''}" onclick="rpSetCustomMode('type')"><span class="material-symbols-outlined">edit</span>Type references</button>
+        </div>
+        ${s.customMode === "browse"
+          ? `<button class="rp-picker-open" onclick="openRpBookPicker()"><span class="material-symbols-outlined">menu_book</span>Choose books</button>
+             <div class="rp-selection-summary">${summary}</div>`
+          : `<textarea id="rpTypeInput" class="rp-textarea" placeholder="e.g. John, Romans 1–8, Psalms 1-50, 1 John" oninput="rpOnTypeInput(this.value)">${s.typeText.replace(/</g,"&lt;")}</textarea>
+             <div class="rp-selection-summary">${segs.length ? `Recognized: ${summary}` : `<span class="rp-muted">Type book names with optional chapter ranges, separated by commas.</span>`}</div>`}
+      </div>`;
+  }
+
+  const customDateBlock = s.timeframe === "custom"
+    ? `<input type="date" id="rpCustomDate" class="rp-date" value="${s.customDate}" min="${_rpTodayKeyLocal()}" onchange="rpOnCustomDate(this.value)"/>`
+    : "";
+
+  host.innerHTML = `
+    <p class="rp-welcome">Set a scripture goal and we'll work out the daily pace to finish on time.</p>
+
+    <div class="rp-step">
+      <div class="rp-step-label"><span class="rp-step-num">1</span> What do you want to read?</div>
+      <div class="rp-chip-row">${scopeChips}</div>
+      ${customBlock}
+    </div>
+
+    <div class="rp-step">
+      <div class="rp-step-label"><span class="rp-step-num">2</span> Finish by when?</div>
+      <div class="rp-chip-row">${tfChips}</div>
+      ${customDateBlock}
+    </div>
+
+    <div class="rp-step">
+      <div class="rp-step-label"><span class="rp-step-num">3</span> Reading order</div>
+      <div class="rp-chip-row" id="rpOrderChips">${orderChips}</div>
+    </div>
+
+    <div class="rp-calc" id="rpCalc">${rpCalcInner(calc)}</div>
+
+    <div class="rp-step">
+      <div class="rp-step-label"><span class="rp-step-num">4</span> Name this plan</div>
+      <input type="text" id="rpNameInput" class="rp-name-input" placeholder="${rpDefaultName(calc)}" value="${(s.name||"").replace(/"/g,'&quot;')}" oninput="rpOnNameInput(this.value)"/>
+    </div>
+
+    <div class="rp-step">
+      <div class="rp-step-label"><span class="rp-step-num">5</span> Reminder</div>
+      <div class="rp-reminder">
+        <button type="button" class="rp-switch${s.reminderOn ? " on" : ""}" role="switch" aria-checked="${s.reminderOn}" onclick="rpToggleReminder()">
+          <span class="rp-switch-track"><span class="rp-switch-thumb"></span></span>
+          <span class="rp-switch-label">Daily reading reminder</span>
+        </button>
+        ${s.reminderOn ? `<div class="rp-reminder-time">
+          <label for="rpReminderTime">Remind me at</label>
+          <input type="time" id="rpReminderTime" class="rp-date" value="${s.reminderTime}" onchange="rpOnReminderTime(this.value)"/>
+          <p class="rp-reminder-hint">You'll get a daily “Reading Plan” notification — <em>“It's ${rpFmtDate(_rpStartOfDay(new Date()))}, time to read ${rpFmtReading((calc.flat||[]).slice(0, calc.perDay||1))}.”</em> </p>
+        </div>` : ""}
+      </div>
+    </div>
+
+    <div class="rp-step">
+      <div class="rp-step-label"><span class="rp-step-num">6</span> Read with friends</div>
+      <p class="rp-step-hint">Tag friends as accountability partners. They're added to this plan's habit in Habit Builder and get a notification each time you finish a day's reading.</p>
+      <div class="habit-friend-picker rp-friend-picker" id="rpFriendsList"></div>
+    </div>
+
+    <div class="rp-actions rp-actions-one">
+      <button class="rp-btn rp-btn-primary" onclick="rpSavePlan()" id="rpSaveBtn"><span class="material-symbols-outlined">${s.editingId ? "check" : "play_arrow"}</span>${s.editingId ? "Save changes" : "Start plan"}</button>
+    </div>
+    <p class="rp-actions-note">${window.Auth?.getCurrentUser?.()?.uid
+      ? "Your plan is added to Habit Builder, so each day you read counts toward your streak."
+      : "Sign in to track your streak in Habit Builder and read with friends."}</p>
+    ${s.editingId ? `<button class="rp-cancel-edit" onclick="rpCancelEdit()">Cancel edit</button>` : ""}
+  `;
+  _rpRenderFriendPicker();
+}
+function _rpRenderFriendPicker() {
+  const el = document.getElementById('rpFriendsList');
+  if (!el) return;
+  if (!window.Auth?.getCurrentUser?.()?.uid) {
+    el.innerHTML = '<p class="study-board-empty">Sign in to read with friends.</p>';
+    return;
+  }
+  _renderHabitFriendPicker('rpFriendsList', _rpState.partners, 'rpToggleFriend');
+}
+function rpToggleFriend(uid) {
+  const set = _rpState.partners;
+  if (set.has(uid)) set.delete(uid); else set.add(uid);
+  _rpState.partnersTouched = true;
+  const el = document.getElementById('rpFriendsList');
+  if (el) _drawFriendChips(el, (friendsList || []).filter(Boolean), set, 'rpToggleFriend');
+}
+
+function rpCalcInner(calc) {
+  if (!calc.total) {
+    return `<div class="rp-calc-empty"><span class="material-symbols-outlined">menu_book</span> Pick what to read to see your daily pace.</div>`;
+  }
+  if (!calc.days || calc.days <= 0) {
+    return `<div class="rp-calc-empty rp-calc-warn"><span class="material-symbols-outlined">event_busy</span> That deadline is in the past — pick a later date.</div>`;
+  }
+  const day1 = calc.flat.slice(0, calc.perDay);
+  const day2 = calc.flat.slice(calc.perDay, calc.perDay * 2);
+  const finishEarly = calc.finishDate && calc.end && (calc.finishDate < _rpStartOfDay(calc.end));
+  return `
+    <div class="rp-calc-hero">
+      <div class="rp-calc-big"><strong>${calc.perDay}</strong><span>chapter${calc.perDay>1?"s":""} / day</span></div>
+      <div class="rp-calc-meta">
+        <div><span class="material-symbols-outlined">menu_book</span> ${calc.total.toLocaleString()} chapters total</div>
+        <div><span class="material-symbols-outlined">event</span> Finish by ${rpFmtDate(calc.end)}</div>
+        <div><span class="material-symbols-outlined">calendar_month</span> ${calc.days.toLocaleString()} days available</div>
+        ${finishEarly ? `<div class="rp-calc-good"><span class="material-symbols-outlined">check_circle</span> At this pace you'd finish ${rpFmtDate(calc.finishDate)}</div>` : ""}
+      </div>
+    </div>
+    <div class="rp-preview">
+      <div class="rp-preview-title">Sample days</div>
+      <div class="rp-preview-row"><span>Day 1</span> ${rpFmtReading(day1)}</div>
+      ${day2.length ? `<div class="rp-preview-row"><span>Day 2</span> ${rpFmtReading(day2)}</div>` : ""}
+    </div>`;
+}
+
+function rpRefreshCalc() {
+  const el = document.getElementById('rpCalc');
+  if (el) el.innerHTML = rpCalcInner(rpCompute());
+  // keep the name placeholder fresh
+  const nameInput = document.getElementById('rpNameInput');
+  if (nameInput && !_rpState.name) nameInput.placeholder = rpDefaultName(rpCompute());
+}
+
+function rpDefaultName(calc) {
+  const s = _rpState;
+  if (s.scope === "whole" && (s.timeframe === "year" || s.timeframe === "y1")) return "Bible in a Year";
+  if (s.scope === "nt") return "New Testament Journey";
+  if (s.scope === "ot") return "Old Testament Journey";
+  if (s.scope === "gospels") return "Through the Gospels";
+  return `${rpScopeLabel()} Reading Plan`;
+}
+
+/* ---------- form input handlers ---------- */
+function rpSetScope(v) { _rpState.scope = v; rpRenderForm(); }
+function rpSetTimeframe(v) { _rpState.timeframe = v; rpRenderForm(); }
+function rpSetOrder(v) { _rpState.order = v; rpRefreshCalc(); _rpSyncOrderChips(); }
+function _rpSyncOrderChips() {
+  document.querySelectorAll('#rpOrderChips .rp-chip').forEach((c, i) => {
+    c.classList.toggle('active', ["straight","chronological","fresh","balanced"][i] === _rpState.order);
+  });
+}
+function rpSetCustomMode(m) { _rpState.customMode = m; rpRenderForm(); }
+function rpOnTypeInput(v) { _rpState.typeText = v; rpRefreshCalc(); _rpUpdateTypeSummary(); }
+function _rpUpdateTypeSummary() {
+  const segs = rpSegments();
+  const el = document.querySelector('#rpNewView .rp-subcard .rp-selection-summary');
+  if (el) el.innerHTML = segs.length ? `Recognized: ${segs.map(rpSegLabel).join(", ")}` : `<span class="rp-muted">Type book names with optional chapter ranges, separated by commas.</span>`;
+}
+function rpOnCustomDate(v) { _rpState.customDate = v; rpRefreshCalc(); }
+function rpOnNameInput(v) { _rpState.name = v; _rpState.nameEdited = true; }
+function rpToggleReminder() { _rpState.reminderOn = !_rpState.reminderOn; rpRenderForm(); }
+function rpOnReminderTime(v) { _rpState.reminderTime = v || "08:00"; }
+function _rpTodayKeyLocal() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+}
+
+/* ---------- book picker ---------- */
+let _rpPickerSel = null;
+function openRpBookPicker() {
+  _rpPickerSel = new Set(_rpState.browseBooks);
+  document.getElementById('rpBookPickerOverlay')?.classList.remove('hidden');
+  rpRenderQuickRow();
+  rpRenderBookList();
+  rpUpdatePickerCount();
+}
+function closeRpBookPicker() { document.getElementById('rpBookPickerOverlay')?.classList.add('hidden'); }
+function rpRenderQuickRow() {
+  const row = document.getElementById('rpQuickRow');
+  if (!row) return;
+  const quick = [
+    ["All", "all"], ["Old Testament","ot"], ["New Testament","nt"],
+    ["Gospels","gospels"], ["Torah","torah"], ["Clear","clear"]
+  ];
+  row.innerHTML = quick.map(([l,v]) => `<button class="rp-quick" onclick="rpQuickSelect('${v}')">${l}</button>`).join("");
+}
+function rpQuickSelect(kind) {
+  if (kind === "clear") _rpPickerSel = new Set();
+  else if (kind === "all") _rpPickerSel = new Set(RP_BOOKS.map(b => b.code));
+  else if (kind === "ot") RP_BOOKS.filter(b => b.t==="OT").forEach(b => _rpPickerSel.add(b.code));
+  else if (kind === "nt") RP_BOOKS.filter(b => b.t==="NT").forEach(b => _rpPickerSel.add(b.code));
+  else if (kind === "gospels") RP_GOSPELS.forEach(c => _rpPickerSel.add(c));
+  else if (kind === "torah") ["GEN","EXO","LEV","NUM","DEU"].forEach(c => _rpPickerSel.add(c));
+  rpRenderBookList();
+  rpUpdatePickerCount();
+}
+function rpRenderBookList(filter) {
+  const list = document.getElementById('rpBookList');
+  if (!list) return;
+  const q = _rpNormName(filter || "");
+  let html = "";
+  let lastT = null;
+  RP_BOOKS.forEach(b => {
+    if (q && !_rpNormName(b.name).includes(q)) return;
+    if (b.t !== lastT) {
+      html += `<div class="rp-book-sep">${b.t === "OT" ? "Old Testament" : "New Testament"}</div>`;
+      lastT = b.t;
+    }
+    const on = _rpPickerSel.has(b.code);
+    html += `<button class="rp-book-row${on ? " selected" : ""}" onclick="rpToggleBook('${b.code}')">
+      <span class="rp-book-check"><span class="material-symbols-outlined">${on ? "check_circle" : "radio_button_unchecked"}</span></span>
+      <span class="rp-book-name">${b.name}</span>
+      <span class="rp-book-ch">${b.ch} ch</span>
+    </button>`;
+  });
+  list.innerHTML = html || `<div class="rp-muted" style="padding:18px;text-align:center">No books match.</div>`;
+}
+function rpFilterBooks(v) { rpRenderBookList(v); }
+function rpToggleBook(code) {
+  if (_rpPickerSel.has(code)) _rpPickerSel.delete(code); else _rpPickerSel.add(code);
+  rpRenderBookList(document.getElementById('rpBookSearch')?.value || "");
+  rpUpdatePickerCount();
+}
+function rpUpdatePickerCount() {
+  const el = document.getElementById('rpPickerCount');
+  if (!el) return;
+  const codes = [..._rpPickerSel];
+  const ch = codes.reduce((sum, c) => sum + (RP_BOOK_BY_CODE[c]?.ch || 0), 0);
+  el.textContent = codes.length ? `${codes.length} book${codes.length>1?"s":""} · ${ch.toLocaleString()} chapters` : "Nothing selected";
+}
+function applyRpBookPicker() {
+  _rpState.browseBooks = new Set(_rpPickerSel);
+  closeRpBookPicker();
+  rpRenderForm();
+}
+
+/* ---------- save / commit ---------- */
+// One save at a time: a second tap while the first is still talking to Habit
+// Builder used to make a second plan and a second habit.
+async function rpSavePlan() {
+  if (rpSavePlan._busy) return;
+  rpSavePlan._busy = true;
+  const btn = document.getElementById('rpSaveBtn');
+  const label = btn?.innerHTML;
+  if (btn) { btn.disabled = true; btn.classList.add('is-busy'); btn.innerHTML = '<span class="material-symbols-outlined rp-spin">progress_activity</span>Starting…'; }
+  try { await _rpSavePlanNow(); }
+  finally {
+    rpSavePlan._busy = false;
+    const b = document.getElementById('rpSaveBtn');
+    if (b && b === btn && document.body.contains(b)) { b.disabled = false; b.classList.remove('is-busy'); b.innerHTML = label; }
+  }
+}
+async function _rpSavePlanNow() {
+  const calc = rpCompute();
+  if (!calc.total) { _showStudyToast("Pick what to read first"); return; }
+  if (!calc.days || calc.days <= 0) { _showStudyToast("Pick a deadline in the future"); return; }
+  const s = _rpState;
+  const name = (s.name || rpDefaultName(calc)).trim() || rpDefaultName(calc);
+  const now = Date.now();
+  const prevPlan = s.editingId ? rpLoadPlans().find(p => p.id === s.editingId) : null;
+  const plan = {
+    id: s.editingId || ("rp_" + now.toString(36) + Math.random().toString(36).slice(2, 6)),
+    name,
+    scope: s.scope,
+    customMode: s.customMode,
+    browseBooks: [...s.browseBooks],
+    typeText: s.typeText,
+    timeframe: s.timeframe,
+    customDate: s.customDate,
+    order: s.order,
+    reminderOn: s.reminderOn,
+    reminderTime: s.reminderTime,
+    scopeLabel: rpScopeLabel(),
+    total: calc.total,
+    perDay: calc.perDay,
+    days: calc.days,
+    startDate: prevPlan?.startDate || _rpTodayKeyLocal(),
+    endDate: calc.end ? `${calc.end.getFullYear()}-${String(calc.end.getMonth()+1).padStart(2,"0")}-${String(calc.end.getDate()).padStart(2,"0")}` : "",
+    habitId: s.committedHabitId || null,
+    partners: [...(s.partners || [])],
+    createdAt: now,
+    updatedAt: now
+  };
+
+  const plans = rpLoadPlans();
+  const existingIdx = plans.findIndex(p => p.id === plan.id);
+  if (existingIdx >= 0) { plan.createdAt = plans[existingIdx].createdAt || now; plan.habitId = plans[existingIdx].habitId || plan.habitId; }
+  // Progress: where today's reading comes from. A new plan (or one whose
+  // books/order changed) starts fresh today; a new deadline keeps your place
+  // and re-paces what's left; anything else (name, reminder) changes nothing.
+  const prev = existingIdx >= 0 ? _rpNormalizePlan(plans[existingIdx]) : null;
+  const sameContent = prev && prev.scope === plan.scope && (prev.customMode || "browse") === plan.customMode &&
+    JSON.stringify([...(prev.browseBooks || [])].sort()) === JSON.stringify([...plan.browseBooks].sort()) &&
+    (prev.typeText || "") === (plan.typeText || "") && prev.order === plan.order;
+  if (!sameContent) {
+    if (prev && (prev.read || 0) > 0 && !confirm("Changing what you read starts this plan over from today. Continue?")) return;
+    Object.assign(plan, { startDate: _rpTodayKeyLocal(), mixHint: calc.perDay, read: 0, log: {}, session: null,
+      anchor: { date: _rpTodayKeyLocal(), idx: 0, perDay: calc.perDay } });
+  } else {
+    Object.assign(plan, { mixHint: prev.mixHint, read: prev.read || 0, log: prev.log || {}, session: prev.session || null, anchor: prev.anchor });
+    if (prev.timeframe !== plan.timeframe || (prev.customDate || "") !== (plan.customDate || "")) {
+      _rpReanchor(plan, plan.endDate);
+    } else {
+      plan.perDay = prev.anchor.perDay;
+      plan.days = prev.days;
+    }
+  }
+
+  // Signed in: every plan lives on Habit Builder too (streak, friends,
+  // reminders, the quiz after each day).
+  if (window.Auth?.getCurrentUser?.()?.uid) {
+    const habitId = await rpCommitToHabit(plan, { partnersTouched: s.partnersTouched || !plan.habitId });
+    if (habitId) plan.habitId = habitId;
+  }
+
+  if (existingIdx >= 0) plans[existingIdx] = plan; else plans.push(plan);
+  rpPersistPlans(plans);
+  // A newly made plan becomes the one you're reading.
+  if (existingIdx < 0 || !rpActivePlan()) rpSetActivePlan(plan.id, true);
+
+  _rpState = _rpFreshState();
+  rpRenderForm();
+  rpRenderSaved();
+  setReadingPlanTab(rpActivePlan()?.id === plan.id ? 'today' : 'saved');
+  _rpRefreshSurfaces();
+  const verb = existingIdx >= 0 ? "Plan updated" : "Plan started";
+  _showStudyToast(plan.habitId
+    ? (plan.partners.length ? `${verb} · ${plan.partners.length} friend${plan.partners.length > 1 ? "s" : ""} will be notified` : `${verb} · tracking in Habit Builder`)
+    : verb);
+}
+
+async function rpCommitToHabit(plan, opts = {}) {
+  if (!plan.anchor) _rpNormalizePlan(plan);
+  const uid = window.Auth?.getCurrentUser?.()?.uid;
+  if (!uid) { _showStudyToast("Sign in to add it to Habit Builder"); return null; }
+  const endDateObj = plan.endDate ? _rpStartOfDay(plan.endDate + "T00:00:00") : null;
+  const desc = `${plan.scopeLabel} · ${plan.total.toLocaleString()} chapters · ~${plan.perDay}/day · ${rpOrderLabel(plan.order)} · finish by ${rpFmtDate(endDateObj)}`;
+  let habitId = plan.habitId || null;
+  try {
+    if (habitId) {
+      // Partners: the plan's tagged friends when they were changed here;
+      // otherwise leave the habit's partners (maybe set in Habit Builder) alone.
+      const ok = await window.Habits?.update?.(uid, habitId, {
+        name: plan.name, description: desc, scheduleType: "daily", icon: "auto_stories", color: "#0d9488",
+        ...(opts.partnersTouched ? { accountabilityUids: plan.partners || [] } : {})
+      });
+      if (ok === false) habitId = null; // deleted in Habit Builder: make a new one
+    }
+    if (!habitId) {
+      habitId = await window.Habits?.create?.(uid, {
+        name: plan.name, description: desc, scheduleType: "daily", icon: "auto_stories", color: "#0d9488",
+        id: plan.id, accountabilityUids: plan.partners || []
+      }) || null;
+    }
+  } catch (e) { console.warn("reading plan habit commit failed", e); _showStudyToast("Could not reach Habit Builder"); return null; }
+  if (!habitId) return null;
+
+  // Each day's reading goes into the habit's note calendar (the reminder and
+  // the quiz after each day read it from there).
+  const reminderOn = !!(plan.reminderOn && plan.reminderTime);
+  const ok = await _rpSeedHabitCalendar(plan, uid, habitId);
+  if (!ok) _showStudyToast("Couldn't add the daily readings to your habit calendar");
+
+  // Daily reminder at the chosen time.
+  if (reminderOn) {
+    await rpRegisterReminder(uid, habitId, plan);
+  }
+  return habitId;
+}
+
+async function rpRegisterReminder(uid, habitId, plan) {
+  try {
+    if (typeof Notification === "undefined") { _showStudyToast("Reminders aren't supported on this device"); return; }
+    let permission = Notification.permission;
+    if (permission !== "granted") {
+      try { permission = await Notification.requestPermission(); } catch { permission = "denied"; }
+    }
+    if (permission !== "granted") { _showStudyToast("Allow notifications to get reading reminders"); return; }
+    try { await window.FCM?.registerToken?.(uid); } catch {}
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const ok = await window.HabitReminders?.save?.(uid, habitId, plan.name, {
+      enabled: true, frequency: "daily", times: [plan.reminderTime], timezone, kind: "reading-plan"
+    });
+    if (ok) _showStudyToast(`Daily reminder set for ${plan.reminderTime}`);
+  } catch (e) { console.warn("reading plan reminder failed", e); }
+}
+
+/* ---------- saved plans ---------- */
+function rpLoadPlans() {
+  try { return JSON.parse(localStorage.getItem(RP_PLANS_KEY) || "[]"); } catch { return []; }
+}
+// Saving stamps each changed plan with a new revision (_rev) and remembers
+// deleted plans, so the cloud copy can follow (see _rpCloudFlush).
+function rpPersistPlans(plans) {
+  let prev = [];
+  try { prev = JSON.parse(localStorage.getItem(RP_PLANS_KEY) || "[]"); } catch {}
+  const prevById = new Map(prev.map(p => [p.id, p]));
+  const bare = x => { const { _rev, ...rest } = x || {}; return JSON.stringify(rest); };
+  const now = Date.now();
+  const dirty = new Set();
+  plans.forEach(p => {
+    const old = prevById.get(p.id);
+    if (!old || bare(old) !== bare(p)) { p._rev = Math.max(now, (old?._rev || 0) + 1); dirty.add(p.id); }
+    else if (!p._rev && old._rev) p._rev = old._rev;
+  });
+  const ids = new Set(plans.map(p => p.id));
+  const dead = _rpTombstones();
+  prev.forEach(p => { if (!ids.has(p.id)) { dead[p.id] = now; dirty.add(p.id); } });
+  if (dirty.size) _rpSaveTombstones(dead);
+  try { localStorage.setItem(RP_PLANS_KEY, JSON.stringify(plans)); } catch {}
+  if (dirty.size) _rpCloudQueue(dirty);
+}
+
+/* Cloud sync for reading plans: the same plans (and progress) on every device
+   you sign in on. Each plan is one doc in users/{uid}/readingPlans; the
+   newer revision wins, deleted plans stay deleted, and plans made before
+   signing in are uploaded once you do. */
+const RP_DEAD_KEY = "rp_deleted_v1";
+const RP_ACTIVE_REV_KEY = "rp_active_rev_v1";
+function _rpTombstones() { try { return JSON.parse(localStorage.getItem(RP_DEAD_KEY) || "{}") || {}; } catch { return {}; } }
+function _rpSaveTombstones(t) { try { localStorage.setItem(RP_DEAD_KEY, JSON.stringify(t)); } catch {} }
+function _rpActiveRev() { try { return Number(localStorage.getItem(RP_ACTIVE_REV_KEY) || 0); } catch { return 0; } }
+let _rpCloudTimer = 0;
+const _rpCloudDirty = new Set();
+function _rpCloudQueue(ids) {
+  ids.forEach(i => _rpCloudDirty.add(i));
+  clearTimeout(_rpCloudTimer);
+  _rpCloudTimer = setTimeout(_rpCloudFlush, 1200);
+}
+async function _rpCloudFlush() {
+  const uid = window.Auth?.getCurrentUser?.()?.uid;
+  if (!uid || !window.Auth?.saveReadingPlanDoc) return; // stays dirty; the next sign-in sync uploads it
+  const ids = [..._rpCloudDirty];
+  _rpCloudDirty.clear();
+  const plans = rpLoadPlans();
+  const dead = _rpTombstones();
+  for (const id of ids) {
+    let ok = true;
+    if (id === "_active") ok = await window.Auth.saveReadingPlanDoc(uid, "_active", { activeId: _rpActiveId(), rev: _rpActiveRev() || Date.now() });
+    else {
+      const p = plans.find(x => x.id === id);
+      if (p) ok = await window.Auth.saveReadingPlanDoc(uid, id, { data: JSON.stringify(p), rev: p._rev || p.updatedAt || 1 });
+      else if (dead[id]) ok = await window.Auth.saveReadingPlanDoc(uid, id, { deleted: true, rev: dead[id] });
+    }
+    if (!ok) _rpCloudDirty.add(id);
+  }
+}
+let _rpCloudUnsub = null;
+function _rpStartCloudSync() {
+  _rpCloudUnsub?.(); _rpCloudUnsub = null;
+  if (window.RHEMA_MV_SLOT) return;
+  const uid = window.Auth?.getCurrentUser?.()?.uid;
+  if (!uid || !window.Auth?.listenReadingPlans) return;
+  // Plans on this device that belong to a different account stay with that
+  // account (they're already in its cloud); plans made while signed out are
+  // adopted by whoever signs in.
+  try {
+    const owner = localStorage.getItem("rp_sync_uid");
+    if (owner && owner !== uid) {
+      [RP_PLANS_KEY, RP_ACTIVE_KEY, RP_DEAD_KEY, RP_ACTIVE_REV_KEY].forEach(k => localStorage.removeItem(k));
+      _rpCloudDirty.clear();
+    }
+    localStorage.setItem("rp_sync_uid", uid);
+  } catch {}
+  _rpCloudUnsub = window.Auth.listenReadingPlans(uid, cloud => {
+    try { _rpMergeCloud(cloud); } catch (e) { console.warn("reading plan sync", e); }
+  });
+}
+
+function _rpMergeCloud(cloud) {
+  let local = [];
+  try { local = JSON.parse(localStorage.getItem(RP_PLANS_KEY) || "[]"); } catch {}
+  const byId = new Map(local.map(p => [p.id, p]));
+  const dead = _rpTombstones();
+  const rev = p => p?._rev || p?.updatedAt || 1;
+  const push = new Set();
+  let changed = false;
+  for (const [id, c] of Object.entries(cloud || {})) {
+    if (id === "_active") continue;
+    const mine = byId.get(id);
+    const crev = Number(c.rev || 0);
+    if (c.deleted) {
+      if (mine && rev(mine) <= crev) { byId.delete(id); changed = true; }
+      else if (mine) push.add(id);
+      if (!(dead[id] >= crev)) dead[id] = crev;
+      continue;
+    }
+    let cp = null;
+    try { cp = JSON.parse(c.data || "null"); } catch {}
+    if (!cp || !cp.id) continue;
+    if (dead[id] && dead[id] >= crev) { push.add(id); continue; } // deleted here after that version
+    if (!mine || crev > rev(mine)) { cp._rev = crev; byId.set(id, cp); changed = true; }
+    else if (rev(mine) > crev) push.add(id);
+  }
+  // Plans and deletions the cloud hasn't seen yet (e.g. made before signing in).
+  for (const p of byId.values()) if (!cloud?.[p.id]) push.add(p.id);
+  for (const id of Object.keys(dead)) if (!cloud?.[id] && !byId.has(id)) push.add(id);
+  if (changed) { try { localStorage.setItem(RP_PLANS_KEY, JSON.stringify([...byId.values()])); } catch {} }
+  _rpSaveTombstones(dead);
+  const ca = cloud?._active;
+  if (ca && Number(ca.rev || 0) > _rpActiveRev()) {
+    if (!ca.activeId || byId.has(ca.activeId)) {
+      try {
+        ca.activeId ? localStorage.setItem(RP_ACTIVE_KEY, ca.activeId) : localStorage.removeItem(RP_ACTIVE_KEY);
+        localStorage.setItem(RP_ACTIVE_REV_KEY, String(ca.rev));
+      } catch {}
+      changed = true;
+    }
+  } else if (_rpActiveId() && _rpActiveRev() >= Number(ca?.rev || 0) && (!ca || ca.activeId !== _rpActiveId())) {
+    if (!_rpActiveRev()) { try { localStorage.setItem(RP_ACTIVE_REV_KEY, String(Date.now())); } catch {} }
+    push.add("_active");
+  }
+  if (changed) _rpRefreshSurfaces();
+  if (push.size) _rpCloudQueue(push);
+}
+function rpRenderSaved() {
+  const host = document.getElementById('rpSavedView');
+  if (!host) return;
+  const plans = rpLoadPlans().map(_rpNormalizePlan).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  if (!plans.length) {
+    host.innerHTML = `<div class="rp-empty"><span class="material-symbols-outlined">bookmarks</span><p>No saved plans yet.</p><button class="rp-btn rp-btn-primary" onclick="setReadingPlanTab('new')">Create a plan</button></div>`;
+    return;
+  }
+  const activeId = _rpActiveId();
+  host.innerHTML = plans.map(p => {
+    const st = _rpPlanStatus(p);
+    const pct = st.total ? Math.round(st.read / st.total * 100) : 0;
+    const isActive = p.id === activeId;
+    return `<div class="rp-saved-card${isActive ? ' is-current' : ''}">
+      <div class="rp-saved-top">
+        <strong>${(p.name||"Reading plan").replace(/</g,"&lt;")}</strong>
+        ${isActive ? `<span class="rp-badge rp-badge-current"><span class="material-symbols-outlined">bookmark</span> Current</span>` : ""}
+        ${p.habitId ? `<span class="rp-badge"><span class="material-symbols-outlined">task_alt</span> Habit</span>` : ""}
+      </div>
+      <div class="rp-saved-sub">${p.scopeLabel || ""}</div>
+      <div class="rp-saved-progress"><span style="width:${pct}%"></span></div>
+      <div class="rp-saved-stats">
+        <span><strong>${pct}%</strong> read</span>
+        <span><strong>${st.P}</strong>/day</span>
+        <span>${(st.total||0).toLocaleString()} ch</span>
+        <span>by ${rpFmtDate(st.finish)}</span>
+        <span>${rpOrderLabel(p.order)}</span>
+      </div>
+      <div class="rp-saved-actions">
+        ${isActive
+          ? `<button onclick="setReadingPlanTab('today')"><span class="material-symbols-outlined">today</span>Today</button>`
+          : `<button onclick="rpSetActivePlan('${p.id}')"><span class="material-symbols-outlined">bookmark_add</span>Make current</button>`}
+        <button onclick="rpViewPlan('${p.id}')"><span class="material-symbols-outlined">visibility</span>View</button>
+        <button onclick="rpEditPlan('${p.id}')"><span class="material-symbols-outlined">edit</span>Edit</button>
+        ${p.habitId ? "" : `<button onclick="rpCommitSaved('${p.id}')"><span class="material-symbols-outlined">add_task</span>Add habit</button>`}
+        <button class="rp-del" onclick="rpDeletePlan('${p.id}')" aria-label="Delete plan"><span class="material-symbols-outlined">delete</span></button>
+      </div>
+    </div>`;
+  }).join("");
+}
+function rpEditPlan(id) {
+  const plan = rpLoadPlans().find(p => p.id === id);
+  if (!plan) return;
+  _rpState = _rpFreshState();
+  Object.assign(_rpState, {
+    scope: plan.scope, customMode: plan.customMode || "browse",
+    browseBooks: new Set(plan.browseBooks || []), typeText: plan.typeText || "",
+    timeframe: plan.timeframe, customDate: plan.customDate || "",
+    order: plan.order, reminderOn: !!plan.reminderOn, reminderTime: plan.reminderTime || "08:00",
+    name: plan.name, nameEdited: true,
+    editingId: plan.id, committedHabitId: plan.habitId || null
+  });
+  const onHabit = plan.habitId ? (_habitItems.find(h => h.id === plan.habitId)?.accountabilityUids || null) : null;
+  _rpState.partners = new Set(onHabit || plan.partners || []);
+  _rpState.partnersTouched = false;
+  setReadingPlanTab('new');
+  rpRenderForm();
+}
+// The full day-by-day schedule of a plan: every date with its reading, a check
+// on the days already read, and today's / the next reading highlighted. The next
+// unread day starts the guided reading; any other day opens in the reader.
+function rpViewPlan(id) {
+  const plan = _rpNormalizePlan(rpGetPlan(id));
+  if (!plan) return;
+  const overlay = document.getElementById('rpViewOverlay');
+  const nameEl = document.getElementById('rpViewName');
+  const subEl = document.getElementById('rpViewSub');
+  const metaEl = document.getElementById('rpViewMeta');
+  const listEl = document.getElementById('rpViewList');
+  if (!overlay || !listEl) return;
+  const st = _rpPlanStatus(plan);
+  const rows = _rpScheduleRows(plan, st);
+
+  if (nameEl) nameEl.textContent = plan.name || "Reading plan";
+  if (subEl) subEl.textContent = plan.scopeLabel || "";
+  if (metaEl) {
+    const pct = st.total ? Math.round(st.read / st.total * 100) : 0;
+    metaEl.innerHTML =
+      `<span><span class="material-symbols-outlined">menu_book</span>${(st.total || 0).toLocaleString()} chapters</span>` +
+      `<span><span class="material-symbols-outlined">done_all</span>${pct}% read</span>` +
+      `<span><span class="material-symbols-outlined">bolt</span>${st.P}/day</span>` +
+      `<span><span class="material-symbols-outlined">flag</span>by ${rpFmtDate(st.finish)}</span>` +
+      `<span><span class="material-symbols-outlined">sort</span>${rpOrderLabel(plan.order)}</span>`;
+  }
+  const todayKey = _rpTodayKeyLocal();
+  listEl.innerHTML = rows.length
+    ? rows.map((row, i) => {
+        const isToday = row.date === todayKey;
+        const isNext = st.next && row.start === st.next.start;
+        const d = _rpStartOfDay(row.date + "T00:00:00");
+        const dateLabel = d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+        const state = row.done ? ' is-done' : (row.date < todayKey ? ' is-missed' : '');
+        return `<button type="button" class="rp-view-row${isToday ? ' is-today' : ''}${isNext ? ' is-next' : ''}${state}" onclick="rpOpenScheduleRow('${plan.id}', ${row.start}, ${isNext ? 1 : 0})">
+          <span class="rp-view-daynum">${row.done ? '<span class="material-symbols-outlined">check</span>' : i + 1}</span>
+          <span class="rp-view-body">
+            <span class="rp-view-date">${dateLabel}${isToday ? ' &middot; Today' : ''}${isNext && !isToday ? (row.date < todayKey ? ' &middot; Catch up' : ' &middot; Up next') : ''}</span>
+            <span class="rp-view-ref">${(row.reading || '').replace(/</g, "&lt;")}</span>
+          </span>
+          ${isNext ? '<span class="material-symbols-outlined rp-view-go">play_circle</span>' : ''}
+        </button>`;
+      }).join("")
+    : `<div class="rp-empty"><span class="material-symbols-outlined">error</span><p>Couldn't rebuild this plan's schedule. Try editing it to refresh.</p></div>`;
+
+  overlay.classList.remove('hidden');
+  requestAnimationFrame(() => listEl.querySelector('.is-next, .is-today')?.scrollIntoView({ block: 'center' }));
+}
+function closeRpPlanView() {
+  document.getElementById('rpViewOverlay')?.classList.add('hidden');
+}
+function rpCancelEdit() { _rpState = _rpFreshState(); rpRenderForm(); }
+async function rpCommitSaved(id) {
+  if (rpCommitSaved._busy) return;
+  rpCommitSaved._busy = true;
+  try { await _rpCommitSavedNow(id); } finally { rpCommitSaved._busy = false; }
+}
+async function _rpCommitSavedNow(id) {
+  const plans = rpLoadPlans();
+  const plan = plans.find(p => p.id === id);
+  if (!plan) return;
+  const habitId = await rpCommitToHabit(plan, { partnersTouched: true });
+  if (habitId) { plan.habitId = habitId; plan.updatedAt = Date.now(); rpPersistPlans(plans); rpRenderSaved(); _rpRefreshSurfaces(); }
+}
+async function rpDeletePlan(id) {
+  const plans = rpLoadPlans();
+  const plan = plans.find(p => p.id === id);
+  if (!plan) return;
+  if (!confirm(`Delete "${plan.name}"?${plan.habitId ? "\n\n(The linked habit will stay in Habit Builder.)" : ""}`)) return;
+  rpPersistPlans(plans.filter(p => p.id !== id));
+  if (_rpActiveId() === id) rpSetActivePlan(null, true);
+  rpRenderSaved();
+  setReadingPlanTab('saved');
+  _rpRefreshSurfaces();
+  _showStudyToast("Plan deleted");
+}
+
+/* ---------- progress, current plan, guided reading ----------
+   A plan's chapters come in a fixed order (_rpPlanFlat). Progress is `read`:
+   how many of them are done, always whole days. `anchor` says how they map to
+   dates: from anchor.date, day k is chapters [idx + k·perDay, +perDay). Spreading
+   the rest out (or a new deadline) re-anchors at today from where you are. */
+function rpGetPlan(id) { return rpLoadPlans().find(p => p.id === id) || null; }
+function _rpActiveId() { try { return localStorage.getItem(RP_ACTIVE_KEY) || ""; } catch { return ""; } }
+function rpActivePlan() {
+  const id = _rpActiveId();
+  const p = id ? rpGetPlan(id) : null;
+  return p ? _rpNormalizePlan(p) : null;
+}
+function rpSetActivePlan(id, silent) {
+  try { id ? localStorage.setItem(RP_ACTIVE_KEY, id) : localStorage.removeItem(RP_ACTIVE_KEY); localStorage.setItem(RP_ACTIVE_REV_KEY, String(Date.now())); } catch {}
+  _rpCloudQueue(["_active"]);
+  if (silent) return;
+  rpRenderSaved();
+  setReadingPlanTab('today');
+  _rpRefreshSurfaces();
+  _showStudyToast("This is now your current plan");
+}
+function _rpWritePlan(plan) {
+  const plans = rpLoadPlans();
+  const i = plans.findIndex(p => p.id === plan.id);
+  if (i < 0) return;
+  plans[i] = plan;
+  rpPersistPlans(plans);
+}
+function _rpKeyOf(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
+function _rpAddDays(key, n) { const d = _rpStartOfDay(key + "T00:00:00"); d.setDate(d.getDate() + n); return _rpKeyOf(d); }
+function _rpDayDiff(a, b) { return Math.round((_rpStartOfDay(b + "T00:00:00") - _rpStartOfDay(a + "T00:00:00")) / 86400000); }
+function _rpWeekday(key) { return _rpStartOfDay(key + "T00:00:00").toLocaleDateString(undefined, { weekday: "long" }); }
+function _rpEsc(t) { return String(t ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+
+const _rpFlatCache = new Map();
+function _rpPlanFlat(plan) {
+  const key = JSON.stringify([plan.scope, plan.customMode, plan.browseBooks, plan.typeText, plan.order, plan.mixHint || plan.perDay]);
+  let flat = _rpFlatCache.get(key);
+  if (!flat) {
+    flat = rpFlatChapters(rpSegments(rpCfgFromPlan(plan)), plan.order, plan.mixHint || plan.perDay);
+    _rpFlatCache.set(key, flat);
+  }
+  return flat;
+}
+// Plans saved before progress tracking get an anchor at their start date and
+// are assumed to be on pace up to today (they had no way to mark days read).
+function _rpNormalizePlan(p) {
+  if (!p) return p;
+  if (p.anchor) { _rpFixFutureLog(p); return p; }
+  const today = _rpTodayKeyLocal();
+  const P = Math.max(1, p.perDay || 1);
+  const start = p.startDate && p.startDate <= today ? p.startDate : today;
+  p.mixHint = p.mixHint || P;
+  p.anchor = { date: start, idx: 0, perDay: P };
+  p.read = Math.min(_rpPlanFlat(p).length, Math.max(0, _rpDayDiff(start, today)) * P);
+  p.log = p.log || {};
+  p.session = null;
+  _rpWritePlan(p);
+  return p;
+}
+function _rpPlanStatus(plan) {
+  const flat = _rpPlanFlat(plan);
+  const total = flat.length;
+  const a = plan.anchor;
+  const P = Math.max(1, a.perDay || 1);
+  const today = _rpTodayKeyLocal();
+  const tj = _rpDayDiff(a.date, today);
+  const read = Math.min(Math.max(plan.read || 0, 0), total);
+  const dueBefore = Math.min(total, a.idx + Math.max(0, tj) * P);
+  const dueToday = Math.min(total, a.idx + Math.max(0, tj + 1) * P);
+  const behind = Math.max(0, dueBefore - read);
+  let next = null;
+  if (read < total) {
+    const j = Math.max(0, Math.floor((read - a.idx) / P));
+    const end = Math.min(total, Math.max(read + 1, a.idx + (j + 1) * P));
+    next = { j, start: read, end, date: _rpAddDays(a.date, j), chapters: flat.slice(read, end) };
+  }
+  const finish = _rpStartOfDay(_rpAddDays(a.date, Math.max(0, Math.ceil((total - a.idx) / P) - 1)) + "T00:00:00");
+  return {
+    flat, total, P, today, read, finish, next,
+    done: read >= total,
+    todayDone: read >= dueToday,
+    behind, behindDays: Math.ceil(behind / P),
+    dayNum: Math.max(1, _rpDayDiff(plan.startDate || a.date, today) + 1)
+  };
+}
+// Re-pace what's left from today so it finishes by endKey (or, if that date has
+// passed, keep the pace and move the finish date out).
+function _rpReanchor(plan, endKey) {
+  if (plan.anchor) _rpBackfillHistory(plan);
+  const total = _rpPlanFlat(plan).length;
+  const today = _rpTodayKeyLocal();
+  const read = Math.min(plan.read || 0, total);
+  const remaining = Math.max(0, total - read);
+  const daysLeft = endKey ? _rpDayDiff(today, endKey) + 1 : 0;
+  let P = Math.max(1, plan.anchor?.perDay || plan.perDay || 1);
+  if (daysLeft > 0 && remaining > 0) P = Math.max(1, Math.ceil(remaining / daysLeft));
+  plan.anchor = { date: today, idx: read, perDay: P };
+  plan.perDay = P;
+  plan.days = Math.max(1, Math.ceil(remaining / P));
+  if (!(daysLeft > 0)) plan.endDate = _rpAddDays(today, plan.days - 1);
+  plan.session = null;
+}
+function _rpScheduleRows(plan, st) {
+  st = st || _rpPlanStatus(plan);
+  // Days already read, as they were read (a day you read ahead shows
+  // everything you read that day), then the schedule from the anchor on.
+  const hist = (Array.isArray(plan.history) ? plan.history : [])
+    .filter(h => h.end > h.start && h.start < st.total)
+    .map(h => ({ date: h.date, start: h.start, end: Math.min(st.total, h.end), reading: rpFmtReading(st.flat.slice(h.start, Math.min(st.total, h.end))), done: true }));
+  const covered = i => hist.some(h => i >= h.start && i < h.end);
+  const histDates = new Set(hist.map(h => h.date));
+  const rows = [];
+  for (let start = plan.anchor.idx, j = 0; start < st.total; start += st.P, j++) {
+    const end = Math.min(st.total, start + st.P);
+    const date = _rpAddDays(plan.anchor.date, j);
+    const done = end <= st.read;
+    if (done && (histDates.has(date) || covered(start))) continue;
+    rows.push({ date, start, end, reading: rpFmtReading(st.flat.slice(start, end)), done });
+  }
+  return [...hist, ...rows].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.start - b.start));
+}
+// Record what was read on a day (a second reading the same day extends it).
+function _rpLogDay(plan, date, start, end) {
+  const h = plan.history = Array.isArray(plan.history) ? plan.history : [];
+  const cur = h.find(x => x.date === date);
+  if (cur) { cur.start = Math.min(cur.start, start); cur.end = Math.max(cur.end, end); }
+  else h.push({ date, start, end });
+  h.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.start - b.start));
+  if (h.length > 800) h.splice(0, h.length - 800);
+  plan.log = { ...(plan.log || {}), [date]: true };
+}
+function _rpTodayHistory(plan) {
+  const today = _rpTodayKeyLocal();
+  return (plan.history || []).find(h => h.date === today) || null;
+}
+// Reading ahead counts as today: today keeps today's date and lists all you
+// read, and the rest of the plan starts again tomorrow at the same pace, so
+// every later day moves up and the plan finishes sooner.
+// Before re-pacing, keep the days already read in the schedule's history.
+function _rpBackfillHistory(plan) {
+  const today = _rpTodayKeyLocal();
+  try {
+    _rpScheduleRows(plan).filter(r => r.done && r.date < today).forEach(r => {
+      if (!(plan.history || []).some(h => h.date === r.date)) _rpLogDay(plan, r.date, r.start, r.end);
+    });
+  } catch {}
+}
+function _rpPullForward(plan) {
+  _rpBackfillHistory(plan);
+  const today = _rpTodayKeyLocal(), tomorrow = _rpAddDays(today, 1);
+  const total = _rpPlanFlat(plan).length;
+  const read = Math.min(plan.read || 0, total);
+  const P = Math.max(1, plan.anchor?.perDay || plan.perDay || 1);
+  const left = Math.max(0, total - read);
+  plan.anchor = { date: tomorrow, idx: read, perDay: P };
+  plan.perDay = P;
+  plan.days = Math.max(1, Math.ceil(left / P));
+  plan.endDate = left ? _rpAddDays(tomorrow, Math.ceil(left / P) - 1) : today;
+  plan.session = null;
+}
+// Plans read ahead before this worked that way have days marked done on
+// future dates. Fold them into today, pull the schedule forward, and fix the
+// habit calendar (those future days go back to open).
+function _rpFixFutureLog(plan) {
+  const today = _rpTodayKeyLocal();
+  const future = Object.keys(plan.log || {}).filter(d => d > today && plan.log[d]).sort();
+  if (!future.length) { if (plan.habitFix?.length) setTimeout(() => _rpSyncAheadHabit(plan.id), 0); return; }
+  const last = future[future.length - 1];
+  const rows = _rpScheduleRows(plan).filter(r => r.done && r.date >= today && r.date <= last);
+  if (rows.length) _rpLogDay(plan, today, Math.min(...rows.map(r => r.start)), Math.max(...rows.map(r => r.end)));
+  future.forEach(d => { delete plan.log[d]; });
+  plan.log[today] = true;
+  if (Array.isArray(plan.history)) plan.history = plan.history.filter(h => h.date <= today);
+  _rpPullForward(plan);
+  plan.habitFix = [...new Set([...(plan.habitFix || []), ...future])];
+  _rpWritePlan(plan);
+  setTimeout(() => _rpSyncAheadHabit(plan.id), 0);
+}
+// Habit Builder after reading ahead: today checked with everything read
+// today; future days that had been checked go back to open; the calendar
+// notes for the coming days follow the new schedule.
+let _rpAheadSyncing = false;
+async function _rpSyncAheadHabit(planId) {
+  if (_rpAheadSyncing) return;
+  const plan = rpGetPlan(planId);
+  const uid = window.Auth?.getCurrentUser?.()?.uid;
+  if (!plan || !plan.habitId || !uid || !window.Habits?.setEntry) return;
+  _rpAheadSyncing = true;
+  try {
+    const today = _rpTodayKeyLocal();
+    const h = _rpTodayHistory(plan);
+    if (h) {
+      const note = `📖 ${rpFmtReading(_rpPlanFlat(plan).slice(h.start, h.end))}`;
+      await window.Habits.setEntry(uid, plan.habitId, { date: today, status: "success", comment: note, source: "reading-plan", notify: false });
+      const habit = _habitItems.find(x => x.id === plan.habitId);
+      if (habit) habit.entries = { ...(habit.entries || {}), [today]: { ...(habit.entries?.[today] || {}), date: today, status: "success", comment: note } };
+    }
+    for (const d of plan.habitFix || []) {
+      if (d <= today) continue;
+      await window.Habits.setEntry(uid, plan.habitId, { date: d, status: "open", comment: "", source: "reading-plan", notify: false });
+      const habit = _habitItems.find(x => x.id === plan.habitId);
+      if (habit?.entries?.[d]) habit.entries[d] = { ...habit.entries[d], status: "open" };
+    }
+    await _rpSeedHabitCalendar(plan, uid, plan.habitId);
+    const fresh = rpGetPlan(planId);
+    if (fresh) { delete fresh.habitFix; fresh.calendarSeeded = true; _rpWritePlan(fresh); }
+  } catch (e) { console.warn("read-ahead habit sync failed", e); }
+  finally { _rpAheadSyncing = false; }
+}
+// Today onward into the habit's note calendar (days already done keep their check).
+async function _rpSeedHabitCalendar(plan, uid, habitId) {
+  try {
+    const today = _rpTodayKeyLocal();
+    const entries = _rpScheduleRows(plan).filter(r => r.date >= today && !r.done).slice(0, 400)
+      .map(r => ({ date: r.date, status: "open", comment: `📖 ${r.reading}` }));
+    plan.calendarSeeded = true;
+    return !!(await window.Habits?.setEntriesBulk?.(uid, habitId, entries, { pruneFrom: today }));
+  } catch (e) { console.warn("reading plan calendar sync failed", e); return false; }
+}
+// One day's chapters as the parts you read in a row: Genesis 1–3, then Joshua 5–6.
+function _rpParts(chapters) {
+  const out = [];
+  chapters.forEach(it => {
+    const cur = out[out.length - 1];
+    if (cur && cur.code === it.code && it.ch === cur.last + 1) { cur.last = it.ch; return; }
+    out.push({ code: it.code, name: it.name, book: _rpRhemaBook(it.code), first: it.ch, last: it.ch });
+  });
+  return out;
+}
+function _rpPartLabel(p) {
+  const name = p.code === "PSA" && p.first === p.last ? "Psalm" : p.name;
+  return p.first === p.last ? `${name} ${p.first}` : `${name} ${p.first}–${p.last}`;
+}
+function _rpDayName(dateKey) {
+  const today = _rpTodayKeyLocal();
+  if (dateKey === today) return "today's reading";
+  if (dateKey === _rpAddDays(today, -1)) return "yesterday's reading";
+  if (dateKey < today) return `${_rpWeekday(dateKey)}'s reading`;
+  if (dateKey === _rpAddDays(today, 1)) return "tomorrow's reading";
+  return `${_rpWeekday(dateKey)}'s reading`;
+}
+function _rpCap(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+
+/* Guided reading: the day's parts open one after another in Rhēma. */
+let _rpSession = null;
+async function rpStartReading(planId) {
+  const plan = planId ? _rpNormalizePlan(rpGetPlan(planId)) : rpActivePlan();
+  if (!plan) { openReadingPlanPage('new'); return; }
+  const st = _rpPlanStatus(plan);
+  if (!st.next) { _showStudyToast("You've finished this plan! 🎉"); return; }
+  const parts = _rpParts(st.next.chapters);
+  const saved = plan.session && plan.session.start === st.next.start ? plan.session : null;
+  const part = saved ? Math.min(Math.max(0, saved.part || 0), parts.length - 1) : 0;
+  let ch = parts[part].first;
+  if (saved && saved.ch >= parts[part].first && saved.ch <= parts[part].last) ch = saved.ch;
+  _rpSession = { planId: plan.id, start: st.next.start, end: st.next.end, date: st.next.date, parts, part, done: false };
+  if (st.next.date > st.today) _rpSession.aheadOf = st.next.date;
+  closeRpPlanView();
+  await _rpOpenChapter(parts[part].book, ch, { show: true });
+}
+async function _rpOpenChapter(book, ch, opts = {}) {
+  if (opts.show) await showRhema();
+  try { rhemaForgetReturn(); } catch {}
+  try { closeRhemaSheet(); } catch {}
+  const from = _rhemaBook;
+  _rhemaIntroMode = false;
+  _rhemaTrail = []; _rhemaTrailPos = -1;
+  _rhemaBook = book;
+  _rhemaChapter = String(ch);
+  let v = "1";
+  try { v = _rhemaFirstVerseOfChapter(book, String(ch)) || "1"; } catch {}
+  _rhemaVerse = String(v);
+  if (isRhemaOTBook(book) && !isRhemaOTBook(from)) _rhemaOTLayer = 'hebrew';
+  _rhemaFullChapter = true;
+  _rhemaShowEnglish = true;
+  _rhemaVerseFocus = false;
+  _rhemaGreekOnly = false;
+  _rhemaSyntaxMode = false;
+  _rhemaHighlightStrongs = null;
+  syncRhemaPicker();
+  try { _syncRhemaChapterUi(); } catch {}
+  renderRhemaVerse();
+  try { updateRhemaSwapVisibility(); } catch {}
+  const body = document.querySelector('#rhemaModal .rhema-body');
+  const top = () => { if (body) body.scrollTop = 0; };
+  top(); requestAnimationFrame(top); setTimeout(top, 180);
+}
+function _rpRememberSpot(s, part, ch) {
+  const plan = rpGetPlan(s.planId);
+  if (!plan) return;
+  const cur = plan.session || {};
+  if (cur.start === s.start && cur.part === part && cur.ch === ch) return;
+  plan.session = { start: s.start, part, ch };
+  _rpWritePlan(plan);
+}
+// Called after every reader render: the plan bar and the end-of-chapter card.
+function _rpSyncReader() {
+  const modal = document.getElementById('rhemaModal');
+  const s = _rpSession;
+  let bar = document.getElementById('rpReaderBar');
+  let foot = document.getElementById('rpReaderFoot');
+  if (!s || !modal?.classList.contains('open') || window.RHEMA_MV_SLOT) {
+    bar?.classList.remove('show');
+    if (foot) foot.hidden = true;
+    return;
+  }
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'rpReaderBar';
+    bar.className = 'rp-reader-bar';
+    modal.appendChild(bar);
+  }
+  if (!foot) {
+    foot = document.createElement('div');
+    foot.id = 'rpReaderFoot';
+    foot.className = 'rp-reader-foot';
+    document.querySelector('#rhemaModal .rhema-content-area')?.appendChild(foot);
+  }
+  const ch = parseInt(_rhemaChapter, 10);
+  const idx = _rhemaIntroMode ? -1 : s.parts.findIndex(p => p.book === _rhemaBook && ch >= p.first && ch <= p.last);
+  if (idx >= 0 && !s.done) { s.part = idx; _rpRememberSpot(s, idx, ch); }
+  const part = s.parts[s.part];
+  const of = s.parts.length > 1 ? ` · ${s.part + 1} of ${s.parts.length}` : "";
+  const away = idx < 0;
+  const label = s.done ? (s.ahead ? "Read ahead ✓ Counted for today" : `${_rpCap(_rpDayName(s.date))} is done`) : away ? `Back to ${_rpPartLabel(part)}` : `${s.aheadOf ? "Reading ahead · " : ""}${_rpPartLabel(part)}${of}`;
+  const icon = s.done ? "task_alt" : away ? "undo" : "auto_stories";
+  bar.innerHTML = `<button type="button" class="rp-rb-go" onclick="rpReaderBarTap()"${away ? "" : ' tabindex="-1"'}><span class="material-symbols-outlined" aria-hidden="true">${icon}</span><span class="rp-rb-label">${_rpEsc(label)}</span></button>` +
+    `<button type="button" class="rp-rb-x" onclick="rpEndSession()" aria-label="Stop reading the plan"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>`;
+  bar.classList.toggle('is-away', away);
+  requestAnimationFrame(() => bar.classList.add('show'));
+  if (away || !_rhemaFullChapter) { foot.hidden = true; return; }
+  foot.hidden = false;
+  foot.innerHTML = _rpFootHtml(s, idx, ch);
+}
+function _rpFootHtml(s, idx, ch) {
+  const dayName = _rpDayName(s.date);
+  const steps = s.parts.length > 1
+    ? `<div class="rp-rf-steps" aria-hidden="true">${s.parts.map((q, i) => `<span class="${s.done || i < idx ? "done" : i === idx ? "on" : ""}"></span>`).join("")}</div>` : "";
+  if (s.done) {
+    const plan = rpGetPlan(s.planId);
+    const st = plan ? _rpPlanStatus(_rpNormalizePlan(plan)) : null;
+    const more = st && st.next && st.next.date <= st.today;
+    const msg = st?.done ? "You finished the whole plan! 🎉"
+      : s.ahead ? `Counted for today. The rest of your plan moved up and now finishes ${rpFmtDate(st.finish)}.`
+      : more ? `Next up: ${_rpDayName(st.next.date)}, ${_rpEsc(rpFmtReading(st.next.chapters))}.`
+      : "Nice work. See you tomorrow.";
+    const keepAhead = s.ahead && st && !st.done;
+    return `<div class="rp-rf-card rp-rf-done">
+      <span class="material-symbols-outlined rp-rf-check" aria-hidden="true">task_alt</span>
+      <strong>${s.ahead ? "Read ahead ✓" : `${_rpCap(dayName)} is done`}</strong>
+      <p>${msg}</p>
+      <div class="rp-rf-actions">
+        ${more || keepAhead ? `<button type="button" class="rp-rf-primary" onclick="rpStartReading()">${keepAhead ? "Keep reading ahead" : "Keep going"}<span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></button>` : ""}
+        <button type="button" class="rp-rf-ghost" onclick="rpBackToPlan()">Back to plan</button>
+      </div>
+    </div>`;
+  }
+  const p = s.parts[idx];
+  if (ch < p.last) {
+    const nextName = `${p.code === "PSA" ? "Psalm" : p.name} ${ch + 1}`;
+    return `<div class="rp-rf-card">${steps}
+      <span class="rp-rf-kicker">Chapter ${ch - p.first + 1} of ${p.last - p.first + 1} · ${_rpEsc(_rpPartLabel(p))}</span>
+      <button type="button" class="rp-rf-primary" onclick="rpReaderNextChapter()">Next: ${_rpEsc(nextName)}<span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></button>
+    </div>`;
+  }
+  if (idx < s.parts.length - 1) {
+    const n = s.parts[idx + 1];
+    return `<div class="rp-rf-card">${steps}
+      <span class="rp-rf-kicker">${_rpEsc(_rpPartLabel(p))} done · part ${idx + 1} of ${s.parts.length}</span>
+      <button type="button" class="rp-rf-primary rp-rf-continue" onclick="rpContinuePart()">
+        <span class="rp-rf-btn-text"><small>Continue to the next part</small>${_rpEsc(_rpPartLabel(n))}</span>
+        <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+      </button>
+    </div>`;
+  }
+  if (s.aheadOf) {
+    return `<div class="rp-rf-card">${steps}
+    <span class="rp-rf-kicker">That's all of ${dayName}, read ahead</span>
+    <button type="button" class="rp-rf-primary rp-rf-finish" onclick="rpMarkDone()"><span class="material-symbols-outlined" aria-hidden="true">check_circle</span>Mark done · counts for today</button>
+  </div>`;
+  }
+  return `<div class="rp-rf-card">${steps}
+    <span class="rp-rf-kicker">That's all of ${dayName}</span>
+    <button type="button" class="rp-rf-primary rp-rf-finish" onclick="rpMarkDone()"><span class="material-symbols-outlined" aria-hidden="true">check_circle</span>Mark ${dayName === "today's reading" ? "today" : dayName.replace(/'s reading$/, "")} done</button>
+  </div>`;
+}
+function rpReaderBarTap() {
+  const s = _rpSession;
+  if (!s) return;
+  const ch = parseInt(_rhemaChapter, 10);
+  const inPlan = !_rhemaIntroMode && s.parts.some(p => p.book === _rhemaBook && ch >= p.first && ch <= p.last);
+  if (inPlan || s.done) return;
+  const p = s.parts[s.part];
+  const saved = rpGetPlan(s.planId)?.session;
+  const to = saved && saved.start === s.start && saved.part === s.part && saved.ch >= p.first && saved.ch <= p.last ? saved.ch : p.first;
+  _rpOpenChapter(p.book, to);
+}
+function rpReaderNextChapter() {
+  const ch = parseInt(_rhemaChapter, 10);
+  _rpOpenChapter(_rhemaBook, ch + 1);
+}
+function rpContinuePart() {
+  const s = _rpSession;
+  if (!s || s.part >= s.parts.length - 1) return;
+  s.part++;
+  const n = s.parts[s.part];
+  _rpOpenChapter(n.book, n.first);
+}
+function rpEndSession() {
+  _rpSession = null;
+  _rpSyncReader();
+}
+function rpBackToPlan() {
+  _rpSession = null;
+  try { closeRhema(); } catch {}
+  setTimeout(() => openReadingPlanPage('today'), 60);
+}
+async function rpMarkDone() {
+  const s = _rpSession;
+  if (!s || s.done) return;
+  const plans = rpLoadPlans();
+  const plan = plans.find(p => p.id === s.planId);
+  if (!plan) return;
+  const flat = _rpPlanFlat(plan);
+  const today = _rpTodayKeyLocal();
+  const ahead = s.date > today;
+  const dayKey = ahead ? today : s.date;
+  plan.read = Math.max(plan.read || 0, s.end);
+  _rpLogDay(plan, dayKey, s.start, s.end);
+  if (ahead) _rpPullForward(plan);
+  plan.session = null;
+  rpPersistPlans(plans);
+  s.done = true;
+  s.ahead = ahead;
+  s.date = dayKey;
+  _rpSyncReader();
+  _rpRefreshSurfaces();
+  // The habit's note for the day lists everything read that day.
+  const h = plan.history.find(x => x.date === dayKey);
+  const note = `📖 ${rpFmtReading(flat.slice(h ? h.start : s.start, h ? h.end : s.end))}`;
+  await _rpCompleteHabitDay(plan, dayKey, note, { quiet: ahead, quizNote: `📖 ${rpFmtReading(flat.slice(s.start, s.end))}`, quizName: ahead ? "Read ahead" : "" });
+  if (ahead) {
+    const uid = window.Auth?.getCurrentUser?.()?.uid;
+    if (uid && plan.habitId) _rpSeedHabitCalendar(plan, uid, plan.habitId).then(() => _rpWritePlan(plan));
+  }
+}
+// Mark the day done on the plan's habit (streak, friends, partner notification
+// for today) the way Habit Builder's own Complete button does, then offer the
+// Bible quiz for exactly what was read.
+async function _rpCompleteHabitDay(plan, dateKey, note, opts = {}) {
+  const today = _rpTodayKeyLocal();
+  const uid = window.Auth?.getCurrentUser?.()?.uid;
+  if (uid && plan.habitId && window.Habits?.setEntry) {
+    const habit = _habitItems.find(h => h.id === plan.habitId);
+    const before = new Set(habit?.awardedMilestones || []);
+    const ok = await window.Habits.setEntry(uid, plan.habitId, {
+      date: dateKey, status: "success", comment: note, source: "reading-plan", notify: dateKey <= today && !opts.quiet
+    });
+    if (!ok) _showStudyToast("Saved here, but your habit couldn't be updated");
+    else if (habit) {
+      habit.entries = { ...(habit.entries || {}), [dateKey]: { ...(habit.entries?.[dateKey] || {}), date: dateKey, status: "success", comment: note } };
+      if (dateKey === today) {
+        const m = _habitMilestoneForStreak(_habitCurrentStreak(habit.entries));
+        if (m && !before.has(m.key)) {
+          addXP(m.xp, `${habit.name}: ${m.label}`, true);
+          await window.Habits?.awardMilestone?.(uid, plan.habitId, m.key);
+        }
+      }
+    }
+  }
+  // habitName heads the offer ("… complete"): name the day, not the whole plan.
+  window.BibleQuiz?.maybeOfferHabitQuiz?.({ habitId: plan.habitId || `rp-${plan.id}`, habitName: opts.quizName || _rpCap(_rpDayName(dateKey)), dateKey, note: opts.quizNote || note });
+}
+// Completing the plan's habit in Habit Builder counts as reading that day.
+function _rpOnHabitCompleted(habitId, dateKey) {
+  const plans = rpLoadPlans();
+  const plan = plans.find(p => p.habitId === habitId);
+  if (!plan) return;
+  _rpNormalizePlan(plan);
+  const st = _rpPlanStatus(plan);
+  if (!st.next || st.next.date > dateKey) return;
+  plan.read = st.next.end;
+  plan.log = { ...(plan.log || {}), [st.next.date]: true };
+  plan.session = null;
+  rpPersistPlans(plans);
+  _rpRefreshSurfaces();
+}
+// Behind: re-pace the rest from today (keeping the finish date if it's still
+// ahead) and refresh the habit calendar.
+async function rpSpreadOut() {
+  const plans = rpLoadPlans();
+  const plan = plans.find(p => p.id === _rpActiveId());
+  if (!plan) return;
+  _rpNormalizePlan(plan);
+  const before = plan.endDate;
+  _rpReanchor(plan, plan.endDate);
+  rpPersistPlans(plans);
+  rpRenderToday();
+  _rpRefreshSurfaces();
+  const moved = plan.endDate !== before;
+  _showStudyToast(moved ? `New pace: ${plan.perDay}/day, finishing ${rpFmtDate(_rpStartOfDay(plan.endDate + "T00:00:00"))}` : `New pace: ${plan.perDay} chapter${plan.perDay > 1 ? "s" : ""} a day`);
+  const uid = window.Auth?.getCurrentUser?.()?.uid;
+  if (uid && plan.habitId && (plan.calendarSeeded || plan.reminderOn)) {
+    await _rpSeedHabitCalendar(plan, uid, plan.habitId);
+    _rpWritePlan(plan);
+  }
+}
+function rpOpenScheduleRow(planId, start, isNext) {
+  if (isNext) { rpStartReading(planId); return; }
+  const plan = rpGetPlan(planId);
+  const it = plan && _rpPlanFlat(plan)[start];
+  if (!it) return;
+  closeRpPlanView();
+  _rpSession = null;
+  _rpOpenChapter(_rpRhemaBook(it.code), it.ch, { show: true });
+}
+
+/* Duplicates from a double-tapped save (before the save was locked): the
+   same plan saved twice within a couple of minutes, and/or a second habit for
+   it. Keep the first (or the current) plan; drop the copy, and delete the
+   copy's habit only if nothing on it was ever checked off. Runs once per
+   session, after the habits (and their entries) have loaded. */
+function _rpDedupePlansLocal() {
+  const plans = rpLoadPlans();
+  const key = p => JSON.stringify([p.name, p.scope, p.customMode, [...(p.browseBooks || [])].sort(), p.typeText || "", p.order, p.timeframe, p.customDate || ""]);
+  const activeId = _rpActiveId();
+  const drop = new Set();
+  plans.forEach((p, i) => plans.slice(i + 1).forEach(q => {
+    if (drop.has(p.id) || drop.has(q.id) || key(p) !== key(q)) return;
+    if (Math.abs((p.createdAt || 0) - (q.createdAt || 0)) > 120000) return;
+    if ((p.read || 0) !== (q.read || 0) && (p.read || q.read)) return; // both used: leave them
+    const keepP = q.id === activeId ? false : p.id === activeId ? true : (p.createdAt || 0) <= (q.createdAt || 0);
+    drop.add(keepP ? q.id : p.id);
+  }));
+  if (drop.size) rpPersistPlans(plans.filter(p => !drop.has(p.id)));
+  return drop.size;
+}
+let _rpDedupeHabitsDone = false;
+async function _rpDedupeHabits() {
+  if (_rpDedupeHabitsDone) return;
+  const uid = window.Auth?.getCurrentUser?.()?.uid;
+  if (!uid || !window.Habits?.delete || !_habitsLoaded) return;
+  _rpDedupeHabitsDone = true;
+  const droppedPlans = _rpDedupePlansLocal();
+  const linked = new Set(rpLoadPlans().map(p => p.habitId).filter(Boolean));
+  const habits = _habitItems.slice();
+  let removed = 0;
+  for (const h of habits) {
+    if (!/^rp_/.test(h.id) || linked.has(h.id)) continue;
+    const twin = habits.find(o => o.id !== h.id && linked.has(o.id) && o.name === h.name &&
+      Math.abs((o.createdAtMs || 0) - (h.createdAtMs || 0)) < 120000);
+    if (!twin) continue;
+    const entries = Object.values(h.entries || {});
+    if (!entries.length) continue; // entries not loaded yet: leave it
+    if (entries.some(e => e.status === "success" || e.status === "skipped")) continue;
+    try { if (await window.Habits.delete(uid, h.id)) removed++; } catch (e) { console.warn("reading plan dedupe", e); }
+  }
+  if (droppedPlans || removed) { _rpRefreshSurfaces(); _showStudyToast("Removed a duplicate reading plan"); }
+}
+
+/* Today tab */
+function rpRenderToday() {
+  const host = document.getElementById('rpTodayView');
+  if (!host) return;
+  const plan = rpActivePlan();
+  if (!plan) { host.innerHTML = ""; return; }
+  const st = _rpPlanStatus(plan);
+  const pct = st.total ? Math.round(st.read / st.total * 100) : 0;
+  const head = `<div class="rp-today-hero">
+      <div class="rp-today-ring" style="--p:${pct}"><span>${pct}%</span></div>
+      <div class="rp-today-title">
+        <span class="rp-kicker">Current plan</span>
+        <strong>${_rpEsc(plan.name || "Reading plan")}</strong>
+        <small>${st.read.toLocaleString()} of ${st.total.toLocaleString()} chapters · Day ${st.dayNum} · finish ${rpFmtDate(st.finish)}</small>
+      </div>
+    </div>`;
+  if (st.done) {
+    host.innerHTML = head + `<div class="rp-today-card rp-today-done">
+      <span class="material-symbols-outlined">celebration</span>
+      <strong>You finished ${_rpEsc(plan.name || "this plan")}!</strong>
+      <p>Every chapter read. Start another plan whenever you're ready.</p>
+      <button class="rp-btn rp-btn-primary" onclick="setReadingPlanTab('new')"><span class="material-symbols-outlined">add_circle</span>New plan</button>
+    </div>`;
+    return;
+  }
+  const n = st.next;
+  const parts = _rpParts(n.chapters);
+  const sess = plan.session && plan.session.start === n.start ? plan.session : null;
+  const isAhead = n.date > st.today;
+  const isCatchUp = n.date < st.today;
+  const behind = st.behindDays > 0 ? `<div class="rp-behind">
+      <span class="material-symbols-outlined">schedule</span>
+      <div><strong>You're ${st.behindDays} day${st.behindDays > 1 ? "s" : ""} behind</strong>
+      <p>No stress. Catch up on what you missed, or spread the rest of the plan out from today.</p>
+      <div class="rp-behind-actions">
+        <button class="rp-btn rp-btn-primary" onclick="rpStartReading()"><span class="material-symbols-outlined">play_arrow</span>Catch up</button>
+        <button class="rp-btn rp-btn-ghost" onclick="rpSpreadOut()"><span class="material-symbols-outlined">date_range</span>Spread it out</button>
+      </div></div>
+    </div>` : "";
+  const title = isCatchUp ? `Catch up: ${_rpDayName(n.date)}` : isAhead ? "Today's reading is done" : "Today's reading";
+  const partRows = parts.map((p, i) => {
+    const state = sess && i < (sess.part || 0) ? "done" : sess && i === (sess.part || 0) ? "on" : "";
+    return `<li class="${state}"><span class="material-symbols-outlined">${state === "done" ? "check_circle" : state === "on" ? "play_circle" : "radio_button_unchecked"}</span>${_rpEsc(_rpPartLabel(p))}</li>`;
+  }).join("");
+  const th = _rpTodayHistory(plan);
+  const card = isAhead
+    ? `<div class="rp-today-card rp-today-ok">
+        <span class="material-symbols-outlined rp-today-check">task_alt</span>
+        <strong>${title}</strong>
+        ${th ? `<p class="rp-today-read">Read today: ${_rpEsc(rpFmtReading(st.flat.slice(th.start, th.end)))}</p>` : ""}
+        <p>Want to keep going? ${_rpCap(_rpDayName(n.date))}: ${_rpEsc(rpFmtReading(n.chapters))}. Reading ahead counts for today and moves the rest of your plan up.</p>
+        <button class="rp-btn rp-btn-ghost" onclick="rpStartReading()"><span class="material-symbols-outlined">fast_forward</span>Read ahead</button>
+      </div>`
+    : `<div class="rp-today-card">
+        <span class="rp-today-label">${title}</span>
+        <ul class="rp-today-parts">${partRows}</ul>
+        <button class="rp-btn rp-btn-primary rp-today-start" onclick="rpStartReading()"><span class="material-symbols-outlined">${sess ? "play_circle" : "auto_stories"}</span>${sess ? "Resume reading" : "Start reading"}</button>
+      </div>`;
+  const rows = _rpScheduleRows(plan, st).filter(r => !r.done && r.start > n.start).slice(0, 3);
+  const upcoming = rows.length ? `<div class="rp-today-next">
+      <span class="rp-today-label">Coming up</span>
+      ${rows.map(r => `<div class="rp-today-next-row"><span>${_rpStartOfDay(r.date + "T00:00:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}</span>${_rpEsc(r.reading)}</div>`).join("")}
+    </div>` : "";
+  const partnerNames = (plan.partners || []).map(u => _habitFriendCache[u]?.displayName).filter(Boolean);
+  const habit = plan.habitId
+    ? `<div class="rp-today-habit"><span class="material-symbols-outlined">${partnerNames.length ? "group" : "task_alt"}</span><span>${partnerNames.length
+        ? `Reading with ${_rpEsc(partnerNames.join(", "))}. They're notified each time you mark a day done.`
+        : "Marking a day done checks it off in Habit Builder, so friends see your streak."}</span></div>`
+    : `<button class="rp-today-habit rp-today-habit-add" onclick="rpCommitSaved('${plan.id}')"><span class="material-symbols-outlined">add_task</span><span>Add to Habit Builder to track your streak with friends</span></button>`;
+  host.innerHTML = head + behind + card + upcoming + habit +
+    `<button class="rp-today-link" onclick="rpViewPlan('${plan.id}')"><span class="material-symbols-outlined">calendar_month</span>Full schedule</button>`;
+}
+function _rpRefreshSurfaces() {
+  try { renderHomePlanWidget(); } catch (e) { console.warn(e); }
+  if (document.getElementById('readingPlanPage')?.classList.contains('active')) {
+    if (!document.getElementById('rpTodayView')?.classList.contains('hidden')) rpRenderToday();
+    rpRenderSaved();
+    document.getElementById('rpTabToday')?.classList.toggle('hidden', !rpActivePlan());
+  }
+}
+
+/* Home: the current plan's card, swiping with Journey Maps. */
+function renderHomePlanWidget() {
+  const w = document.getElementById('homePlanWidget');
+  if (!w) return;
+  const plan = _guestMode ? null : rpActivePlan();
+  const wasHidden = w.classList.contains('hidden');
+  w.classList.toggle('hidden', !plan);
+  document.getElementById('homeSwipeDots')?.classList.toggle('hidden', !plan);
+  document.getElementById('homeSwipe')?.classList.toggle('has-plan', !!plan);
+  _bindHomeSwipe();
+  if (!plan) return;
+  if (wasHidden) homeSwipeTo(0, true);
+  const st = _rpPlanStatus(plan);
+  const pct = st.total ? Math.round(st.read / st.total * 100) : 0;
+  const head = document.getElementById('hpwHeadline');
+  const sub = document.getElementById('hpwSub');
+  const go = document.getElementById('hpwGo');
+  const goLabel = document.getElementById('hpwGoLabel');
+  let h, sb, g = "Read";
+  if (st.done) { h = "Plan complete! 🎉"; sb = plan.name; g = ""; }
+  else if (st.next.date > st.today) { h = "Today’s reading done ✓"; sb = `Next: ${rpFmtReading(st.next.chapters)}`; g = "Ahead"; }
+  else if (st.next.date < st.today) { h = rpFmtReading(st.next.chapters); sb = `${st.behindDays} day${st.behindDays > 1 ? "s" : ""} behind · ${plan.name}`; g = "Catch up"; }
+  else { h = rpFmtReading(st.next.chapters); sb = `Today · ${plan.name}`; g = plan.session && plan.session.start === st.next.start ? "Resume" : "Read"; }
+  if (head) head.textContent = h;
+  if (sub) sub.textContent = sb;
+  if (go) go.classList.toggle('hidden', !g);
+  if (goLabel) goLabel.textContent = g;
+  const fill = document.getElementById('hpwBarFill');
+  if (fill) fill.style.width = `${pct}%`;
+  const count = document.getElementById('hpwCount');
+  if (count) count.textContent = `${pct}%`;
+}
+function openReadingPlanFromWidget() { openReadingPlanPage('today'); }
+function homeSwipeTo(i, instant) {
+  const track = document.getElementById('homeSwipeTrack');
+  const slides = track ? [...track.querySelectorAll('.home-swipe-slide:not(.hidden)')] : [];
+  const el = slides[i];
+  if (!track || !el) return;
+  track.scrollTo({ left: el.offsetLeft - track.offsetLeft - (parseFloat(getComputedStyle(track).paddingLeft) || 0), behavior: instant ? 'auto' : 'smooth' });
+}
+function _bindHomeSwipe() {
+  const track = document.getElementById('homeSwipeTrack');
+  if (!track || track._rpBound) return;
+  track._rpBound = true;
+  const sync = () => {
+    const slides = [...track.querySelectorAll('.home-swipe-slide:not(.hidden)')];
+    const w = track.clientWidth || 1;
+    const i = Math.max(0, Math.min(slides.length - 1, Math.round(track.scrollLeft / w)));
+    document.querySelectorAll('#homeSwipeDots button').forEach((b, k) => {
+      b.classList.toggle('active', k === i);
+      b.setAttribute('aria-selected', String(k === i));
+    });
+  };
+  track.addEventListener('scroll', () => { cancelAnimationFrame(track._rpRaf); track._rpRaf = requestAnimationFrame(sync); }, { passive: true });
+  sync();
+}
