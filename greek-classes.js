@@ -595,6 +595,41 @@
     });
 
     document.addEventListener('click', onCheckClick);
+    // "Lesson complete" pop-ups: stay in the lesson's own class and go on to
+    // its next lesson (the old buttons always went to the Basics list).
+    const afterComplete = (cls, id) => {
+      const list = lessonsFor(cls);
+      const next = list[list.findIndex(l => l.id === id) + 1];
+      if (next) openLesson(cls.key, next.id); else openClass(cls.key);
+    };
+    const nextLabel = (cls, id) => {
+      const list = lessonsFor(cls);
+      return list[list.findIndex(l => l.id === id) + 1] ? 'Next Lesson' : 'Back to lessons';
+    };
+    wrap('showLessonCompleteModal', (orig, args) => {
+      const r = orig.apply(this, args);
+      const id = String(args[0] || P.id || '');
+      const cls = byKey(id.startsWith('adv_') ? 'advanced' : 'basic');
+      const btn = document.getElementById('nextLessonBtn');
+      if (btn && cls) {
+        btn.textContent = nextLabel(cls, id);
+        btn.onclick = () => { if (typeof hideLessonCompleteModal === 'function') hideLessonCompleteModal(); afterComplete(cls, id); };
+      }
+      return r;
+    });
+    wrap('_showVerbLessonCompleteModal', (orig, args) => {
+      const r = orig.apply(this, args);
+      const cls = byKey(args[0] === 'basic' ? 'verbBasic' : 'verbAdv');
+      let id = P.cls === cls ? P.id : null;
+      if (!id) { try { id = args[0] === 'basic' ? currentVerbBasicLesson : currentVerbAdvLesson; } catch {} }
+      const btn = document.getElementById('verbNextLessonBtn');
+      if (btn && cls && id) {
+        btn.textContent = nextLabel(cls, id);
+        btn.onclick = () => { document.getElementById('verbLessonCompleteModal')?.classList.remove('active'); afterComplete(cls, id); };
+      }
+      return r;
+    });
+
     // Keep the footer button in step with checks, quizzes and completion.
     document.addEventListener('click', () => { if (P.cls) setTimeout(refreshChrome, 80); }, true);
     ['completeLesson', 'completeAdvancedLesson', 'completeVerbBasicLesson', 'completeVerbAdvancedLesson'].forEach(n => {
