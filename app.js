@@ -33057,7 +33057,7 @@ function initHomeQuickActionCarousel() {
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.670";
+const APP_VERSION = "3.0.671";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -33080,6 +33080,10 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.671 — A lighter start</div>
+<ul>
+<li><strong>Opens faster</strong> &mdash; The Greek lessons now load quietly in the background right after the app opens, instead of all at once at launch, so the app is ready to use sooner. Lessons still open instantly and work offline.</li>
+</ul>
 <div class="un-version-label">v3.0.670 — On to the next lesson</div>
 <ul>
 <li><strong>Stays in your class</strong> &mdash; Finishing a lesson in Advanced, Basic Verbs or Advanced Verbs no longer drops you back in Basics. Next Lesson now opens the next lesson of the same class, and after a class's last lesson it takes you back to that class's list.</li>

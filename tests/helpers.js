@@ -42,6 +42,7 @@ async function openApp(env, opts = {}) {
     localStorage.setItem('installPromptDismissed', 'true');
     Object.entries(extra || {}).forEach(([k, v]) => localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)));
   }, [SEEN_FLAGS, opts.storage || {}]);
+  if (opts.beforeGoto) await opts.beforeGoto(ctx);
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
