@@ -27,6 +27,11 @@ Code that does something when the app starts (listeners, start-up calls,
 - `maps.js`: Bible journeys and the atlas.
 - `reading-plan.js`, `device-backup.js`, `memorization.js`, `habits.js`,
   `calendar.js`: one file per tool.
+- `greek-lessons.js`, `greek-practice-tools.js`: the Greek lesson system
+  (checks, quizzes, completion, cheat sheets, locks) and the vocab/ending tests.
+- `themes.js`: color themes and skins.
+- `profile.js`, `friends.js`, `leaderboard.js`, `praises-community.js`,
+  `notifications.js`: the people side of the app.
 
 Within each file the code keeps its original order. A tool's start-up lines
 (listeners, `window.x = ...` exports, values read from storage) stay in app.js.
