@@ -1,4 +1,5 @@
-// Globals snapshot: after launch and a tour of the main screens, records every
+// Globals snapshot: after launch, a tour of the main screens and opening every
+// tool on the All Tools page, records every
 // top-level name defined in app.js and js/ (its type, and its source or data),
 // plus any page errors. Used to check that moving code out of app.js changed
 // nothing the app ends up with. Usage:
@@ -29,6 +30,7 @@ const VISITS = [
 ];
 
 async function snapshot(out, root) {
+  let result_tools = [];
   const env = await setup(root);
   const names = topLevelNames();
   try {
@@ -44,6 +46,15 @@ async function snapshot(out, root) {
       await Promise.race([page.evaluate(fn).catch(e => errors.push(String(e))), new Promise(r => setTimeout(r, 8000))]);
       await page.waitForTimeout(800);
     }
+    // Every tool on the All Tools page, opened straight (locks skipped), then back Home.
+    const tools = await page.evaluate(() => (typeof AT_TOOLS !== 'undefined' ? AT_TOOLS.map(t => t.id) : []));
+    for (const id of tools) {
+      await Promise.race([page.evaluate(id => { window.openAllTools(); AT_TOOLS.find(t => t.id === id).open(); }, id).catch(e => errors.push(`${id}: ${e}`)), new Promise(r => setTimeout(r, 8000))]);
+      await page.waitForTimeout(900);
+      await Promise.race([page.evaluate(() => { document.querySelectorAll('.modal.open, .modal.active').forEach(m => m.classList.remove('open', 'active')); window.showNavPage('home'); }).catch(() => {}), new Promise(r => setTimeout(r, 4000))]);
+      await page.waitForTimeout(300);
+    }
+    result_tools = tools;
     const result = await page.evaluate((names) => {
       const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
       const out = {};
@@ -59,6 +70,7 @@ async function snapshot(out, root) {
       return out;
     }, names);
     result.__errors = errors.join('\n');
+    result.__tools = result_tools.join(',');
     await ctx.close();
     fs.writeFileSync(out, JSON.stringify(result));
     console.log(`${names.length} names written to ${out}${errors.length ? `; ${errors.length} page errors` : ''}`);
@@ -68,11 +80,11 @@ async function snapshot(out, root) {
 function diff(a, b, a2) {
   const A = JSON.parse(fs.readFileSync(a, 'utf8')), B = JSON.parse(fs.readFileSync(b, 'utf8'));
   const A2 = a2 ? JSON.parse(fs.readFileSync(a2, 'utf8')) : null;
-  const volatile = new Set(A2 ? Object.keys(A).filter(k => k !== '__errors' && A[k] !== A2[k]) : []);
+  const volatile = new Set(A2 ? Object.keys(A).filter(k => !k.startsWith('__') && A[k] !== A2[k]) : []);
   if (volatile.size) console.log(`ignoring ${volatile.size} names that vary between untouched runs: ${[...volatile].slice(0, 12).join(', ')}`);
   const keys = new Set([...Object.keys(A), ...Object.keys(B)]);
-  const changed = [...keys].filter(k => k !== '__errors' && A[k] !== B[k] && !volatile.has(k));
-  console.log(`compared ${keys.size - 1} names: ${changed.length} differ`);
+  const changed = [...keys].filter(k => !k.startsWith('__') && A[k] !== B[k] && !volatile.has(k));
+  console.log(`compared ${[...keys].filter(k => !k.startsWith('__')).length} names after opening ${(B.__tools || '').split(',').filter(Boolean).length} tools: ${changed.length} differ`);
   changed.slice(0, 40).forEach(k => console.log(`  ${k}: ${A[k]} -> ${B[k]}`));
   if (A.__errors !== B.__errors) console.log('page errors differ:\n  before: ' + (A.__errors || 'none') + '\n  after: ' + (B.__errors || 'none'));
   process.exitCode = changed.length || A.__errors !== B.__errors ? 1 : 0;
