@@ -538,9 +538,44 @@
 
   /* ── Open a lesson from anywhere ─────────────────────────────────────── */
   const ORIG = {};
+  /* ── Lesson content ───────────────────────────────────────────────────
+     The 80 lesson bodies live in lessons/*.html (one file per class), not in
+     index.html, so the app starts light. They are fetched quietly right after
+     launch (and kept offline by the service worker); anything that opens a
+     lesson waits for its class's file first, so nothing ever sees a lesson
+     that isn't there yet. */
+  const LESSON_FILES = {
+    newLearnMenu: 'lessons/basic.html', advancedLearnMenu: 'lessons/advanced.html',
+    basicVerbsLearnMenu: 'lessons/verb-basic.html', advVerbsLearnMenu: 'lessons/verb-adv.html'
+  };
+  const _lessonLoads = {};
+  const lessonsLoaded = screenId => document.getElementById(screenId)?.dataset.lessonsLoaded === '1';
+  function loadLessons(screenId) {
+    if (lessonsLoaded(screenId)) return Promise.resolve();
+    if (_lessonLoads[screenId]) return _lessonLoads[screenId];
+    const v = (typeof APP_VERSION !== 'undefined' && APP_VERSION) || '1';
+    _lessonLoads[screenId] = fetch(`${LESSON_FILES[screenId]}?v=${v}`)
+      .then(r => { if (!r.ok) throw new Error(`lessons ${r.status}`); return r.text(); })
+      .then(html => {
+        const sec = document.getElementById(screenId);
+        if (!sec || lessonsLoaded(screenId)) return;
+        sec.insertAdjacentHTML('beforeend', html);
+        sec.dataset.lessonsLoaded = '1';
+        window.syncPageStateClasses?.();
+      })
+      .catch(e => { delete _lessonLoads[screenId]; throw e; });
+    return _lessonLoads[screenId];
+  }
+  const loadAllLessons = () => Promise.all(Object.keys(LESSON_FILES).map(loadLessons));
+  function lessonsFailed() {
+    const msg = 'Lessons could not load. Check your connection and try again.';
+    if (typeof showToast === 'function') showToast(msg); else alert(msg);
+  }
+
   function openLesson(key, id) {
     const cls = byKey(key);
     if (!cls) return;
+    if (!lessonsLoaded(cls.screen)) { loadLessons(cls.screen).then(() => openLesson(key, id), lessonsFailed); return; }
     const fn = ORIG[cls.open] || window[cls.open];
     if (typeof showScreen === 'function') showScreen(cls.screen);
     if (typeof fn === 'function') fn(id);
@@ -561,6 +596,7 @@
     // Lesson openers → player.
     CLASSES.forEach(cls => {
       wrap(cls.open, (orig, args) => {
+        if (!lessonsLoaded(cls.screen)) { loadLessons(cls.screen).then(() => window[cls.open](...args), lessonsFailed); return; }
         if (typeof showScreen === 'function' && !document.getElementById(cls.screen)?.classList.contains('active')) showScreen(cls.screen);
         const r = orig.apply(this, args);
         enterPlayer(cls, args[0]);
@@ -655,6 +691,7 @@
     }, { passive: true });
   }
 
+  window.gcLoadLessons = loadAllLessons;
   window.gcOpenHub = openHub;
   window.gcHubTab = setHubTab;
   window.gcShared = { ART, laurel, decoHTML, esc, setFull, ensureScreen, CLASSES, lessonsFor, isDone, byKey, openHub, openClass: (k) => openClass(k) };
@@ -666,4 +703,11 @@
   window.gcRefresh = refreshChrome;
 
   install();
+
+  // Fetch the lessons a moment after launch, once the app is up and idle.
+  const prefetch = () => setTimeout(() => {
+    const go = () => loadAllLessons().catch(() => {});
+    if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 2000 }); else go();
+  }, 800);
+  if (document.readyState === 'complete') prefetch(); else window.addEventListener('load', prefetch, { once: true });
 })();

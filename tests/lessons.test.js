@@ -27,6 +27,34 @@ test('Classes page shows four classes with the bottom bar and no back arrow', as
   await ctx.close();
 });
 
+test('lesson content loads on its own shortly after launch', async () => {
+  const { page, ctx, errors } = await openApp(env, { settle: 300 });
+  await page.waitForFunction(() => ['newLearnMenu', 'advancedLearnMenu', 'basicVerbsLearnMenu', 'advVerbsLearnMenu'].every(id => document.getElementById(id)?.dataset.lessonsLoaded === '1'), null, { timeout: 15000 });
+  const n = await page.evaluate(() => document.querySelectorAll('.learn-lesson, .adv-learn-lesson, .basic-verb-lesson, .adv-verb-lesson').length);
+  assert.equal(n, 80);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('opening a lesson before its content has arrived waits for it, then opens', async () => {
+  let release;
+  const gate = new Promise(r => { release = r; });
+  const { page, ctx, errors } = await openApp(env, {
+    settle: 300,
+    beforeGoto: c => c.route(/\/lessons\/[a-z-]+\.html/, async route => { await gate; route.continue(); })
+  });
+  assert.equal(await page.evaluate(() => document.getElementById('advancedLearnMenu').dataset.lessonsLoaded || ''), '', 'lessons loaded too early for this test');
+  await page.evaluate(() => { window.gcOpenHub('classes'); window.gcOpenClass('advanced'); window.gcOpenLesson('advanced', 'adv_cases'); });
+  await page.waitForTimeout(300);
+  release();
+  await page.waitForFunction(() => document.querySelector('.gc-player-on .gc-player-sub')?.textContent === 'Lesson 5 of 10 · Advanced', null, { timeout: 10000 });
+  // the old entry points (e.g. the paradigm "take the lesson first" link) also land in the player
+  await page.evaluate(() => window.navigateToParadigmLesson('verbBasic', 'vb_12'));
+  await page.waitForFunction(() => document.querySelector('.gc-player-on .gc-player-sub')?.textContent === 'Lesson 16 of 28 · Basic Verbs', null, { timeout: 10000 });
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test('all 80 lessons page through: one page per section, nothing empty', async () => {
   const { page, ctx, errors } = await openApp(env);
   const report = await page.evaluate(async (classes) => {

@@ -9,6 +9,10 @@ const vm = require('vm');
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const INDEX = read('index.html');
+// The lesson bodies live in lessons/*.html and are loaded into the page at run time.
+const LESSON_FILES = ['basic', 'advanced', 'verb-basic', 'verb-adv'].map(n => `lessons/${n}.html`);
+const LESSONS = LESSON_FILES.map(read).join('\n');
+const PAGE = INDEX + '\n' + LESSONS;
 const SW = read('service-worker.js');
 const APP = read('app.js');
 
@@ -32,6 +36,14 @@ test('page assets and the offline cache ask for the same versions', () => {
     if (cached.has(file) && cached.get(file) !== 'v=' + ver) mismatched.push(`${file}: page v=${ver}, cache ${cached.get(file)}`);
   }
   assert.deepEqual(mismatched, []);
+});
+
+test('the lesson files are cached offline at the app version', () => {
+  const app = APP.match(/const APP_VERSION = "([^"]+)"/)?.[1];
+  const cached = swFiles();
+  const missing = LESSON_FILES.filter(f => !cached.includes(`./${f}?v=${app}`));
+  assert.deepEqual(missing, [], 'lesson files missing from FILES_TO_CACHE at the current version');
+  for (const f of LESSON_FILES) assert.ok(!/<script\b/i.test(read(f)), `${f} contains a <script>, which would not run when inserted`);
 });
 
 test('app version, cache version and newest update note agree', () => {
@@ -62,8 +74,8 @@ test('all app scripts parse', () => {
   assert.deepEqual(bad, []);
 });
 
-test('the page has no duplicate element IDs', () => {
-  const html = INDEX.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '').replace(/<!--[\s\S]*?-->/g, '');
+test('the page has no duplicate element IDs (lessons included)', () => {
+  const html = PAGE.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '').replace(/<!--[\s\S]*?-->/g, '');
   const seen = new Map();
   for (const m of html.matchAll(/\sid="([^"]+)"/g)) seen.set(m[1], (seen.get(m[1]) || 0) + 1);
   const dups = [...seen].filter(([, n]) => n > 1).map(([id, n]) => `${id} ×${n}`);
@@ -89,7 +101,7 @@ function constObject(file, name) {
 test('every knowledge check matches its answer data', () => {
   const data = { ...constObject('app.js', 'ADV_KC_DATA'), ...constObject('greek-verbs.js', 'VERB_ADV_KC_DATA') };
   const problems = [];
-  const kcs = [...INDEX.matchAll(/<div class="knowledge-check" id="([^"]+)">([\s\S]*?)<div class="kc-feedback"/g)];
+  const kcs = [...PAGE.matchAll(/<div class="knowledge-check" id="([^"]+)">([\s\S]*?)<div class="kc-feedback"/g)];
   assert.ok(kcs.length >= 100, `expected 100+ knowledge checks, found ${kcs.length}`);
   for (const [, id, body] of kcs) {
     const opts = [...body.matchAll(/data-opt="(\d+)"/g)].map(m => +m[1]);
@@ -105,8 +117,8 @@ test('every knowledge check matches its answer data', () => {
 test('every lesson link opens a lesson that exists', () => {
   const suffix = { Learn: 'Lesson', Advanced: 'Lesson', BasicVerb: 'VbLesson', AdvVerb: 'VaLesson' };
   const broken = [];
-  for (const [, kind, id] of INDEX.matchAll(/show(Learn|Advanced|BasicVerb|AdvVerb)Lesson\('([^']+)'\)/g)) {
-    if (!INDEX.includes(`id="${id}${suffix[kind]}"`)) broken.push(`${kind}: ${id}`);
+  for (const [, kind, id] of PAGE.matchAll(/show(Learn|Advanced|BasicVerb|AdvVerb)Lesson\('([^']+)'\)/g)) {
+    if (!PAGE.includes(`id="${id}${suffix[kind]}"`)) broken.push(`${kind}: ${id}`);
   }
   assert.deepEqual([...new Set(broken)], []);
 });
