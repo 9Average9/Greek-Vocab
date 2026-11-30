@@ -32824,6 +32824,9 @@ function fitHomeLayout() {
   const nav = document.getElementById('bottomNav');
   if (!home || !grid || !home.classList.contains('active') || !nav) return;
   if (!nav.offsetHeight || getComputedStyle(nav).display === 'none') return;
+  // Coming back to Home with nothing changed (same screen size, same cards):
+  // keep the sizes it already has rather than re-measuring and nudging them.
+  if (_homeFitSig && _homeFitSignature(home) === _homeFitSig) return;
   _homeFitBusy = true;
   try {
     const swipe = home.querySelector('.home-swipe-track');
@@ -32933,7 +32936,17 @@ function fitHomeLayout() {
   } finally {
     _homeFitBusy = false;
     _saveHomeFitSnapshot();
+    _homeFitSig = _homeFitSignature(home);
   }
+}
+let _homeFitSig = '';
+function _homeFitSignature(home) {
+  const h = el => (el ? `${el.offsetHeight}:${(el.textContent || '').length}` : '-');
+  const swipe = home.querySelector('.home-swipe-track');
+  const slide = swipe ? [...swipe.querySelectorAll('.home-swipe-slide')].filter(x => !x.classList.contains('hidden')).map(x => x.className).join(',') : '';
+  return [window.innerWidth, window.innerHeight, home.classList.contains('home-hero-on') ? 1 : 0,
+    h(home.querySelector('.hhw-main')), h(home.querySelector('.hjw-main')), h(home.querySelector('.home-greeting-wrap')),
+    slide, home.querySelectorAll('.home-actions-grid .home-action-tile').length].join('|');
 }
 
 // Remember Home's fitted sizes so the next visit (or the next launch) starts at
@@ -33044,7 +33057,7 @@ function initHomeQuickActionCarousel() {
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.668";
+const APP_VERSION = "3.0.669";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -33067,6 +33080,11 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.669 — Reader bar stays put</div>
+<ul>
+<li><strong>Reference bar always there</strong> &mdash; Opening the app into the reader no longer hides the reference bar at the top. Only your own scrolling slides it away now, and coming back to the app always brings it back.</li>
+<li><strong>Home holds still</strong> &mdash; Coming back to Home from Lessons (or anywhere) no longer re-measures the tools, so they stay exactly the size they were. They only adjust when something on Home actually changes, like turning the phone.</li>
+</ul>
 <div class="un-version-label">v3.0.668 — Steady Home tools</div>
 <ul>
 <li><strong>No more jumpy tools</strong> &mdash; Coming back to Home from Lessons (or anywhere), the tools and cards now rise softly into place instead of swelling past their size for a moment and getting clipped. This was most visible with the Candy and Notebook styles.</li>
@@ -50416,6 +50434,14 @@ function _rhemaNapInit() {
 }
 
 let _rhemaChromeHidden = false;
+// Coming back to the app (from the background or a relaunch) always shows the
+// reader's bars, even if they were scrolled away when it was left.
+(function rhemaChromeOnResume() {
+  const reveal = () => { if (document.visibilityState === 'visible' && document.getElementById('rhemaModal')?.classList.contains('open')) _rhemaSetChromeHidden(false); };
+  document.addEventListener('visibilitychange', reveal);
+  window.addEventListener('pageshow', reveal);
+  window.addEventListener('focus', reveal);
+})();
 function _rhemaSetChromeHidden(hidden) {
   const shouldHide = !!hidden && !_rhemaVerseSheetOpen?.();
   const modal = document.getElementById('rhemaModal');
@@ -50493,6 +50519,11 @@ function initRhemaVerseSwipe() {
   if (!area._rhemaChromeScrollInit) {
     area._rhemaChromeScrollInit = true;
     area._rhemaLastChromeScrollTop = area.scrollTop || 0;
+    // Only the reader's own finger, wheel or keys may hide the bars. Scrolls the
+    // app makes itself (restoring your place on launch, jumping to a verse) must
+    // never slide the reference bar away.
+    const markInput = () => { area._rhemaInputAt = performance.now(); };
+    ['touchstart', 'touchmove', 'wheel', 'keydown', 'pointerdown'].forEach(ev => area.addEventListener(ev, markInput, { passive: true }));
     area.addEventListener('scroll', () => {
       // Clamp against rubber-band overscroll: iOS reports scrollTop < 0 at the
       // top and > max at the bottom, and those phantom deltas used to toggle
@@ -50542,7 +50573,10 @@ function initRhemaVerseSwipe() {
       if (area._rhemaChromeTravel < 28) return;
       const now = Date.now();
       if (now - (area._rhemaChromeToggleAt || 0) < 350) return;
-      if (dir === 1 && y > 80 && !_rhemaChromeHidden) {
+      // User-driven: a recent touch/wheel, or the momentum that follows it.
+      const userDriven = now0 - (area._rhemaInputAt || -1e9) < 1200 || now0 - (area._rhemaUserScrollAt || -1e9) < 250;
+      if (userDriven) area._rhemaUserScrollAt = now0;
+      if (dir === 1 && y > 80 && !_rhemaChromeHidden && userDriven) {
         area._rhemaChromeToggleAt = now;
         _rhemaSetChromeHidden(true);
       } else if (dir === -1 && _rhemaChromeHidden) {
