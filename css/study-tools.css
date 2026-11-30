@@ -1,0 +1,322 @@
+/* study-tools: the .ss-* styles, moved out of style.css as-is (same rules, same order).
+   Loaded right after style.css; see css/README.md. */
+
+.ss-header {
+  display: flex; align-items: center; gap: 10px;
+  padding: calc(env(safe-area-inset-top, 44px) + 12px) 16px 12px;
+  /* Opaque — see .rhema-header. */
+  background: var(--card-solid-color);
+  border-bottom: 1px solid var(--border-color);
+  flex-shrink: 0;
+}
+.ss-back-btn {
+  width: 36px; height: 36px; border-radius: 50%;
+  border: 1px solid var(--border-color);
+  background: var(--primary-color);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; flex-shrink: 0;
+}
+.ss-title-wrap { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+.ss-icon { font-size: 22px; }
+.ss-title { font-size: 1rem; font-weight: 700; color: var(--text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ss-members {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  border: 1px solid color-mix(in srgb, var(--secondary-color) 28%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--secondary-color) 8%, var(--card-color));
+  color: var(--secondary-color);
+  padding: 5px 9px;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ss-members::after {
+  content: "›";
+  font-size: 0.9rem;
+  line-height: 1;
+  transform: translateY(-1px);
+}
+.ss-members:active { transform: scale(0.97); }
+
+.ss-tabs {
+  display: flex; gap: 0;
+  background: var(--card-color);
+  border-top: 1px solid var(--border-color);
+  flex-shrink: 0;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.ss-tab {
+  flex: 1; padding: 10px 4px 8px;
+  background: none; border: none; border-top: 2px solid transparent;
+  font-size: 0.68rem; font-weight: 600; color: var(--muted-color);
+  cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px;
+  transition: color 0.15s, border-color 0.15s;
+}
+.ss-tab-icon { font-size: 22px; }
+
+.ss-body { flex: 1; overflow: hidden; position: relative; }
+.ss-pane {
+  position: absolute; inset: 0;
+  display: none; flex-direction: column;
+  overflow: hidden;
+}
+
+/* Notes pane */
+.ss-notes-list {
+  flex: 1; overflow-y: auto; padding: 12px 16px;
+  display: flex; flex-direction: column; gap: 10px;
+  overscroll-behavior: contain;
+}
+.ss-note-item {
+  background: var(--card-color);
+  border: 1px solid var(--border-color);
+  border-radius: 14px; padding: 12px 14px;
+}
+.ss-note-header {
+  display: flex; align-items: center; gap: 6px; margin-bottom: 6px;
+}
+.ss-note-author { font-size: 0.78rem; font-weight: 700; color: var(--text-color); flex: 1; }
+.ss-note-date { font-size: 0.72rem; color: var(--muted-color); }
+.ss-note-del {
+  background: none; border: none; cursor: pointer;
+  color: var(--muted-color); padding: 0; line-height: 1;
+}
+.ss-note-body { font-size: 0.88rem; color: var(--text-color); line-height: 1.5; margin: 0; }
+
+.ss-compose {
+  display: flex; gap: 8px; align-items: flex-end;
+  padding: 10px 16px calc(env(safe-area-inset-bottom,0px) + 12px);
+  border-top: 1px solid var(--border-color);
+  background: var(--card-color); flex-shrink: 0;
+}
+.ss-note-input {
+  flex: 1; min-height: 44px; max-height: 120px;
+  background: var(--primary-color);
+  border: 1px solid var(--border-color); border-radius: 12px;
+  padding: 10px 12px; font-size: 0.9rem; color: var(--text-color);
+  resize: none; outline: none; overflow-y: auto;
+  font-family: inherit;
+  overscroll-behavior: contain;
+}
+.ss-send-btn {
+  width: 44px; height: 44px; border-radius: 50%; border: none;
+  background: var(--secondary-color); color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; flex-shrink: 0;
+}
+
+/* Saved Verses pane */
+.ss-hint {
+  font-size: 0.82rem; color: var(--muted-color);
+  padding: 12px 16px 0; margin: 0;
+}
+.ss-subtabs {
+  display: flex;
+  gap: 6px;
+  padding: 10px 16px 0;
+  flex-shrink: 0;
+}
+.ss-subtab {
+  flex: 1;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background: var(--card-color);
+  color: var(--muted-color);
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.ss-verse-pane {
+  display: none;
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  flex-direction: column;
+}
+.ss-verses-list { flex: 1; overflow-y: auto; padding: 8px 16px 16px; display: flex; flex-direction: column; gap: 6px; overscroll-behavior: contain; }
+.ss-verse-item {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--card-color); border: 1px solid var(--border-color);
+  border-radius: 12px; padding: 10px 12px;
+}
+.ss-verse-ref {
+  flex: 1; text-align: left; background: none; border: none;
+  font-size: 0.9rem; font-weight: 600; color: var(--secondary-color); cursor: pointer;
+}
+.ss-verse-del {
+  background: none; border: none; cursor: pointer;
+  color: var(--muted-color); padding: 0;
+}
+.ss-structure-item .ss-verse-ref {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ss-structure-title {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--font-color);
+}
+.ss-structure-meta {
+  min-height: 1em;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--muted-color);
+}
+.ss-structured-add {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--secondary-color);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 10px 26px rgba(0,0,0,0.22);
+  cursor: pointer;
+}
+
+.ss-trails-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overscroll-behavior: contain;
+}
+.ss-trail-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 34px;
+  gap: 8px;
+  align-items: center;
+  padding: 12px;
+}
+.ss-trail-item > button:first-child {
+  min-width: 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+}
+.ss-trail-item strong {
+  color: var(--text-color);
+  font-size: 0.92rem;
+}
+.ss-trail-item span {
+  color: var(--secondary-color);
+  font-size: 0.76rem;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ss-trail-item em {
+  color: var(--muted-color);
+  font-size: 0.72rem;
+  font-style: normal;
+}
+.ss-trail-del {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted-color);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+/* Rhema pane */
+.ss-rhema-pane { align-items: center; justify-content: flex-start; gap: 12px; padding: 20px 16px; }
+.ss-rhema-position {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--card-color); border: 1px solid var(--border-color);
+  border-radius: 14px; padding: 14px 16px; width: 100%;
+}
+.ss-rhema-position span:last-child { font-size: 0.95rem; font-weight: 600; color: var(--text-color); }
+
+/* Word Log pane */
+.ss-wordlog-list { flex: 1; overflow-y: auto; padding: 8px 16px 16px; display: flex; flex-direction: column; gap: 8px; overscroll-behavior: contain; }
+.ss-word-item {
+  background: var(--card-color); border: 1px solid var(--border-color);
+  border-radius: 12px; padding: 10px 12px; position: relative;
+  -webkit-tap-highlight-color: transparent;
+}
+.ss-word-tappable { cursor: pointer; transition: opacity 0.12s; }
+.ss-word-tappable:active { opacity: 0.65; }
+.ss-word-main { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; flex-wrap: wrap; }
+.ss-word-surface { font-size: 1.05rem; font-weight: 700; color: var(--font-color); letter-spacing: 0.02em; }
+.ss-word-lemma { font-size: 0.78rem; color: var(--muted-color); font-style: italic; }
+.ss-word-translit { font-size: 0.78rem; color: var(--muted-color); font-style: italic; }
+.ss-word-strongs { font-size: 0.72rem; color: #4f8cff; font-weight: 600; }
+.ss-word-def { font-size: 0.82rem; color: var(--muted-color); margin: 0; line-height: 1.4; }
+.ss-word-del {
+  position: absolute; top: 8px; right: 8px;
+  background: none; border: none; cursor: pointer; color: var(--muted-color); padding: 0;
+}
+
+/* Word detail sheet inside study sandbox */
+.ss-wd-backdrop {
+  position: absolute; inset: 0; background: rgba(0,0,0,0.4);
+  opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 10;
+}
+.ss-wd-sheet {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  background: var(--card-color);
+  border-radius: 22px 22px 0 0;
+  border-top: 1.5px solid var(--border-color);
+  box-shadow: 0 -4px 30px rgba(0,0,0,0.15);
+  z-index: 11;
+  transform: translateY(100%);
+  visibility: hidden;
+  transition: transform 0.28s cubic-bezier(0.32, 0, 0.67, 0), visibility 0s linear 0.28s;
+  max-height: 78svh;
+  display: flex; flex-direction: column; overflow: hidden;
+  padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+}
+.ss-wd-handle {
+  width: 40px; height: 4px;
+  background: color-mix(in srgb, var(--muted-color) 40%, transparent);
+  border-radius: 2px; margin: 12px auto 0; flex-shrink: 0;
+}
+.ss-wd-top {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 16px 4px 20px; flex-shrink: 0;
+}
+.ss-wd-title { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; min-width: 0; flex: 1; }
+.ss-wd-surface {
+  font-size: 1.5rem; font-weight: 700; color: var(--font-color); letter-spacing: 0.02em; min-width: 0; overflow-wrap: anywhere;
+}
+.ss-wd-strongs {
+  font-size: 0.82rem; font-weight: 600; color: var(--secondary-color);
+  background: color-mix(in srgb, var(--secondary-color) 12%, transparent);
+  border-radius: 8px; padding: 2px 8px;
+}
+.ss-wd-lemma {
+  font-size: 0.88rem; color: var(--muted-color); padding: 4px 20px 0; flex-shrink: 0;
+}
+.ss-compose { border-top: none; }
+
+/* The same napping guide on the study tool pages (Phrasing, Word Log, Trails,
+   Workspace): asleep against the page title, tap for "ouch!" and the tours. */
+.ss-title-wrap { position: relative; }
+/* Word Log rows: the meaning kept, and the verse it came from */
+.ss-word-meaning { margin: 2px 0 2px; font-size: .86rem; font-weight: 750; color: var(--font-color); }
+.ss-word-heb { direction: rtl; }
+.ss-word-from { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 6px; font-size: .7rem; color: var(--muted-color); }
+.ss-word-verse { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border-color); background: transparent; color: var(--font-color); font: inherit; font-size: .74rem; font-weight: 700; cursor: pointer; }

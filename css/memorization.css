@@ -1,0 +1,1109 @@
+/* memorization: the .mem-* styles, moved out of style.css as-is (same rules, same order).
+   Loaded right after style.css; see css/README.md. */
+
+.mem-page {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--secondary-color) 9%, transparent), transparent 250px),
+    var(--memorization-page-color, var(--primary-light));
+  color: var(--font-color);
+  overscroll-behavior: none;
+  touch-action: manipulation;
+}
+.mem-view {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.mem-hub-scroll, .mem-workshop-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  background: var(--memorization-page-color, var(--primary-light));
+}
+.mem-hub-scroll { padding: 14px max(16px, env(safe-area-inset-left, 0px)) max(4px, 0px) max(16px, env(safe-area-inset-right, 0px)); }
+.mem-topbar {
+  flex: 0 0 auto;
+  z-index: 6;
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) 46px;
+  align-items: center;
+  gap: 10px;
+  padding: calc(env(safe-area-inset-top, 0px) + 18px) 14px 14px;
+  /* Seamless with the page — no header band, line, or card look at the top. */
+  background: var(--memorization-page-color, var(--primary-light));
+  border-bottom: 0;
+}
+.mem-icon-ghost { opacity: 0.32; background: transparent !important; box-shadow: none; }
+.mem-hub-tabs {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 12px max(16px, env(safe-area-inset-left, 0px)) 2px;
+  padding: 5px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--secondary-color) 9%, transparent);
+}
+.mem-hub-tabs button {
+  border: 0;
+  min-height: 46px;
+  border-radius: 15px;
+  background: transparent;
+  color: var(--muted-color);
+  font-size: 0.84rem;
+  font-weight: 950;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.mem-preview-card {
+  margin-top: 13px;
+  border-radius: 18px;
+  padding: 14px 15px;
+  background: color-mix(in srgb, var(--card-color) 72%, var(--bg-color));
+  border: 1px solid color-mix(in srgb, var(--secondary-color) 12%, transparent);
+}
+.mem-preview-ref {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 950;
+  text-transform: uppercase;
+  color: var(--secondary-color);
+  margin-bottom: 6px;
+}
+.mem-preview-card p {
+  margin: 0;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.04rem;
+  line-height: 1.55;
+  color: var(--font-color);
+  max-height: 30vh;
+  overflow-y: auto;
+}
+.mem-icon-btn, .mem-close-setup {
+  border: 0;
+  background: color-mix(in srgb, var(--secondary-color) 10%, transparent);
+  color: var(--secondary-color);
+  display: grid;
+  place-items: center;
+}
+.mem-icon-btn { width: 46px; height: 46px; border-radius: 17px; }
+.mem-title-stack { min-width: 0; display: grid; gap: 1px; text-align: center; }
+.mem-title-stack strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.98rem;
+  font-weight: 950;
+}
+.mem-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.69rem;
+  text-transform: uppercase;
+  letter-spacing: 0;
+  font-weight: 950;
+  color: var(--secondary-color);
+}
+.mem-practice-band,
+.mem-wheel-band,
+.mem-recitation-band {
+  width: 100%;
+  max-width: 100%;
+  padding: 18px max(16px, env(safe-area-inset-left, 0px)) 20px max(16px, env(safe-area-inset-right, 0px));
+  border-bottom: 1px solid color-mix(in srgb, var(--secondary-color) 9%, transparent);
+  box-sizing: border-box;
+}
+/* The last band must not paint a stray divider line near the bottom of the screen. */
+.mem-workshop-scroll > section:last-child {
+  border-bottom: 0;
+  padding-bottom: max(8px, 0px);
+}
+.mem-workshop-scroll {
+  /* The last section handles safe-area clearance, so the scroll container
+     itself does not add a second empty strip. */
+  padding-bottom: 0;
+}
+.mem-band-head, .mem-practice-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.mem-practice-top {
+  align-items: flex-start;
+}
+.mem-practice-top > div:first-child {
+  min-width: 0;
+}
+.mem-practice-top h2 {
+  overflow-wrap: anywhere;
+}
+.mem-practice-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+.mem-band-head strong, .mem-practice-top h2 {
+  display: block;
+  margin: 2px 0 0;
+  color: var(--font-color);
+  font-size: 1.06rem;
+  line-height: 1.18;
+  font-weight: 950;
+}
+.mem-close-setup {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+}
+.mem-source-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 4px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--secondary-color) 9%, transparent);
+}
+.mem-source-tabs button {
+  border: 0;
+  min-height: 40px;
+  border-radius: 13px;
+  background: transparent;
+  color: var(--muted-color);
+  font-size: 0.8rem;
+  font-weight: 950;
+}
+.mem-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 13px; }
+.mem-form-grid label, .mem-paste-label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted-color);
+  font-size: 0.72rem;
+  font-weight: 900;
+}
+.mem-form-grid select, .mem-paste-label input, .mem-paste-area {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid color-mix(in srgb, var(--secondary-color) 14%, transparent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--card-color) 76%, var(--bg-color));
+  color: var(--font-color);
+  font: inherit;
+  font-size: 0.92rem;
+  padding: 12px 10px;
+  box-sizing: border-box;
+}
+.mem-paste-area {
+  min-height: 132px;
+  margin-top: 12px;
+  resize: vertical;
+  line-height: 1.45;
+}
+.mem-source-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 13px; }
+.mem-secondary-btn, .mem-primary-btn {
+  min-height: 45px;
+  min-width: 0;
+  border-radius: 16px;
+  border: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-weight: 950;
+  font-size: 0.82rem;
+  padding: 0 12px;
+}
+.mem-secondary-btn {
+  background: color-mix(in srgb, var(--secondary-color) 10%, transparent);
+  color: var(--secondary-color);
+}
+.mem-primary-btn {
+  flex: 1;
+  background: var(--secondary-color);
+  color: var(--card-color);
+}
+.mem-score-pill, .mem-best-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  padding: 8px 10px;
+  color: var(--secondary-color);
+  background: color-mix(in srgb, var(--secondary-color) 10%, transparent);
+  font-size: 0.76rem;
+  font-weight: 950;
+}
+.mem-progress-btn {
+  min-height: 36px;
+  border: 0;
+  border-radius: 999px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: var(--card-color);
+  background: var(--secondary-color);
+  font-size: 0.75rem;
+  font-weight: 950;
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--secondary-color) 18%, transparent);
+}
+.mem-progress-btn strong { font-size: inherit; }
+.mem-suggestion {
+  border-left: 3px solid var(--secondary-color);
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  background: color-mix(in srgb, var(--accent-color) 13%, transparent);
+  color: var(--font-color);
+  font-size: 0.86rem;
+  line-height: 1.36;
+}
+.mem-verse-stage {
+  min-height: 235px;
+  padding: 18px 0 6px;
+  overflow: visible;
+}
+.mem-rendered-text {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+  word-break: normal;
+  font-family: "Playfair Display", Georgia, serif;
+  color: var(--font-color);
+  font-size: 1.34rem;
+  line-height: 1.95;
+}
+.mem-empty, .mem-mode-note {
+  color: var(--muted-color);
+  margin: 0;
+  line-height: 1.45;
+}
+.mem-hidden-word {
+  display: inline-block;
+  min-width: 3.1em;
+  height: 1.03em;
+  transform: translateY(0.16em);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--secondary-color) 17%, transparent);
+  border-bottom: 2px solid color-mix(in srgb, var(--secondary-color) 58%, transparent);
+  vertical-align: baseline;
+}
+.mem-third-text { line-height: 2.05; }
+.mem-third-slot {
+  min-width: 4.2em;
+  height: 1.55em;
+  margin: 0 0.08em;
+  border: 0;
+  border-bottom: 2px solid color-mix(in srgb, var(--secondary-color) 58%, var(--border-color));
+  border-radius: 9px 9px 5px 5px;
+  background: color-mix(in srgb, var(--secondary-color) 10%, transparent);
+  color: var(--font-color);
+  font: inherit;
+  font-size: 0.92em;
+  font-weight: 850;
+  vertical-align: baseline;
+  touch-action: manipulation;
+}
+.mem-third-bank {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0 14px;
+  padding: 12px;
+  border-radius: 18px;
+  background: var(--card-color);
+  border: 1px solid color-mix(in srgb, var(--secondary-color) 12%, var(--border-color));
+}
+.mem-third-word {
+  min-height: 36px;
+  border: 0;
+  border-radius: 999px;
+  padding: 0 12px;
+  background: color-mix(in srgb, var(--secondary-color) 11%, transparent);
+  color: var(--secondary-color);
+  font-weight: 950;
+  touch-action: manipulation;
+}
+.mem-third-word.selected {
+  background: var(--secondary-color);
+  color: var(--card-color);
+}
+.mem-first-letter {
+  display: inline-flex;
+  min-width: 1.05em;
+  justify-content: center;
+  font-weight: 950;
+  color: var(--secondary-color);
+}
+.mem-blank-input {
+  width: 92px;
+  max-width: 38vw;
+  border: 0;
+  border-bottom: 2px solid color-mix(in srgb, var(--secondary-color) 55%, var(--border-color));
+  background: color-mix(in srgb, var(--secondary-color) 8%, transparent);
+  border-radius: 8px 8px 4px 4px;
+  padding: 5px 7px;
+  color: var(--font-color);
+  font: inherit;
+}
+.mem-check-blanks { margin-top: 14px; }
+.mem-scramble-board {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-bottom: 14px;
+}
+.mem-scramble-tile {
+  display: grid;
+  grid-template-columns: 26px 1fr;
+  align-items: center;
+  gap: 8px;
+  border-radius: 16px;
+  padding: 13px 14px;
+  background: color-mix(in srgb, var(--secondary-color) 9%, var(--card-color));
+  border: 1.5px solid color-mix(in srgb, var(--secondary-color) 20%, var(--border-color));
+  color: var(--font-color);
+  font-weight: 800;
+  line-height: 1.35;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  position: relative;
+}
+.mem-tile-grip {
+  color: color-mix(in srgb, var(--secondary-color) 60%, var(--muted-color));
+  font-size: 1.25rem;
+}
+.mem-tile-text { min-width: 0; overflow-wrap: break-word; }
+.mem-tile-flag {
+  display: none;
+  position: absolute;
+  top: -9px;
+  right: 12px;
+  font-size: 0.62rem;
+  font-weight: 950;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #fff;
+}
+.mem-scramble-placeholder {
+  border-radius: 16px;
+  border: 2px dashed color-mix(in srgb, var(--secondary-color) 45%, var(--border-color));
+  background: color-mix(in srgb, var(--secondary-color) 7%, transparent);
+  box-sizing: border-box;
+}
+.mem-scramble-actions { display: flex; gap: 10px; margin-bottom: 12px; }
+.mem-scramble-result {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  border-radius: 16px;
+  padding: 12px 14px;
+  background: color-mix(in srgb, var(--secondary-color) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--secondary-color) 14%, transparent);
+}
+.mem-scramble-result strong { display: block; font-size: 0.95rem; color: var(--font-color); }
+.mem-scramble-result span { color: var(--muted-color); font-size: 0.82rem; line-height: 1.35; }
+body.mem-dragging {
+  cursor: grabbing;
+  overflow: hidden;
+  touch-action: none;
+}
+body.mem-dragging .mem-scramble-tile:not(.dragging) { transition: transform 0.16s ease; }
+.mem-mode-wheel {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  overflow: visible;
+  padding: 2px 0 4px;
+}
+.mem-mode-wheel button {
+  min-width: 0;
+  min-height: 98px;
+  border: 1px solid color-mix(in srgb, var(--secondary-color) 12%, transparent);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--card-color) 68%, var(--bg-color));
+  color: var(--font-color);
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  align-items: center;
+  align-content: center;
+  justify-items: start;
+  gap: 8px;
+  text-align: left;
+  box-shadow: none;
+  padding: 12px;
+}
+.mem-mode-wheel button strong { font-size: 0.86rem; font-weight: 950; }
+.mem-mode-wheel button small { color: var(--muted-color); font-size: 0.7rem; font-weight: 800; }
+.mem-mode-wheel button strong,
+.mem-mode-wheel button small { min-width: 0; display: block; }
+.mem-recitation-band {
+  display: grid;
+  gap: 10px;
+  background: color-mix(in srgb, var(--secondary-color) 4%, transparent);
+}
+/* ---- Record bar: a clean pill with a circular mic on the left ---- */
+.mem-mic-btn {
+  position: relative;
+  width: 100%;
+  border: 0;
+  border-radius: 999px;
+  padding: 12px 20px 12px 12px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  color: var(--card-color);
+  background: linear-gradient(135deg, var(--secondary-color), color-mix(in srgb, var(--secondary-color) 70%, #4f46e5));
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--secondary-color) 32%, transparent);
+  transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+.mem-mic-btn:active { transform: scale(0.985); }
+.mem-mic-icon {
+  position: relative;
+  flex: 0 0 auto;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+.mem-mic-label { display: grid; gap: 2px; min-width: 0; }
+.mem-mic-label strong { font-size: 1.02rem; font-weight: 950; }
+.mem-mic-label small { opacity: 0.85; font-size: 0.8rem; }
+.mem-transcript {
+  min-height: 46px;
+  border-radius: 18px;
+  padding: 12px;
+  background: color-mix(in srgb, var(--secondary-color) 6%, transparent);
+  border: 0;
+  color: var(--muted-color);
+  font-size: 0.86rem;
+  font-weight: 850;
+  line-height: 1.4;
+}
+.mem-reciting-cover {
+  min-height: 225px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 10px;
+  text-align: center;
+  color: var(--muted-color);
+}
+.mem-reciting-cover strong { color: var(--font-color); font-size: 1.2rem; }
+.mem-reciting-cover p { margin: 0; max-width: 260px; line-height: 1.42; }
+/* Animated "listening" orb with expanding sonar rings + a live pulsing icon. */
+.mem-listen-orb {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 4px;
+}
+.mem-listen-ring:nth-child(2) { animation-delay: 0.7s; }
+.mem-listen-ring:nth-child(3) { animation-delay: 1.4s; }
+/* Live equalizer bars under the orb. */
+.mem-listen-eq {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 26px;
+}
+.mem-listen-eq i {
+  width: 4px;
+  border-radius: 3px;
+  background: var(--secondary-color);
+  animation: memEq 0.9s ease-in-out infinite;
+}
+.mem-listen-eq i:nth-child(1) { animation-delay: 0s; }
+.mem-listen-eq i:nth-child(2) { animation-delay: 0.18s; }
+.mem-listen-eq i:nth-child(3) { animation-delay: 0.36s; }
+.mem-listen-eq i:nth-child(4) { animation-delay: 0.12s; }
+.mem-listen-eq i:nth-child(5) { animation-delay: 0.30s; }
+.mem-listen-eq i:nth-child(6) { animation-delay: 0.06s; }
+.mem-listen-eq i:nth-child(7) { animation-delay: 0.24s; }
+.mem-feedback { margin-top: 2px; }
+.mem-feedback-card {
+  border-radius: 20px;
+  padding: 13px;
+  border: 1px solid color-mix(in srgb, var(--secondary-color) 12%, transparent);
+  background: color-mix(in srgb, var(--card-color) 72%, var(--bg-color));
+}
+.mem-feedback-score { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.mem-feedback-score strong { font-size: 1.15rem; color: var(--font-color); }
+.mem-feedback-score span, .mem-feedback-card p { color: var(--muted-color); font-size: 0.84rem; }
+.mem-feedback-list { display: grid; gap: 6px; margin-top: 10px; }
+.mem-feedback-list span {
+  font-size: 0.72rem;
+  font-weight: 950;
+  text-transform: uppercase;
+  color: var(--secondary-color);
+}
+.mem-feedback-list em {
+  display: block;
+  font-style: normal;
+  border-radius: 12px;
+  padding: 8px 10px;
+  background: color-mix(in srgb, var(--secondary-color) 8%, transparent);
+  color: var(--font-color);
+}
+/* Word-level missed / extra chips read more clearly than lumped phrases. */
+.mem-word-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.mem-word-chips span {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 0.84rem;
+  font-weight: 800;
+}
+.mem-word-chips .mem-chip-clean {
+  background: rgba(34,197,94,0.14);
+  color: #14723a;
+}
+/* "Sounded like ... did you mean ...?" slurred-word confirmations. */
+.mem-didyoumean { display: grid; gap: 9px; margin-top: 12px; }
+.mem-didyoumean-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  font-weight: 950;
+  text-transform: uppercase;
+  color: var(--secondary-color);
+}
+.mem-dym-card {
+  border-radius: 16px;
+  padding: 11px 12px;
+  background: color-mix(in srgb, var(--secondary-color) 7%, var(--card-color));
+  border: 1px solid color-mix(in srgb, var(--secondary-color) 14%, transparent);
+}
+.mem-dym-card p { margin: 0 0 9px; color: var(--font-color); font-size: 0.88rem; line-height: 1.4; }
+.mem-dym-card p strong { font-weight: 950; }
+.mem-dym-actions { display: flex; gap: 8px; }
+.mem-dym-actions button {
+  flex: 1;
+  min-height: 38px;
+  border: 0;
+  border-radius: 12px;
+  font-weight: 950;
+  font-size: 0.82rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.mem-dym-yes { background: var(--secondary-color); color: var(--card-color); }
+.mem-dym-no { background: color-mix(in srgb, var(--secondary-color) 12%, transparent); color: var(--secondary-color); }
+.mem-dym-resolved { font-size: 0.78rem; font-weight: 850; color: var(--muted-color); margin-top: 2px; }
+/* Paste-flow translation prompt helper. */
+.mem-translation-prompt {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+.mem-translation-prompt label { display: grid; gap: 6px; color: var(--muted-color); font-size: 0.72rem; font-weight: 900; }
+.mem-translation-prompt input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--secondary-color) 14%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--card-color) 76%, var(--bg-color));
+  color: var(--font-color);
+  font: inherit;
+  font-size: 0.92rem;
+  padding: 11px 12px;
+}
+.mem-paste-hint {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent-color) 12%, transparent);
+  border-left: 3px solid var(--secondary-color);
+  color: var(--font-color);
+  font-size: 0.82rem;
+  line-height: 1.42;
+}
+
+/* ---- Recitation result: score ring + "what I heard" diff + fix list ---- */
+.mem-result-head { display: flex; align-items: center; gap: 14px; }
+.mem-result-ring {
+  flex: 0 0 auto;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.mem-result-ring > div {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--card-solid-color, var(--card-color));
+}
+.mem-result-ring strong { font-size: 1.3rem; font-weight: 950; color: var(--font-color); }
+.mem-result-ring small { font-size: 0.7rem; font-weight: 900; }
+.mem-result-meta { min-width: 0; }
+.mem-result-meta strong { display: block; font-size: 1.05rem; font-weight: 950; color: var(--font-color); }
+.mem-result-meta span { display: block; font-size: 0.78rem; font-weight: 850; color: var(--secondary-color); margin-top: 1px; }
+.mem-result-meta p { margin: 5px 0 0; font-size: 0.84rem; color: var(--muted-color); line-height: 1.35; }
+.mem-coach-trend {
+  display: inline-flex;
+  margin-top: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 850;
+  color: var(--secondary-color);
+  background: color-mix(in srgb, var(--secondary-color) 12%, transparent);
+}
+/* Conversational, text-message-style read on the recitation. */
+.mem-coach-msg {
+  margin: 12px 0 0;
+  padding: 12px 14px;
+  border-radius: 16px 16px 16px 4px;
+  background: color-mix(in srgb, var(--secondary-color) 9%, var(--card-color));
+  color: var(--font-color);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+.mem-coach-persist {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: 12px;
+  padding: 11px 12px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent-color) 13%, transparent);
+  color: var(--font-color);
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+.mem-coach-persist strong { font-weight: 950; }
+.mem-coach-retry {
+  width: 100%;
+  margin-top: 14px;
+  min-height: 46px;
+  border: 0;
+  border-radius: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 950;
+  font-size: 0.9rem;
+  color: var(--card-color);
+  background: var(--secondary-color);
+  box-shadow: 0 10px 22px color-mix(in srgb, var(--secondary-color) 22%, transparent);
+}
+
+.mem-recite-diff-wrap { margin-top: 14px; }
+.mem-diff-label {
+  font-size: 0.72rem;
+  font-weight: 950;
+  text-transform: uppercase;
+  color: var(--secondary-color);
+  margin-bottom: 7px;
+}
+.mem-recite-diff {
+  max-height: 38vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 16px;
+  padding: 13px 14px;
+  background: color-mix(in srgb, var(--secondary-color) 5%, var(--card-color));
+  border: 1px solid color-mix(in srgb, var(--secondary-color) 12%, transparent);
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.08rem;
+  line-height: 1.95;
+  color: var(--font-color);
+}
+.mem-d { border-radius: 5px; padding: 0 1px; }
+.mem-d-hit { color: var(--font-color); }
+.mem-d-slur {
+  background: rgba(217,119,6,0.18);
+  box-shadow: inset 0 -2px 0 rgba(217,119,6,0.7);
+  border-radius: 4px;
+}
+.mem-d-miss {
+  background: rgba(220,38,38,0.16);
+  box-shadow: inset 0 -2px 0 rgba(220,38,38,0.7);
+  border-radius: 4px;
+}
+.mem-d-fixed {
+  background: rgba(34,197,94,0.2);
+  box-shadow: inset 0 -2px 0 rgba(22,163,74,0.7);
+  border-radius: 4px;
+}
+.mem-diff-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 9px; }
+.mem-lg { display: inline-flex; align-items: center; gap: 6px; font-size: 0.72rem; font-weight: 850; color: var(--muted-color); }
+.mem-lg::before { content: ""; width: 14px; height: 9px; border-radius: 3px; }
+
+.mem-fix { margin-top: 14px; display: grid; gap: 9px; }
+.mem-fix-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  font-weight: 950;
+  text-transform: uppercase;
+  color: var(--secondary-color);
+}
+.mem-fix-rows { display: grid; gap: 8px; }
+.mem-fix-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 14px;
+  padding: 9px 11px;
+  background: color-mix(in srgb, var(--secondary-color) 7%, var(--card-color));
+  border: 1px solid color-mix(in srgb, var(--secondary-color) 13%, transparent);
+}
+.mem-fix-text { flex: 1; min-width: 0; font-size: 0.86rem; color: var(--font-color); line-height: 1.35; }
+.mem-fix-btns { flex: 0 0 auto; display: inline-flex; gap: 6px; }
+.mem-fix-btns button {
+  border: 0;
+  border-radius: 11px;
+  font-weight: 950;
+  font-size: 0.8rem;
+  min-height: 36px;
+  padding: 0 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: var(--secondary-color);
+  background: color-mix(in srgb, var(--secondary-color) 12%, transparent);
+}
+.mem-fix-yes, .mem-fix-no { width: 40px; padding: 0; }
+.mem-fix-more { margin: 2px 0 0; font-size: 0.78rem; color: var(--muted-color); }
+.mem-progress-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(15,23,42,0.72) !important;
+  padding: 0 max(10px, env(safe-area-inset-left, 0px)) max(10px, 0px) max(10px, env(safe-area-inset-right, 0px));
+  box-sizing: border-box;
+  opacity: 1;
+}
+.mem-progress-panel {
+  width: min(100%, 620px);
+  max-height: min(82vh, 720px);
+  overflow: hidden;
+  border-radius: 28px 28px 20px 20px;
+  background: var(--memorization-page-color, var(--primary-light)) !important;
+  color: var(--font-color);
+  box-shadow: 0 -20px 44px rgba(0,0,0,0.22);
+  border: 1px solid color-mix(in srgb, var(--secondary-color) 14%, transparent);
+  opacity: 1;
+}
+.mem-progress-head {
+  display: grid;
+  grid-template-columns: 1fr 46px;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--secondary-color) 9%, transparent);
+  background: var(--memorization-page-color, var(--primary-light)) !important;
+}
+.mem-progress-head strong {
+  display: block;
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1rem;
+  font-weight: 950;
+}
+.mem-progress-content {
+  max-height: calc(min(82vh, 720px) - 88px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 14px 14px calc(18px + 0px);
+  box-sizing: border-box;
+  display: grid;
+  gap: 11px;
+  background: var(--memorization-page-color, var(--primary-light)) !important;
+}
+.mem-progress-hero {
+  display: grid;
+  grid-template-columns: 1fr 92px;
+  gap: 12px;
+  align-items: center;
+  border-radius: 22px;
+  padding: 14px;
+  background: var(--card-solid-color, var(--card-color)) !important;
+  border: 1px solid color-mix(in srgb, var(--secondary-color) 15%, transparent);
+}
+.mem-progress-hero strong {
+  display: block;
+  margin-top: 3px;
+  color: var(--font-color);
+  font-size: 1.25rem;
+  font-weight: 950;
+}
+.mem-progress-hero p,
+.mem-progress-block p {
+  margin: 5px 0 0;
+  color: var(--muted-color);
+  font-size: 0.86rem;
+  line-height: 1.42;
+}
+.mem-progress-ring {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  color: var(--secondary-color);
+  background:
+    radial-gradient(circle at center, var(--bg-color) 0 57%, transparent 58%),
+    conic-gradient(var(--secondary-color), color-mix(in srgb, var(--secondary-color) 18%, transparent));
+}
+.mem-progress-ring strong { font-size: 1.18rem; line-height: 1; }
+.mem-progress-ring span { font-size: 0.67rem; font-weight: 950; text-transform: uppercase; color: var(--muted-color); }
+.mem-progress-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.mem-progress-stats div,
+.mem-progress-block {
+  border-radius: 18px;
+  background: var(--card-solid-color, var(--card-color)) !important;
+  border: 1px solid color-mix(in srgb, var(--secondary-color) 11%, transparent);
+}
+.mem-progress-stats div {
+  min-width: 0;
+  padding: 11px 9px;
+  display: grid;
+  gap: 2px;
+  text-align: center;
+}
+.mem-progress-stats strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--font-color);
+  font-size: 0.98rem;
+  font-weight: 950;
+}
+.mem-progress-stats span {
+  color: var(--muted-color);
+  font-size: 0.68rem;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+.mem-progress-block { padding: 12px; }
+.mem-progress-block-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--font-color);
+  font-size: 0.9rem;
+  font-weight: 950;
+}
+.mem-chip-list,
+.mem-phrase-list,
+.mem-mode-stats,
+.mem-recent-checks {
+  display: grid;
+  gap: 7px;
+  margin-top: 10px;
+}
+.mem-chip-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.mem-chip-list span,
+.mem-phrase-list span,
+.mem-mode-stats div,
+.mem-recent-checks div {
+  min-width: 0;
+  border-radius: 14px;
+  padding: 9px 10px;
+  background: color-mix(in srgb, var(--secondary-color) 7%, transparent);
+  color: var(--font-color);
+  font-size: 0.82rem;
+  font-weight: 850;
+  overflow-wrap: anywhere;
+}
+.mem-chip-list small,
+.mem-phrase-list small {
+  color: var(--secondary-color);
+  font-weight: 950;
+}
+.mem-mode-stats div,
+.mem-recent-checks div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.mem-mode-stats span,
+.mem-recent-checks span {
+  color: var(--muted-color);
+  font-size: 0.76rem;
+  font-weight: 850;
+  text-align: right;
+}
+.mem-library-tabs {
+  display: grid;
+  grid-template-columns: 0.8fr 1.2fr 1fr;
+  gap: 7px;
+  margin: 0 0 12px;
+  padding: 4px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--secondary-color) 8%, transparent);
+}
+.mem-library-tabs button {
+  min-height: 38px;
+  border: 0;
+  border-radius: 13px;
+  background: transparent;
+  color: var(--muted-color);
+  font-size: 0.76rem;
+  font-weight: 950;
+}
+.mem-saved-list { display: grid; gap: 9px; }
+.mem-saved-item {
+  display: grid;
+  grid-template-columns: 1fr 38px;
+  align-items: center;
+  gap: 7px;
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--secondary-color) 12%, transparent);
+  background: color-mix(in srgb, var(--card-color) 70%, var(--bg-color));
+  padding: 7px;
+}
+.mem-saved-main {
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--font-color);
+  display: grid;
+  grid-template-columns: 38px 1fr;
+  gap: 9px;
+  align-items: center;
+  text-align: left;
+}
+.mem-saved-main span:last-child { min-width: 0; display: grid; gap: 2px; }
+.mem-saved-main strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.9rem;
+  font-weight: 950;
+}
+.mem-saved-main small { color: var(--muted-color); font-size: 0.74rem; font-weight: 800; }
+.mem-saved-delete {
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  color: var(--muted-color);
+  background: transparent;
+}
+
+/* ── Memorization: lively tap feedback + premium entrances ──────────────────────
+   Brings the workshop up to the Journey-Maps feel: every tappable element
+   springs on press, the active mode/tab pops, and views rise in on open. */
+.mem-hub-tabs button,
+.mem-source-tabs button,
+.mem-library-tabs button,
+.mem-icon-btn,
+.mem-secondary-btn,
+.mem-primary-btn,
+.mem-progress-btn,
+.mem-best-chip,
+.mem-mode-wheel button,
+.mem-saved-main,
+.mem-saved-delete {
+  transition: transform 0.14s cubic-bezier(.2, .82, .18, 1),
+              background 0.18s ease, border-color 0.18s ease,
+              box-shadow 0.18s ease, color 0.18s ease, opacity 0.18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.mem-hub-tabs button:active,
+.mem-source-tabs button:active,
+.mem-library-tabs button:active,
+.mem-secondary-btn:active,
+.mem-progress-btn:active,
+.mem-saved-main:active { transform: scale(0.965); }
+.mem-icon-btn:active,
+.mem-saved-delete:active { transform: scale(0.9); }
+.mem-mode-wheel button:active { transform: scale(0.94); }
+.mem-best-chip:active { transform: scale(0.95); }
+
+/* Primary action button: theme-glow that depresses on tap. */
+.mem-primary-btn { box-shadow: 0 8px 20px color-mix(in srgb, var(--secondary-color) 24%, transparent); }
+.mem-primary-btn:active { transform: scale(0.975); box-shadow: 0 3px 10px color-mix(in srgb, var(--secondary-color) 30%, transparent); }
+
+/* Selecting a practice mode pops it. */
+.mem-mode-wheel button.active { animation: memPop 0.26s cubic-bezier(.2, .82, .18, 1); }
+
+/* Views and key cards rise/fade in for a lively, premium entrance. */
+.mem-view:not(.hidden) { animation: memViewIn 0.34s cubic-bezier(.2, .82, .18, 1); }
+.mem-preview-card, .mem-verse-stage { animation: memCardIn 0.3s cubic-bezier(.2, .82, .18, 1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .mem-view:not(.hidden),
+  .mem-mode-wheel button.active,
+  .mem-preview-card,
+  .mem-verse-stage { animation: none !important; }
+}
+@media (min-width: 520px) {
+  .mem-mode-wheel { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 360px) {
+  .mem-practice-top {
+    flex-direction: column;
+  }
+  .mem-practice-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .mem-chip-list {
+    grid-template-columns: 1fr;
+  }
+}
+:root[data-skin="scroll"].is-dark :is(.mem-hub-tabs, .mem-source-tabs) button:not(.active) { color: #d2c3a0 !important; }
+:root[data-skin="candy"]:not(.is-dark) .mem-primary-btn { color: #fff !important; }

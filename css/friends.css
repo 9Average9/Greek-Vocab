@@ -1,0 +1,169 @@
+/* friends: the .fr-* styles, moved out of style.css as-is (same rules, same order).
+   Loaded right after style.css; see css/README.md. */
+
+.fr-req-tab { overflow: visible; }
+
+.fr-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-bottom: 24px; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+
+.fr-section-label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--font-color);
+  opacity: 0.45;
+  margin: 8px 0 4px;
+  flex-shrink: 0;
+}
+
+.fr-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--secondary-color) 4%, var(--card-color));
+  border: 1px solid var(--border-color);
+  cursor: pointer;
+  transition: background 0.13s;
+  flex-shrink: 0;
+}
+.fr-card:hover { background: color-mix(in srgb, var(--secondary-color) 10%, var(--card-color)); }
+body.dark .fr-card { background: rgba(255,255,255,0.04); border-color: #374151; }
+body.dark .fr-card:hover { background: rgba(255,255,255,0.08); }
+
+.fr-card-avatar {
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--secondary-color) 14%, var(--card-color));
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.fr-card-info { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fr-card-name { font-size: 0.95rem; font-weight: 700; color: var(--font-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fr-card-rank { font-size: 0.75rem; color: var(--font-color); opacity: 0.55; }
+.fr-card-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+.fr-action-btn {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: none;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex; align-items: center; gap: 3px;
+  transition: transform 0.12s;
+}
+.fr-action-btn:hover { transform: scale(1.05); }
+.fr-add     { background: var(--secondary-color); color: #fff; }
+.fr-accept  { background: linear-gradient(135deg, #16a34a, #15803d); color: #fff; }
+.fr-decline { background: transparent; border: 1.5px solid #ef4444; color: #ef4444; }
+.fr-pending { background: transparent; border: 1.5px solid var(--border-color); color: var(--font-color); opacity: 0.6; }
+.fr-remove  { background: transparent; border: 1.5px solid var(--border-color); color: var(--font-color); opacity: 0.6; }
+
+.fr-empty {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 36px 0; gap: 6px;
+}
+.fr-empty p { font-size: 0.95rem; color: var(--font-color); opacity: 0.5; margin: 0; }
+.fr-empty-sub { font-size: 0.8rem !important; }
+.fr-empty-sm { font-size: 0.85rem; color: var(--font-color); opacity: 0.4; text-align: center; padding: 12px 0; }
+.fr-loading { text-align: center; font-size: 0.88rem; color: var(--font-color); opacity: 0.45; padding: 20px 0; }
+
+.fr-sheet-overlay { display: none; align-items: flex-end; justify-content: center; padding: 0; z-index: 2100; }
+.fr-sheet {
+  position: relative;
+  background: var(--card-color);
+  border-radius: 24px 24px 0 0;
+  width: 100%;
+  max-width: 480px;
+  padding: 28px 24px 40px;
+  box-shadow: 0 -12px 48px rgba(0,0,0,0.28);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  max-height: 90vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+body.dark .fr-sheet { background: #1f2937; }
+.fr-sheet-close {
+  position: absolute;
+  top: 16px; right: 16px;
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  border: none;
+  background: color-mix(in srgb, var(--font-color) 10%, transparent);
+  color: var(--font-color);
+  font-size: 1.1rem;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+.fr-sheet-avatar {
+  width: 70px; height: 70px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--secondary-color) 18%, var(--card-color));
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 6px;
+}
+.fr-sheet-name { font-size: 1.2rem; font-weight: 900; color: var(--font-color); margin: 0; }
+.fr-sheet-rank-label { font-size: 0.82rem; color: var(--font-color); opacity: 0.5; margin: 0 0 12px; font-weight: 600; }
+
+.fr-sheet-stats {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.fr-sheet-stat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--secondary-color) 5%, var(--card-color));
+  border: 1px solid var(--border-color);
+}
+body.dark .fr-sheet-stat { background: rgba(255,255,255,0.05); border-color: #374151; }
+.fr-sheet-stat div { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.fr-sheet-stat strong { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.4px; color: var(--font-color); opacity: 0.5; font-weight: 700; }
+.fr-sheet-stat span { font-size: 0.88rem; font-weight: 800; color: var(--font-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.fr-sheet-actions { width: 100%; display: flex; flex-direction: column; gap: 8px; }
+.fr-sheet-btn {
+  width: 100%;
+  padding: 14px;
+  border-radius: 14px;
+  border: none;
+  font-size: 1rem;
+  font-weight: 900;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  transition: transform 0.13s;
+}
+.fr-sheet-btn:hover { transform: translateY(-1px); }
+.fr-sheet-add     { background: var(--secondary-color); color: #fff; }
+.fr-sheet-accept  { background: linear-gradient(135deg, #16a34a, #15803d); color: #fff; }
+.fr-sheet-pending { background: color-mix(in srgb, var(--font-color) 8%, transparent); color: var(--font-color); opacity: 0.6; cursor: default; }
+.fr-sheet-remove  { background: color-mix(in srgb, #ef4444 10%, transparent); color: #ef4444; border: 1.5px solid #ef4444; }
+.fr-sheet-cancel {
+  width: 100%;
+  padding: 10px;
+  border: none;
+  background: transparent;
+  color: var(--font-color);
+  opacity: 0.5;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: center;
+}
+.fr-sheet-encourage {
+  background: linear-gradient(135deg, #7c3aed, #5b21b6);
+  color: #fff;
+}
+.fr-list {
+  padding-bottom: calc(42px + env(safe-area-inset-bottom, 0px)) !important;
+}
