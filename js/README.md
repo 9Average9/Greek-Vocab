@@ -32,6 +32,11 @@ Code that does something when the app starts (listeners, start-up calls,
 - `themes.js`: color themes and skins.
 - `profile.js`, `friends.js`, `leaderboard.js`, `praises-community.js`,
   `notifications.js`: the people side of the app.
+- `reader/`: the Bible reader, one file per part: state and versions, OT
+  numbering, highlights, verse marks and selection, Compare and Trails, word by
+  word, interpretations, the English dictionary, morphology, data loading, the
+  reader shell and panels, the side menu, copy mode and pickers, the top bar
+  and scrolling, verse rendering, syntax, the word sheet, Hebrew, and the lexicon.
 
 Within each file the code keeps its original order. A tool's start-up lines
 (listeners, `window.x = ...` exports, values read from storage) stay in app.js.
