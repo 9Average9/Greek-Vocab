@@ -1,0 +1,120 @@
+// Core app paths in a phone-sized browser: launch, Home layout, bottom-bar
+// navigation, the reader, and All Tools. Run: npm test
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { setup, openApp, state } = require('./helpers');
+
+let env;
+before(async () => { env = await setup(); });
+after(async () => { await env?.close(); });
+
+test('launches to Home with no script errors', async () => {
+  const { page, ctx, errors } = await openApp(env);
+  const s = await state(page);
+  assert.equal(s.screen, 'homeScreen');
+  assert.ok(s.navVisible, 'bottom bar hidden on Home');
+  assert.equal(s.navActive, 'home');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+for (const vp of [{ width: 375, height: 667 }, { width: 393, height: 852 }, { width: 430, height: 932 }]) {
+  test(`Home fits above the bottom bar at ${vp.width}×${vp.height}`, async () => {
+    const { page, ctx, errors } = await openApp(env, { viewport: vp });
+    await page.waitForTimeout(1500); // let Home finish sizing itself
+    const m = await page.evaluate(() => {
+      const tiles = [...document.querySelectorAll('#homeScreen .home-action-tile')].filter(t => t.offsetParent);
+      const last = tiles[tiles.length - 1].getBoundingClientRect();
+      const nav = document.getElementById('bottomNav').getBoundingClientRect();
+      return { tiles: tiles.length, gap: Math.round(nav.top - last.bottom), overflowX: document.documentElement.scrollWidth - window.innerWidth };
+    });
+    assert.ok(m.tiles >= 3, 'tools missing');
+    assert.ok(m.gap >= 0, `tools overlap the bottom bar by ${-m.gap}px`);
+    assert.ok(m.overflowX <= 1, `page scrolls sideways by ${m.overflowX}px`);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
+}
+
+test('Home tools keep their size when coming back from Lessons', async () => {
+  const { page, ctx, errors } = await openApp(env);
+  await page.waitForTimeout(1500);
+  const size = () => page.evaluate(() => [...document.querySelectorAll('#homeScreen .home-action-tile')].filter(t => t.offsetParent).map(t => `${t.offsetWidth}x${t.offsetHeight}`).join(','));
+  const beforeSize = await size();
+  await page.click('.bn-item[data-page="lessons"]');
+  await page.waitForTimeout(800);
+  const seen = await page.evaluate(async () => {
+    const out = new Set();
+    document.querySelector('.bn-item[data-page="home"]').click();
+    await new Promise(r => { let n = 0; const f = () => { out.add([...document.querySelectorAll('#homeScreen .home-action-tile')].filter(t => t.offsetParent).map(t => `${t.offsetWidth}x${t.offsetHeight}`).join(',')); if (++n < 90) requestAnimationFrame(f); else r(); }; requestAnimationFrame(f); });
+    return [...out];
+  });
+  assert.deepEqual(seen, [beforeSize], 'tool sizes changed on the way back to Home');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('bottom bar opens each page and highlights it', async () => {
+  const { page, ctx, errors } = await openApp(env);
+  const expect = { lessons: 'greekClassesPage', profile: 'profilePage', home: 'homeScreen' };
+  for (const [item, screen] of Object.entries(expect)) {
+    await page.click(`.bn-item[data-page="${item}"]`);
+    await page.waitForTimeout(700);
+    const s = await state(page);
+    assert.equal(s.screen, screen, `${item} opened ${s.screen}`);
+    if (item !== 'profile') assert.equal(s.navActive, item);
+    if (item === 'profile') { await page.evaluate(() => window.showNavPage('home')); await page.waitForTimeout(500); }
+  }
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('reader: opens with its bar, closes back to where it was opened', async () => {
+  const { page, ctx, errors } = await openApp(env);
+  for (const [from, screen] of [['home', 'homeScreen'], ['lessons', 'greekClassesPage']]) {
+    await page.click(`.bn-item[data-page="${from}"]`);
+    await page.waitForTimeout(700);
+    await page.click('.bn-item[data-page="rhema"]');
+    await page.waitForTimeout(1500);
+    let s = await state(page);
+    assert.ok(s.readerOpen, 'reader did not open');
+    assert.equal(await page.evaluate(() => document.getElementById('rhemaModal').classList.contains('rhema-chrome-hidden')), false, 'reader opened without its bar');
+    await page.click('.rhema-back-btn');
+    await page.waitForTimeout(900);
+    s = await state(page);
+    assert.equal(s.readerOpen, false);
+    assert.equal(s.screen, screen, `closing the reader opened from ${from} went to ${s.screen}`);
+    assert.equal(s.navActive, from, `bottom bar highlights ${s.navActive} after closing the reader from ${from}`);
+  }
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('reader: scrolling the app does itself never hides the bar', async () => {
+  const { page, ctx, errors } = await openApp(env);
+  await page.click('.bn-item[data-page="rhema"]');
+  await page.waitForTimeout(1500);
+  const hidden = await page.evaluate(async () => {
+    const area = document.querySelector('#rhemaModal .rhema-body');
+    area._rhemaInputAt = -1e9; area._rhemaUserScrollAt = -1e9;
+    for (const y of [60, 400, 900]) { area.scrollTop = y; await new Promise(r => setTimeout(r, 400)); }
+    return document.getElementById('rhemaModal').classList.contains('rhema-chrome-hidden');
+  });
+  assert.equal(hidden, false);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('All Tools opens and closes', async () => {
+  const { page, ctx, errors } = await openApp(env);
+  await page.click('#homeToolsAllBtn');
+  await page.waitForTimeout(900);
+  assert.equal((await state(page)).screen, 'allToolsPage');
+  const n = await page.evaluate(() => document.querySelectorAll('#allToolsPage .at-tool').length);
+  assert.ok(n >= 8, `only ${n} tools listed`);
+  await page.evaluate(() => window.closeAllTools());
+  await page.waitForTimeout(700);
+  assert.equal((await state(page)).screen, 'homeScreen');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

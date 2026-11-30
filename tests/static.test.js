@@ -1,0 +1,133 @@
+// Fast checks that need no browser: the offline cache, versions, code syntax,
+// page structure and the lesson/practice data. Run: npm test
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const ROOT = path.join(__dirname, '..');
+const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const INDEX = read('index.html');
+const SW = read('service-worker.js');
+const APP = read('app.js');
+
+function swFiles() {
+  const m = SW.match(/const FILES_TO_CACHE = \[([\s\S]*?)\];/);
+  assert.ok(m, 'FILES_TO_CACHE not found in service-worker.js');
+  return [...m[1].matchAll(/"([^"]+)"/g)].map(x => x[1]);
+}
+
+test('every file the offline cache lists exists', () => {
+  const missing = swFiles().filter(e => e !== './').map(e => e.replace(/^\.\//, '').split('?')[0]).filter(f => !fs.existsSync(path.join(ROOT, f)));
+  assert.deepEqual(missing, [], `listed in FILES_TO_CACHE but missing on disk: ${missing.join(', ')}`);
+});
+
+test('page assets and the offline cache ask for the same versions', () => {
+  const cached = new Map(swFiles().map(e => { const [f, q] = e.replace(/^\.\//, '').split('?'); return [f, q || '']; }));
+  const mismatched = [];
+  for (const m of INDEX.matchAll(/<(?:script|link)\b[^>]*?(?:src|href)="([^"]+?\.(?:js|css))\?v=([^"]+)"/g)) {
+    const [, file, ver] = m;
+    if (/^https?:/.test(file)) continue;
+    if (cached.has(file) && cached.get(file) !== 'v=' + ver) mismatched.push(`${file}: page v=${ver}, cache ${cached.get(file)}`);
+  }
+  assert.deepEqual(mismatched, []);
+});
+
+test('app version, cache version and newest update note agree', () => {
+  const app = APP.match(/const APP_VERSION = "([^"]+)"/)?.[1];
+  const sw = SW.match(/APP_SW_VERSION\s*=\s*['"]([^'"]+)/)?.[1];
+  const note = APP.match(/const UPDATE_NOTES_HTML = `\s*<div class="un-version-label">v([\d.]+)/)?.[1];
+  assert.ok(app, 'APP_VERSION missing');
+  assert.equal(sw, app, 'service-worker APP_SW_VERSION differs from APP_VERSION');
+  assert.equal(note, app, 'the first update note is not for the current version');
+});
+
+test('all app scripts parse', () => {
+  const { execFileSync } = require('child_process');
+  const os = require('os');
+  const skip = new Set(['OneSignalSDKWorker.js']);
+  const bad = [];
+  for (const f of fs.readdirSync(ROOT).filter(f => f.endsWith('.js') && !skip.has(f))) {
+    const src = read(f);
+    try {
+      if (/^\s*(import|export)\s/m.test(src)) {
+        // ES module: check it as .mjs.
+        const tmp = path.join(os.tmpdir(), `rhema-check-${process.pid}-${f.replace(/\.js$/, '.mjs')}`);
+        fs.writeFileSync(tmp, src);
+        try { execFileSync(process.execPath, ['--check', tmp], { stdio: 'pipe' }); } finally { fs.unlinkSync(tmp); }
+      } else new vm.Script(src, { filename: f });
+    } catch (e) { bad.push(`${f}: ${String(e.stderr || e.message).split('\n').slice(0, 3).join(' ')}`); }
+  }
+  assert.deepEqual(bad, []);
+});
+
+test('the page has no duplicate element IDs', () => {
+  const html = INDEX.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '').replace(/<!--[\s\S]*?-->/g, '');
+  const seen = new Map();
+  for (const m of html.matchAll(/\sid="([^"]+)"/g)) seen.set(m[1], (seen.get(m[1]) || 0) + 1);
+  const dups = [...seen].filter(([, n]) => n > 1).map(([id, n]) => `${id} ×${n}`);
+  assert.deepEqual(dups, []);
+});
+
+// Data objects defined with `const NAME = {...}` in a script file.
+function constObject(file, name) {
+  const src = read(file);
+  const start = src.indexOf(`const ${name} = {`);
+  assert.ok(start >= 0, `${name} not found in ${file}`);
+  let i = src.indexOf('{', start), depth = 0, inStr = null;
+  for (; i < src.length; i++) {
+    const c = src[i];
+    if (inStr) { if (c === '\\') i++; else if (c === inStr) inStr = null; continue; }
+    if (c === '"' || c === "'" || c === '`') inStr = c;
+    else if (c === '{') depth++;
+    else if (c === '}' && --depth === 0) break;
+  }
+  return vm.runInNewContext('(' + src.slice(src.indexOf('{', start), i + 1) + ')');
+}
+
+test('every knowledge check matches its answer data', () => {
+  const data = { ...constObject('app.js', 'ADV_KC_DATA'), ...constObject('greek-verbs.js', 'VERB_ADV_KC_DATA') };
+  const problems = [];
+  const kcs = [...INDEX.matchAll(/<div class="knowledge-check" id="([^"]+)">([\s\S]*?)<div class="kc-feedback"/g)];
+  assert.ok(kcs.length >= 100, `expected 100+ knowledge checks, found ${kcs.length}`);
+  for (const [, id, body] of kcs) {
+    const opts = [...body.matchAll(/data-opt="(\d+)"/g)].map(m => +m[1]);
+    const d = data[id];
+    if (!d) { problems.push(`${id}: no answer data`); continue; }
+    if (opts.length !== d.length) problems.push(`${id}: ${opts.length} buttons, ${d.length} answers`);
+    if (new Set(opts).size !== opts.length || opts.some(o => o >= d.length)) problems.push(`${id}: bad data-opt values ${opts}`);
+    if (d.filter(o => o.correct).length !== 1) problems.push(`${id}: ${d.filter(o => o.correct).length} correct answers`);
+  }
+  assert.deepEqual(problems, []);
+});
+
+test('every lesson link opens a lesson that exists', () => {
+  const suffix = { Learn: 'Lesson', Advanced: 'Lesson', BasicVerb: 'VbLesson', AdvVerb: 'VaLesson' };
+  const broken = [];
+  for (const [, kind, id] of INDEX.matchAll(/show(Learn|Advanced|BasicVerb|AdvVerb)Lesson\('([^']+)'\)/g)) {
+    if (!INDEX.includes(`id="${id}${suffix[kind]}"`)) broken.push(`${kind}: ${id}`);
+  }
+  assert.deepEqual([...new Set(broken)], []);
+});
+
+test('practice library: 30 well-formed questions for every lesson', () => {
+  const sandbox = { window: {} };
+  vm.runInNewContext(read('greek-practice.js'), sandbox);
+  const G = sandbox.window.GREEK_PRACTICE;
+  const lessonIds = [...INDEX.matchAll(/onclick="show(?:Learn|Advanced|BasicVerb|AdvVerb)Lesson\('([^']+)'\)"/g)].map(m => m[1]);
+  assert.equal(new Set(lessonIds).size, 80, `expected 80 lessons linked from the page, found ${new Set(lessonIds).size}`);
+  const problems = [];
+  for (const id of new Set(lessonIds)) {
+    const qs = G[id];
+    if (!qs) { problems.push(`${id}: no practice questions`); continue; }
+    if (qs.length !== 30) problems.push(`${id}: ${qs.length} questions`);
+    qs.forEach((q, i) => {
+      if (!q.q || !Array.isArray(q.options) || !(q.answer >= 0 && q.answer < q.options.length)) problems.push(`${id}#${i}: malformed`);
+      if (q.kind === 'truefalse' ? q.options.join() !== 'True,False' : q.options.length !== 4) problems.push(`${id}#${i}: wrong option count`);
+      if (new Set(q.options).size !== q.options.length) problems.push(`${id}#${i}: duplicate options`);
+      if (!q.explain) problems.push(`${id}#${i}: no explanation`);
+    });
+  }
+  assert.deepEqual(problems, []);
+});

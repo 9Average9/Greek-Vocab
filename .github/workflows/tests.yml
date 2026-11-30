@@ -1,0 +1,29 @@
+name: Tests
+
+# Runs the app's checks on every pull request (and on demand): fast checks of
+# the offline cache, versions, code and lesson data, then the core paths in a
+# phone-sized Chromium (launch, Home, navigation, reader, all 80 lessons,
+# knowledge checks, finishing lessons, practice).
+on:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Run tests
+        run: npm test
