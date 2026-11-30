@@ -33057,7 +33057,7 @@ function initHomeQuickActionCarousel() {
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.669";
+const APP_VERSION = "3.0.670";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -33080,6 +33080,10 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.670 — On to the next lesson</div>
+<ul>
+<li><strong>Stays in your class</strong> &mdash; Finishing a lesson in Advanced, Basic Verbs or Advanced Verbs no longer drops you back in Basics. Next Lesson now opens the next lesson of the same class, and after a class's last lesson it takes you back to that class's list.</li>
+</ul>
 <div class="un-version-label">v3.0.669 — Reader bar stays put</div>
 <ul>
 <li><strong>Reference bar always there</strong> &mdash; Opening the app into the reader no longer hides the reference bar at the top. Only your own scrolling slides it away now, and coming back to the app always brings it back.</li>
