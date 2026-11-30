@@ -1,0 +1,47 @@
+# Code moved out of app.js
+
+app.js grew to about 59,000 lines. Its parts are moving here, one area at a
+time, so each piece is easier to find and safer to change.
+
+## The one rule: these files only define things
+
+Every file here loads just before app.js and does nothing while it loads. It
+only defines functions, data and constants. Nothing runs at that moment: no
+reading the page, no listeners, no calls into app.js.
+
+Because nothing runs early, load order doesn't matter. app.js and everything
+after it see exactly the same names as when the code was inside app.js.
+`npm test` checks this by running each file in an empty sandbox (no window, no
+page, no app code), and the sandbox throws on any load-time use of them.
+Code inside functions can use anything, because functions run later.
+
+Code that does something when the app starts (listeners, start-up calls,
+`window.x = ...`) stays in app.js.
+
+## Layout
+
+- `data/`: large built-in data (practice sentences, Bible journeys, Advanced
+  Greek check and quiz answers).
+
+## Adding a file
+
+Each new file needs:
+
+- a `<script>` tag in `index.html`, before `app.js`;
+- an entry in `FILES_TO_CACHE` in `service-worker.js`.
+
+The release `sed` updates both versions, and `npm test` checks both.
+
+## Checking a move
+
+`tests/tools/globals-snapshot.js` opens the app, tours the main screens, and
+records every top-level name from app.js and js/, plus any page errors.
+Compare a checkout from before the move with the current one:
+
+    git worktree add ../before origin/main
+    node tests/tools/globals-snapshot.js before.json ../before
+    node tests/tools/globals-snapshot.js before2.json ../before   # second untouched run
+    node tests/tools/globals-snapshot.js after.json
+    node tests/tools/globals-snapshot.js --diff before.json after.json before2.json
+
+The diff should report `0 differ`.

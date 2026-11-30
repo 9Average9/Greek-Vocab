@@ -13,8 +13,9 @@ const STUB = fs.readFileSync(path.join(__dirname, 'firebase-stub.js'), 'utf8') +
 
 const SEEN_FLAGS = ['appWelcomeCoachSeenV275', 'guideBigNewsV3627', 'rhemaCoachSeenV3537', 'hasSeenProfileFocus', 'guideReinstallV3647', 'glanceCoachSeenV1'];
 
-async function setup() {
-  const { server, url } = await startServer();
+// root: serve another checkout of the app (the dev tools compare two).
+async function setup(root) {
+  const { server, url } = await startServer(root);
   const launchOpts = {};
   if (process.env.CHROMIUM_PATH) launchOpts.executablePath = process.env.CHROMIUM_PATH;
   const browser = await pw.chromium.launch(launchOpts);
