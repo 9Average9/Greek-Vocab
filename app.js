@@ -33057,7 +33057,7 @@ function initHomeQuickActionCarousel() {
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.671";
+const APP_VERSION = "3.0.672";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -33080,6 +33080,10 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.672 — Tidier styles</div>
+<ul>
+<li><strong>Behind the scenes</strong> &mdash; The app's styles are now split into smaller files, one per feature, so fixes and changes are safer to make. Nothing looks different, and everything still works offline.</li>
+</ul>
 <div class="un-version-label">v3.0.671 — A lighter start</div>
 <ul>
 <li><strong>Opens faster</strong> &mdash; The Greek lessons now load quietly in the background right after the app opens, instead of all at once at launch, so the app is ready to use sooner. Lessons still open instantly and work offline.</li>

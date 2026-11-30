@@ -46,6 +46,26 @@ test('the lesson files are cached offline at the app version', () => {
   for (const f of LESSON_FILES) assert.ok(!/<script\b/i.test(read(f)), `${f} contains a <script>, which would not run when inserted`);
 });
 
+test('feature stylesheets are linked after style.css and cached at the app version', () => {
+  const app = APP.match(/const APP_VERSION = "([^"]+)"/)?.[1];
+  const files = fs.readdirSync(path.join(ROOT, 'css')).filter(f => f.endsWith('.css')).map(f => `css/${f}`);
+  assert.ok(files.length > 0, 'no files in css/');
+  const links = [...INDEX.matchAll(/<link\b[^>]*href="([^"?]+\.css)\?v=([^"]+)"[^>]*>/g)].map(m => ({ file: m[1], ver: m[2], at: m.index }));
+  const main = links.find(l => l.file === 'style.css');
+  assert.ok(main, 'style.css link missing');
+  const cached = swFiles();
+  const problems = [];
+  for (const f of files) {
+    const found = links.filter(l => l.file === f);
+    if (found.length !== 1) { problems.push(`${f}: linked ${found.length} times`); continue; }
+    if (found[0].at < main.at) problems.push(`${f}: linked before style.css`);
+    if (found[0].ver !== app) problems.push(`${f}: linked at v=${found[0].ver}, app is ${app}`);
+    if (!cached.includes(`./${f}?v=${app}`)) problems.push(`${f}: not in FILES_TO_CACHE at the app version`);
+  }
+  for (const l of links) if (l.file.startsWith('css/') && !files.includes(l.file)) problems.push(`${l.file}: linked but missing`);
+  assert.deepEqual(problems, []);
+});
+
 test('app version, cache version and newest update note agree', () => {
   const app = APP.match(/const APP_VERSION = "([^"]+)"/)?.[1];
   const sw = SW.match(/APP_SW_VERSION\s*=\s*['"]([^'"]+)/)?.[1];

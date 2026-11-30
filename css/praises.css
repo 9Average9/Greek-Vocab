@@ -1,0 +1,276 @@
+/* praises: the .mercy-* styles, moved out of style.css as-is (same rules, same order).
+   Loaded right after style.css; see css/README.md. */
+
+.mercy-card {
+  border-radius: 28px; padding: 14px;
+  background: rgba(255,255,255,0.88);
+  border: 1px solid color-mix(in srgb, var(--secondary-color) 14%, transparent);
+  box-shadow: 0 10px 30px rgba(0,0,0,0.07);
+  overflow: hidden;
+}
+.mercy-card-top { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.mercy-avatar { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; color: var(--secondary-color); background: color-mix(in srgb, var(--secondary-color) 12%, white); }
+.mercy-card-top strong { display: block; color: var(--font-color); }
+.mercy-card-top small { color: var(--muted-color); font-size: 0.74rem; }
+.mercy-media {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 100%;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  border-radius: 24px;
+  scrollbar-width: none;
+}
+.mercy-media::-webkit-scrollbar { display: none; }
+.mercy-media .mercy-slide { aspect-ratio: var(--mercy-photo-aspect, 4 / 3); min-height: auto; max-height: none; }
+.mercy-slide img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mercy-media .mercy-slide img { object-fit: contain; background: color-mix(in srgb, var(--secondary-color) 5%, var(--card-color)); }
+.mercy-slide-dots { display: flex; justify-content: center; gap: 6px; margin-top: 9px; }
+.mercy-slide-dots span { width: 7px; height: 7px; border-radius: 50%; background: color-mix(in srgb, var(--secondary-color) 42%, transparent); }
+.mercy-scripture-card span { color: var(--secondary-color); font-weight: 900; }
+.mercy-scripture-card p { font-size: 1.25rem; line-height: 1.45; font-weight: 750; }
+.mercy-scripture-theme { background: linear-gradient(135deg, color-mix(in srgb, var(--secondary-color) 14%, white), rgba(255,255,255,0.78)); }
+.mercy-scripture-light { background: #fff; }
+.mercy-scripture-deep { background: #15202b; }
+.mercy-scripture-parchment { background: #fff7e6; }
+.mercy-font-serif { font-family: Georgia, 'Times New Roman', serif; }
+.mercy-font-mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+.mercy-prompt { margin-top: 13px; color: var(--secondary-color); font-size: 0.82rem; font-weight: 900; }
+.mercy-body { color: var(--font-color); line-height: 1.48; white-space: pre-wrap; }
+.mercy-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.mercy-chips span { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 8px 10px; background: color-mix(in srgb, var(--secondary-color) 8%, white); color: var(--secondary-color); font-weight: 850; font-size: 0.78rem; }
+.mercy-reactions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.mercy-reactions button { border: none; border-radius: 999px; padding: 9px 11px; color: var(--font-color); background: rgba(0,0,0,0.045); font-weight: 850; }
+.mercy-reactions small { margin-left: 4px; }
+.mercy-owner-actions,
+.mercy-social-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+.mercy-owner-actions { justify-content: space-between; }
+.mercy-owner-actions button,
+.mercy-social-row button { border: none; border-radius: 999px; min-height: 42px; padding: 9px 12px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-weight: 900; }
+.mercy-journal-action { color: var(--secondary-color); background: color-mix(in srgb, var(--secondary-color) 9%, white); }
+.mercy-delete-action { margin-left: auto; color: #a33; background: rgba(163, 51, 51, .08); }
+.mercy-social-row { justify-content: space-between; }
+.mercy-reaction-stack { position: static; margin-left: auto; transform: none; }
+.mercy-composer-card,
+.mercy-settings-card { max-width: 480px; max-height: 86vh; overflow-y: auto; }
+.mercy-photo-picker { min-height: 190px; border: 2px dashed color-mix(in srgb, var(--secondary-color) 30%, transparent); border-radius: 24px; display: grid; place-items: center; text-align: center; gap: 6px; color: var(--secondary-color); background: color-mix(in srgb, var(--secondary-color) 6%, white); padding: 18px; margin: 14px 0; }
+.mercy-photo-picker small,
+.mercy-save-row small,
+.mercy-setting-row small { display: block; color: var(--muted-color); font-size: 0.75rem; margin-top: 2px; }
+.mercy-photo-preview { position: relative; border-radius: 24px; overflow: hidden; margin: 14px 0; background: color-mix(in srgb, var(--secondary-color) 6%, white); }
+.mercy-photo-preview img { width: 100%; aspect-ratio: var(--mercy-photo-aspect, 4 / 3); max-height: 440px; object-fit: contain; display: block; background: color-mix(in srgb, var(--secondary-color) 6%, white); user-select: none; }
+.mercy-photo-preview button { position: absolute; right: 10px; bottom: 10px; border: none; border-radius: 999px; padding: 8px 12px; color: var(--secondary-color); background: rgba(255,255,255,0.88); font-weight: 900; }
+.mercy-edit-photo-btn { top: 10px !important; bottom: auto !important; width: 42px; height: 42px; padding: 0 !important; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 8px 20px rgba(0,0,0,.12); }
+.mercy-crop-grid { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to right, transparent 33%, rgba(255,255,255,.72) 33%, rgba(255,255,255,.72) calc(33% + 1px), transparent calc(33% + 1px), transparent 66%, rgba(255,255,255,.72) 66%, rgba(255,255,255,.72) calc(66% + 1px), transparent calc(66% + 1px)), linear-gradient(to bottom, transparent 33%, rgba(255,255,255,.72) 33%, rgba(255,255,255,.72) calc(33% + 1px), transparent calc(33% + 1px), transparent 66%, rgba(255,255,255,.72) 66%, rgba(255,255,255,.72) calc(66% + 1px), transparent calc(66% + 1px)); box-shadow: inset 0 0 0 2px rgba(255,255,255,.86); }
+.mercy-photo-editor { display: grid; gap: 8px; margin: 0 0 14px; padding: 12px; border-radius: 18px; background: color-mix(in srgb, var(--secondary-color) 7%, white); border: 1px solid color-mix(in srgb, var(--secondary-color) 14%, transparent); }
+.mercy-photo-editor small { color: var(--muted-color); font-size: .75rem; }
+.mercy-photo-editor-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mercy-photo-editor-actions button { border: 1px solid color-mix(in srgb, var(--secondary-color) 18%, transparent); border-radius: 15px; min-height: 42px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: var(--secondary-color); background: rgba(255,255,255,.78); font-weight: 900; }
+.mercy-field,
+.mercy-scripture-box,
+.mercy-save-row,
+.mercy-setting-row { display: grid; gap: 7px; margin: 12px 0; color: var(--font-color); font-weight: 850; }
+.mercy-prompt-mode {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  padding: 5px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--secondary-color) 7%, white);
+  border: 1px solid color-mix(in srgb, var(--secondary-color) 14%, transparent);
+}
+.mercy-prompt-mode button {
+  min-height: 38px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--muted-color);
+  font-weight: 900;
+}
+.mercy-field select,
+.mercy-friend-row select,
+.mercy-composer-card textarea,
+.mercy-scripture-box input,
+.mercy-scripture-box textarea,
+.mercy-card-options select,
+.mercy-settings-card input[type="time"] { width: 100%; max-width: 100%; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--secondary-color) 18%, transparent); padding: 11px; color: var(--font-color); background: rgba(255,255,255,0.9); font: inherit; box-sizing: border-box; }
+.mercy-field select,
+.mercy-friend-row select,
+.mercy-scripture-box select,
+.mercy-card-options select {
+  appearance: none;
+  background-color: color-mix(in srgb, var(--secondary-color) 7%, white);
+  background-image: linear-gradient(45deg, transparent 50%, var(--secondary-color) 50%), linear-gradient(135deg, var(--secondary-color) 50%, transparent 50%);
+  background-position: calc(100% - 18px) 52%, calc(100% - 12px) 52%;
+  background-size: 6px 6px, 6px 6px;
+  background-repeat: no-repeat;
+  padding-right: 34px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.55);
+}
+.mercy-friend-row select,
+.mercy-scripture-box select { min-height: 46px; border-color: color-mix(in srgb, var(--secondary-color) 26%, transparent); font-weight: 850; }
+.mercy-picker-button,
+.mercy-ref-pills button {
+  width: 100%;
+  border: 1px solid color-mix(in srgb, var(--secondary-color) 22%, transparent);
+  border-radius: 18px;
+  min-height: 48px;
+  padding: 11px 12px;
+  color: var(--font-color);
+  background: color-mix(in srgb, var(--secondary-color) 7%, white);
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 900;
+  text-align: left;
+}
+.mercy-ref-pills button strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .86rem; }
+.mercy-friend-choice { width: 100%; border: 0; background: transparent; color: var(--font-color); min-height: 54px; display: flex; align-items: center; gap: 10px; padding: 9px 14px; font-weight: 900; text-align: left; border-radius: 16px; }
+.mercy-friend-choice:disabled { opacity: .35; }
+.mercy-composer-card textarea { min-height: 96px; resize: vertical; }
+.mercy-friend-row { display: grid; gap: 8px; }
+.mercy-locked-friend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  color: var(--secondary-color);
+  background: color-mix(in srgb, var(--secondary-color) 10%, white);
+  border: 1px solid color-mix(in srgb, var(--secondary-color) 18%, transparent);
+  font-weight: 900;
+}
+.mercy-extra-friends { display: grid; gap: 8px; }
+.mercy-extra-friend-row { display: grid; grid-template-columns: minmax(0, 1fr) 42px; gap: 8px; align-items: center; }
+.mercy-extra-friend-row button,
+.mercy-add-friend { border: 1px solid color-mix(in srgb, var(--secondary-color) 16%, transparent); border-radius: 16px; background: color-mix(in srgb, var(--secondary-color) 7%, white); color: var(--secondary-color); min-height: 42px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-weight: 900; }
+.mercy-add-friend:disabled { opacity: .45; cursor: not-allowed; filter: grayscale(.2); }
+.mercy-scripture-box { border-radius: 20px; padding: 12px; background: color-mix(in srgb, var(--secondary-color) 7%, white); border: 1px solid color-mix(in srgb, var(--secondary-color) 14%, transparent); }
+.mercy-toggle-card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  align-items: center;
+  padding: 12px;
+  border-radius: 18px;
+  background: rgba(255,255,255,0.72);
+  border: 1px solid color-mix(in srgb, var(--secondary-color) 13%, transparent);
+}
+.mercy-settings-toggle,
+.mercy-no-photo-toggle,
+.mercy-full-photo-toggle { grid-template-columns: auto minmax(0,1fr); background: color-mix(in srgb, var(--secondary-color) 7%, white); }
+.mercy-toggle-card input,
+.mercy-mini-toggle input { display: none; }
+.mercy-toggle-track,
+.mercy-mini-toggle span {
+  width: 46px;
+  height: 28px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--muted-color) 24%, white);
+  position: relative;
+  transition: .2s ease;
+}
+.mercy-toggle-track::after,
+.mercy-mini-toggle span::after {
+  content: "";
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  top: 3px;
+  left: 3px;
+  background: #fff;
+  box-shadow: 0 3px 9px rgba(0,0,0,0.16);
+  transition: .2s ease;
+}
+.mercy-toggle-card input:checked + .mercy-toggle-track,
+.mercy-mini-toggle input:checked + span { background: var(--secondary-color); }
+.mercy-toggle-card input:checked + .mercy-toggle-track::after,
+.mercy-mini-toggle input:checked + span::after { transform: translateX(18px); }
+.mercy-toggle-card strong { color: var(--font-color); }
+.mercy-toggle-card small { display: block; color: var(--muted-color); margin-top: 2px; font-size: 0.75rem; line-height: 1.25; }
+.mercy-scripture-controls { display: grid; gap: 10px; transition: opacity .2s ease; }
+.mercy-scripture-controls.disabled { opacity: .46; }
+.mercy-scripture-controls.disabled select,
+.mercy-scripture-controls.disabled input,
+.mercy-scripture-controls.disabled textarea { cursor: not-allowed; }
+.mercy-ref-grid label,
+.mercy-card-options label,
+.mercy-color-field { color: var(--muted-color); font-size: 0.72rem; font-weight: 900; text-transform: uppercase; letter-spacing: .04em; }
+.mercy-color-field input[type="color"] {
+  width: 100%;
+  height: 46px;
+  padding: 4px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--secondary-color) 18%, transparent);
+  background: rgba(255,255,255,0.9);
+}
+.mercy-scripture-preview {
+  min-height: 170px;
+  border-radius: 24px;
+  padding: 22px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  color: var(--mercy-scripture-color, var(--font-color));
+  border: 1px solid color-mix(in srgb, var(--secondary-color) 12%, transparent);
+  overflow: hidden;
+}
+.mercy-scripture-preview.disabled { filter: grayscale(.2); opacity: .72; }
+.mercy-scripture-preview span { color: var(--secondary-color); font-weight: 950; }
+.mercy-scripture-preview p { margin: 8px 0 0; font-size: 1.05rem; line-height: 1.42; font-weight: 800; color: var(--mercy-scripture-color, var(--font-color)) !important; }
+.mercy-scripture-card p { color: var(--mercy-scripture-color, var(--font-color)) !important; }
+.mercy-scripture-sunrise { background: linear-gradient(135deg, #fff0ca, color-mix(in srgb, var(--secondary-color) 18%, #ffd3aa)); }
+.mercy-scripture-ocean { background: linear-gradient(135deg, #e9fbff, color-mix(in srgb, var(--secondary-color) 18%, #b6ddff)); }
+.mercy-scripture-forest { background: linear-gradient(135deg, #edf9ef, color-mix(in srgb, var(--secondary-color) 22%, #bde7c8)); }
+.mercy-scripture-linen { background: linear-gradient(135deg, #fffaf0, color-mix(in srgb, var(--secondary-color) 10%, #f0e6d6)); }
+.mercy-scripture-midnight { background: linear-gradient(135deg, #111827, color-mix(in srgb, var(--secondary-color) 32%, #020617)); }
+.mercy-scripture-rose { background: linear-gradient(135deg, #fff1f2, color-mix(in srgb, var(--secondary-color) 14%, #fecdd3)); }
+.mercy-scripture-gold { background: linear-gradient(135deg, #fff7d6, color-mix(in srgb, var(--secondary-color) 18%, #f8d56b)); }
+.mercy-scripture-slate { background: linear-gradient(135deg, #f8fafc, color-mix(in srgb, var(--secondary-color) 14%, #cbd5e1)); }
+.mercy-font-rounded { font-family: ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; }
+.mercy-font-elegant { font-family: Georgia, Cambria, 'Times New Roman', serif; }
+.mercy-font-classic { font-family: "Times New Roman", Georgia, serif; letter-spacing: .01em; }
+.mercy-font-humanist { font-family: "Trebuchet MS", "Gill Sans", system-ui, sans-serif; }
+.mercy-font-compact { font-family: "Arial Narrow", Arial, system-ui, sans-serif; }
+.mercy-font-scripture { font-family: Palatino, "Palatino Linotype", Georgia, serif; }
+.mercy-save-row,
+.mercy-setting-row { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+.mercy-setting-row { grid-template-columns: minmax(0, 1fr) auto; padding: 12px; border-radius: 18px; background: color-mix(in srgb, var(--secondary-color) 7%, white); max-width: 100%; box-sizing: border-box; }
+.mercy-time-center { display: flex; justify-content: center; width: 100%; padding: 0 12px; margin: -2px 0 12px; box-sizing: border-box; }
+.mercy-time-center input[type="time"] { width: min(100%, 168px); min-width: 0; text-align: center; }
+.mercy-settings-card input[type="time"] { margin: 0; flex: 0 1 168px; }
+.mercy-settings-card { overflow-x: hidden; }
+.mercy-settings-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.mercy-settings-title-row h2 { margin-bottom: 8px; }
+.mercy-info-btn {
+  border: 1px solid color-mix(in srgb, var(--secondary-color) 18%, transparent);
+  border-radius: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--secondary-color);
+  background: color-mix(in srgb, var(--secondary-color) 7%, white);
+  box-shadow: 0 8px 18px rgba(0,0,0,.06);
+  font-weight: 900;
+}
+.mercy-info-btn:not(.mercy-info-row) {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+}
+.mercy-info-row {
+  width: 100%;
+  min-height: 44px;
+  margin: 2px 0 12px;
+  padding: 10px 12px;
+  justify-content: flex-start;
+  text-align: left;
+}
