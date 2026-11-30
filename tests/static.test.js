@@ -14,6 +14,8 @@ const LESSON_FILES = ['basic', 'advanced', 'verb-basic', 'verb-adv'].map(n => `l
 const LESSONS = LESSON_FILES.map(read).join('\n');
 const PAGE = INDEX + '\n' + LESSONS;
 const SW = read('service-worker.js');
+// Code moved out of app.js lives in js/ and loads just before app.js.
+const JS_FILES = fs.readdirSync(path.join(ROOT, 'js'), { recursive: true }).filter(f => f.endsWith('.js')).map(f => `js/${f.split(path.sep).join('/')}`).sort();
 const APP = read('app.js');
 
 function swFiles() {
@@ -66,6 +68,36 @@ test('feature stylesheets are linked after style.css and cached at the app versi
   assert.deepEqual(problems, []);
 });
 
+test('js/ files load just before app.js and are cached at the app version', () => {
+  const app = APP.match(/const APP_VERSION = "([^"]+)"/)?.[1];
+  const tags = [...INDEX.matchAll(/<script\b[^>]*\bsrc="([^"?]+)\?v=([^"]+)"[^>]*><\/script>/g)].map(m => ({ file: m[1], ver: m[2], at: m.index }));
+  const main = tags.find(t => t.file === 'app.js');
+  assert.ok(main, 'app.js script tag missing');
+  const before = tags.filter(t => t.at < main.at).map(t => t.file);
+  const cached = swFiles();
+  const problems = [];
+  for (const f of JS_FILES) {
+    const found = tags.filter(t => t.file === f);
+    if (found.length !== 1) { problems.push(`${f}: loaded ${found.length} times`); continue; }
+    if (!before.includes(f)) problems.push(`${f}: loaded after app.js`);
+    if (found[0].ver !== app) problems.push(`${f}: loaded at v=${found[0].ver}, app is ${app}`);
+    if (!cached.includes(`./${f}?v=${app}`)) problems.push(`${f}: not in FILES_TO_CACHE at the app version`);
+  }
+  for (const t of tags) if (t.file.startsWith('js/') && !JS_FILES.includes(t.file)) problems.push(`${t.file}: loaded but missing`);
+  assert.deepEqual(problems, []);
+});
+
+test('js/ files only define things: nothing runs against the page while they load', () => {
+  // They load before app.js, so at load time they may use builtins and their own
+  // definitions only. An empty sandbox (no window, document or app code) proves it.
+  const bad = [];
+  for (const f of JS_FILES) {
+    try { vm.runInNewContext(read(f), Object.create(null), { filename: f }); }
+    catch (e) { bad.push(`${f}: ${e.message}`); }
+  }
+  assert.deepEqual(bad, []);
+});
+
 test('app version, cache version and newest update note agree', () => {
   const app = APP.match(/const APP_VERSION = "([^"]+)"/)?.[1];
   const sw = SW.match(/APP_SW_VERSION\s*=\s*['"]([^'"]+)/)?.[1];
@@ -80,7 +112,7 @@ test('all app scripts parse', () => {
   const os = require('os');
   const skip = new Set(['OneSignalSDKWorker.js']);
   const bad = [];
-  for (const f of fs.readdirSync(ROOT).filter(f => f.endsWith('.js') && !skip.has(f))) {
+  for (const f of [...fs.readdirSync(ROOT).filter(f => f.endsWith('.js') && !skip.has(f)), ...JS_FILES]) {
     const src = read(f);
     try {
       if (/^\s*(import|export)\s/m.test(src)) {
@@ -103,10 +135,12 @@ test('the page has no duplicate element IDs (lessons included)', () => {
 });
 
 // Data objects defined with `const NAME = {...}` in a script file.
+// `file` is where it lived originally; it may since have moved into js/.
 function constObject(file, name) {
-  const src = read(file);
+  const where = [file, ...JS_FILES].find(f => read(f).includes(`const ${name} = {`));
+  assert.ok(where, `${name} not found in ${file} or js/`);
+  const src = read(where);
   const start = src.indexOf(`const ${name} = {`);
-  assert.ok(start >= 0, `${name} not found in ${file}`);
   let i = src.indexOf('{', start), depth = 0, inStr = null;
   for (; i < src.length; i++) {
     const c = src[i];

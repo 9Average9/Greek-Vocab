@@ -109,6 +109,8 @@ APP_FILES = ['index.html', 'app.js', 'rhema-word-study.js', 'rhema-crossrefs-ui.
              'verse-structure.js', 'vs-structure.js', 'bible-genealogy.js', 'bible-intros.js', 'bible-threads.js',
              'bible-quiz.js', 'bible-map.js', 'bible-regions.js', 'bible-atlas.js', 'vocab.js', 'greek-verbs.js',
              'rhema-syntax.js']
+# Code moved out of app.js into js/.
+APP_FILES += sorted(os.path.relpath(f, R) for f in glob.glob(os.path.join(R, 'js', '**', '*.js'), recursive=True))
 # Word-study data: only Rhēma's own prose, never quoted lexicons.
 OWN_KEYS = {'study', 'prose', 'why'}
 
