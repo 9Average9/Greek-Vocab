@@ -1,0 +1,10 @@
+# Tests
+
+`npm test` runs everything; `npm run test:fast` runs only the quick checks (no browser).
+
+- `static.test.js`: offline-cache entries exist and match the page's asset versions; app, cache and update-note versions agree; every script parses; no duplicate element IDs; every lesson link resolves; every knowledge check matches its answer data; 30 well-formed practice questions per lesson.
+- `app.test.js`: launch, Home fitting above the bottom bar at three phone sizes, Home keeping its size on return, bottom-bar navigation, the reader (opening with its bar, closing back to where it was opened, never hiding the bar on its own scrolls), All Tools.
+- `lessons.test.js`: the Classes page, all 80 lessons paging through, correct-answer highlighting after shuffling, finishing a lesson in each class.
+- `practice.test.js`: practice locked until a lesson is finished, a full round with scoring and saved progress.
+
+The browser tests serve the repo locally, block the service worker, and replace `firebase-lb.js` with `firebase-stub.js` (a fake signed-in user; nothing touches the real backend). They need Playwright with Chromium; set `CHROMIUM_PATH` to use a specific Chromium binary. GitHub Actions runs them on every pull request (`.github/workflows/tests.yml`).
