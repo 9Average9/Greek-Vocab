@@ -37,6 +37,14 @@ Code that does something when the app starts (listeners, start-up calls,
   word, interpretations, the English dictionary, morphology, data loading, the
   reader shell and panels, the side menu, copy mode and pickers, the top bar
   and scrolling, verse rendering, syntax, the word sheet, Hebrew, and the lexicon.
+- `navigation.js`, `home.js`, `launch.js`, `account.js`, `startup.js`,
+  `tours.js`, `sermons.js`, `desktop.js`, `multi-view.js`: the app's frame
+  and the remaining tools.
+
+What is left in app.js: shared state at the top, every line that runs at
+start-up, `APP_VERSION`, `RHEMA_DATA_VERSIONS` and `UPDATE_NOTES_HTML` (the
+release steps and `scripts/sync-sw-versions.js` read them there), and the few
+names declared twice.
 
 Within each file the code keeps its original order. A tool's start-up lines
 (listeners, `window.x = ...` exports, values read from storage) stay in app.js.
