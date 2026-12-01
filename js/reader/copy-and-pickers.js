@@ -636,24 +636,6 @@ function _rhemaEnterIntroInline() {
   }).catch(() => {});
 }
 
-function openRhemaChapPicker() {
-  closeRhemaPickerSheet();
-  closeRhemaSheet();
-  document.querySelector('.rhema-sandbox-arrows')?.classList.remove('visible');
-  const overlay = document.getElementById('rhemaChapPickerOverlay');
-  if (!overlay) return;
-  const chapters = _rhemaChapterList(_rhemaBook);
-  document.getElementById('rhemaChapGrid').innerHTML =
-    `<div class="rhema-num-cell rhema-intro-cell" title="About ${_rhemaBookName(_rhemaBook)}" onclick="closeRhemaPickerSheet();openBookIntro('${_rhemaBook}')"><span class="material-symbols-outlined">info</span></div>` +
-    chapters.map(ch => {
-    const sel = ch === _rhemaChapter ? ' selected' : '';
-    return `<div class="rhema-num-cell${sel}" onclick="rhemaSelectChap('${ch}')">${ch}</div>`;
-  }).join('');
-  overlay.classList.remove('hidden');
-  document.getElementById('rhemaModal')?.classList.add('picker-open');
-  initRhemaPickerSwipeDown('rhemaChapPickerOverlay');
-}
-
 function openRhemaVersePicker() {
   closeRhemaPickerSheet();
   closeRhemaSheet();
@@ -770,16 +752,6 @@ function rhemaGoHistory(i) {
   _rhemaRecordHistory(!!e.v);
   if (e.v) requestAnimationFrame(() => requestAnimationFrame(() =>
     _rhemaScrollVerseToTop?.(String(e.v), { smooth: false })));
-}
-
-function rhemaSelectBook(code) {
-  const fromBook = _rhemaBook;
-  _rhemaBook    = code;
-  _rhemaChapter = '1';
-  _rhemaVerse   = '1';
-  _rhemaVerseFocus = false;
-  if (isRhemaOTBook(code) && !isRhemaOTBook(fromBook)) _rhemaOTLayer = 'hebrew';
-  _rhemaOpenSelectedReference();
 }
 
 function rhemaSelectBookChapter(code, ch) {

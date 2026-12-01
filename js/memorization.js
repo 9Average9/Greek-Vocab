@@ -460,10 +460,6 @@ function _memNormalizeSpeechText(text = '') {
     .replace(/\b([a-z]+)in'\b/g, '$1ing');
 }
 
-function _memIsWordToken(token = '') {
-  return /[A-Za-z0-9]/.test(token);
-}
-
 function _memRenderTokenWords(text = '', renderWord) {
   let wordIndex = 0;
   return _memDisplayTokens(text).map(part => {
@@ -1365,31 +1361,6 @@ function _memScoreRecitation(result, decisions = {}) {
   const clean = credit >= n && hardAdded.length === 0 && unresolved === 0;
   const score = clean ? 100 : Math.max(0, Math.min(99, Math.round(base - additionPenalty)));
   return { score, missing, hardAdded, unresolved };
-}
-
-function _memPrepareSpokenWords(transcript = '', targetWords = []) {
-  const targetSet = new Set(targetWords);
-  const joinedPairs = new Map();
-  const targetRepeats = new Set();
-  targetWords.forEach((word, idx) => {
-    if (idx > 0 && targetWords[idx - 1] === word) targetRepeats.add(word);
-    if (idx < targetWords.length - 1) joinedPairs.set(`${word}${targetWords[idx + 1]}`, [word, targetWords[idx + 1]]);
-  });
-  const raw = _memWords(transcript);
-  const out = [];
-  raw.forEach(word => {
-    if (!targetSet.has(word) && joinedPairs.has(word)) {
-      joinedPairs.get(word).forEach(part => {
-        if (out[out.length - 1] === part && !targetRepeats.has(part)) return;
-        out.push(part);
-      });
-      return;
-    }
-    if (MEM_FILLER_WORDS.has(word) && !targetSet.has(word)) return;
-    if (out[out.length - 1] === word && !targetRepeats.has(word)) return;
-    out.push(word);
-  });
-  return out;
 }
 
 function _memStemWord(word = '') {

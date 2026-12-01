@@ -107,25 +107,6 @@ function _rhemaParseRef(ref) {
   const m = String(ref).match(/^(.*) (\d+):(\d+)(?:-(\d+))?$/);
   return m ? { book: m[1], chapter: m[2], verse: m[3], endVerse: m[4] || null } : null;
 }
-function rhemaAddToCompareFromMenu() {
-  let ref = _rhemaMenuRef || (_rhemaSel.size ? _rhemaSelectedRefs()[0] : null);
-  let verses = null, label = null;
-  // Multi-verse selection: compare exactly the selected verses — sorted, and
-  // gaps respected (16 + 18 without 17 compares only 16 and 18). Selection is
-  // chapter-scoped, so the set always lives in one chapter.
-  if (_rhemaSel.size > 1) {
-    const sorted = _rhemaSelectedVersesSorted();
-    if (sorted.length) {
-      const lo = sorted[0], hi = sorted[sorted.length - 1];
-      ref = hi !== lo ? `${_rhemaBook} ${_rhemaChapter}:${lo}-${hi}` : `${_rhemaBook} ${_rhemaChapter}:${lo}`;
-      verses = sorted;
-      label = _rhemaFormatVerseSelectionRef(); // "John 3:16, 18-19" style
-    }
-  }
-  rhemaClearSelection();
-  closeRhemaVerseSheet();
-  rhemaOpenCompare(ref, verses, label);
-}
 // Compare shows one verse in every version other than the one on screen — a
 // quick read-across, nothing to save or rearrange. With no explicit reference
 // (e.g. opened from the tool wheel) it falls back to the current reader verse.
@@ -453,21 +434,8 @@ function rhemaOpenSavedMark(ref) {
 }
 
 // ── Phase 5: English verse/word into the study (reuse existing study logic) ────
-function rhemaStudySaveVerseFromMenu() {
-  _rhemaClearVerseActionSelection();
-  saveCurrentVerseToStudy();
-  if (typeof _showStudyToast === 'function') _showStudyToast('Verse saved to study');
-}
 // Desktop note button: observe / interpret / apply / ask about the current verse.
 async function rhemaStudyCaptureCurrent() {
-  if (!(await _rhemaRequireStudy())) return;
-  if (typeof openStudyMiniWheel === 'function') openStudyMiniWheel();
-}
-async function rhemaStudyCaptureFromMenu() {
-  const p = _rhemaMenuRef ? _rhemaParseRef(_rhemaMenuRef) : null;
-  if (p && p.book === _rhemaBook && String(p.chapter) === String(_rhemaChapter)) _rhemaVerse = String(p.verse);
-  closeRhemaVerseSheet?.();
-  _rhemaClearVerseActionSelection();
   if (!(await _rhemaRequireStudy())) return;
   if (typeof openStudyMiniWheel === 'function') openStudyMiniWheel();
 }
@@ -486,10 +454,6 @@ function _rhemaActivateCompareScope(scope = _rhemaCompareScope()) {
 function _rhemaCommitCompareScope() {
   _rhemaCompareScopes[_rhemaCompareScopeKey || _rhemaCompareScope()] = _rhemaCompare;
 }
-function _rhemaSavedComparisonsForScope() {
-  const scope = _rhemaCompareScope();
-  return _rhemaTrails.filter(t => (t.scope || 'main') === scope);
-}
 function _rhemaEnglishWordsForRef(ref) {
   const p = ref ? _rhemaParseRef(ref) : null;
   if (!p) return [];
@@ -504,7 +468,6 @@ function _rhemaEnglishWordsForRef(ref) {
   const words = text.replace(/[^A-Za-z'\u2019\- ]/g, ' ').split(/\s+/).filter(w => w.length > 1);
   return [...new Set([...phrases, ...words])];
 }
-function _rhemaEnglishWordsForMenuRef() { return _rhemaEnglishWordsForRef(_rhemaMenuRef); }
 function _rhemaOpenWordPicker(mode = 'lookup') {
   _rhemaEnsureEnglishDictionary().catch(() => {}); // warm the offline dictionary
   const wrap = document.getElementById('rhemaWordPickChips');

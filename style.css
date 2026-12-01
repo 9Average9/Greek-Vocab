@@ -19447,7 +19447,7 @@ body.dark .sl-body {
   padding: 0;
   border: 0;
   border-radius: 0;
-  background: url("assets/icons/studies-bookshelf.png?v=3.0.238") center / 108% 104% no-repeat;
+  background: url("assets/icons/studies-bookshelf.webp?v=3.0.238") center / 108% 104% no-repeat;
   box-shadow: none;
   isolation: isolate; /* contain the theme tint to the shelf image */
   /* shelf geometry as fractions of the image */
@@ -19688,7 +19688,7 @@ body.dark .sl-body {
   border-radius: 8px 10px 12px 8px;
   background:
     linear-gradient(var(--study-color, #4f8cff), var(--study-color, #4f8cff)),
-    url("assets/icons/study-book-cover.png?v=3.0.241") center 48% / 156% auto no-repeat,
+    url("assets/icons/study-book-cover.webp?v=3.0.241") center 48% / 156% auto no-repeat,
     color-mix(in srgb, var(--study-color, #4f8cff) 82%, #cfe3ff);
   background-blend-mode: color, normal, normal;
   box-shadow:

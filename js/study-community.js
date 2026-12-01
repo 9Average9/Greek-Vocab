@@ -211,10 +211,6 @@ async function inviteStudyMember(uid) {
   }
 }
 
-function openStudiesInfoModal() {
-  document.getElementById('studiesInfoModal')?.classList.add('open');
-}
-
 function closeStudiesInfoModal() {
   document.getElementById('studiesInfoModal')?.classList.remove('open');
 }

@@ -1470,14 +1470,6 @@ function revealAnswer(eventOrButton, maybeButton) {
   btn.textContent = "Revealed";
   btn.disabled = true;
 }
-function toggleAlphabetReference(event) {
-  event.stopPropagation();
-
-  const reference = document.getElementById("alphabetReference");
-  if (!reference) return;
-
-  reference.classList.toggle("open");
-}
 function showAlphabetModal(event) {
   if (event) event.stopPropagation();
 
@@ -1892,12 +1884,6 @@ function changeAlphabetPage(direction) {
 
 let currentAlphabetPageL3 = 0;
 
-function showAlphabetModalLesson3() {
-  currentAlphabetPageL3 = 0;
-  updateAlphabetPageL3();
-  document.getElementById("alphabetModalLesson3").classList.add("open");
-}
-
 function hideAlphabetModalLesson3() {
   document.getElementById("alphabetModalLesson3").classList.remove("open");
 }
@@ -1939,10 +1925,6 @@ function allRequiredLessonsCompleted() {
     return REQUIRED_ADVANCED_LESSONS.every(id => completedAdvancedLessons[id] === true);
   }
   return REQUIRED_LESSONS.every(id => completedLessons[id] === true);
-}
-
-function arePracticeToolsUnlocked() {
-  return practiceToolsUnlocked || allRequiredLessonsCompleted();
 }
 
 function tryOpenLockedFeature(feature) {

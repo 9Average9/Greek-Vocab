@@ -1632,10 +1632,6 @@ function openCommunityReactions(postId) {
   document.getElementById('communityReactionsModal')?.classList.add('open');
 }
 
-function closeCommunityReactions() {
-  document.getElementById('communityReactionsModal')?.classList.remove('open');
-}
-
 function closeSharedPostReactions() {
   document.getElementById('communityReactionsModal')?.classList.remove('open');
 }

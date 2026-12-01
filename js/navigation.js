@@ -12,17 +12,17 @@ const AT_CATS = [
   { id: 'track', name: 'Track', icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect class="at-fill" x="3.5" y="13" width="4.2" height="7.5" rx="1.2"/><rect class="at-fill" x="9.9" y="8.5" width="4.2" height="12" rx="1.2"/><rect class="at-fill" x="16.3" y="3.5" width="4.2" height="17" rx="1.2"/></svg>' }
 ];
 const AT_TOOLS = [
-  { id: 'quiz', name: 'Bible Quiz', cat: 'study', img: `assets/icons/quick-quiz-blue.png?v=${AT_V}`, tone: '#1d4ed8', open: el => window.openBibleQuiz?.(el) },
-  { id: 'sermon', name: 'Sermon Notes', cat: 'study', img: `assets/icons/quick-sermon-podium.png?v=${AT_V}`, tone: '#b45309', open: el => window.openSermonNotes?.(el) },
-  { id: 'vocab', name: 'Vocab', cat: 'study', img: 'assets/icons/quick-vocab.png?v=3.0.439', tone: '#d97706', lock: 'vocab', open: el => openHomeToolFromElement(el, 'vocab') },
-  { id: 'translate', name: 'Translate', cat: 'study', img: 'assets/icons/quick-translate.png?v=3.0.439', tone: '#0f8a4b', lock: 'translate', open: el => openHomeToolFromElement(el, 'translate') },
+  { id: 'quiz', name: 'Bible Quiz', cat: 'study', img: `assets/icons/quick-quiz-blue.webp?v=${AT_V}`, tone: '#1d4ed8', open: el => window.openBibleQuiz?.(el) },
+  { id: 'sermon', name: 'Sermon Notes', cat: 'study', img: `assets/icons/quick-sermon-podium.webp?v=${AT_V}`, tone: '#b45309', open: el => window.openSermonNotes?.(el) },
+  { id: 'vocab', name: 'Vocab', cat: 'study', img: 'assets/icons/quick-vocab.webp?v=3.0.439', tone: '#d97706', lock: 'vocab', open: el => openHomeToolFromElement(el, 'vocab') },
+  { id: 'translate', name: 'Translate', cat: 'study', img: 'assets/icons/quick-translate.webp?v=3.0.439', tone: '#0f8a4b', lock: 'translate', open: el => openHomeToolFromElement(el, 'translate') },
   { id: 'habits', name: 'Habit Builder', cat: 'build', img: `assets/icons/habit-builder-cut.webp?v=3.0.654`, tone: '#e11d48', tint: true, wide: true, open: el => openHabitBuilderFromWidget(el) },
-  { id: 'reading', name: 'Reading Plan', cat: 'build', img: 'assets/icons/quick-reading-plan.png?v=3.0.439', tone: '#0d9488', open: el => openHomeToolFromElement(el, 'reading') },
-  { id: 'memorize', name: 'Memorize', cat: 'build', img: 'assets/icons/quick-memorize.png?v=3.0.659', tone: '#5240c2', open: el => openHomeToolFromElement(el, 'memorization') },
-  { id: 'journeys', name: 'Journey Maps', cat: 'explore', img: `assets/icons/quick-journeys-globe.png?v=${AT_V}`, tone: '#2563eb', open: () => openBibleAtlasPage() },
-  { id: 'threads', name: 'Theological Threads', cat: 'explore', img: 'assets/icons/quick-threads.png?v=3.0.439', tone: '#a8821c', open: el => openHomeToolFromElement(el, 'threads') },
-  { id: 'genealogy', name: 'Family Tree', cat: 'explore', img: 'assets/icons/quick-genealogy.png?v=3.0.576', tone: '#2f7d50', open: () => window.openGenealogyMap?.() },
-  { id: 'test', name: 'Test', cat: 'track', img: 'assets/icons/quick-test.png?v=3.0.439', tone: '#be123c', lock: 'test', open: el => openHomeToolFromElement(el, 'test') }
+  { id: 'reading', name: 'Reading Plan', cat: 'build', img: 'assets/icons/quick-reading-plan.webp?v=3.0.439', tone: '#0d9488', open: el => openHomeToolFromElement(el, 'reading') },
+  { id: 'memorize', name: 'Memorize', cat: 'build', img: 'assets/icons/quick-memorize.webp?v=3.0.659', tone: '#5240c2', open: el => openHomeToolFromElement(el, 'memorization') },
+  { id: 'journeys', name: 'Journey Maps', cat: 'explore', img: `assets/icons/quick-journeys-globe.webp?v=${AT_V}`, tone: '#2563eb', open: () => openBibleAtlasPage() },
+  { id: 'threads', name: 'Theological Threads', cat: 'explore', img: 'assets/icons/quick-threads.webp?v=3.0.439', tone: '#a8821c', open: el => openHomeToolFromElement(el, 'threads') },
+  { id: 'genealogy', name: 'Family Tree', cat: 'explore', img: 'assets/icons/quick-genealogy.webp?v=3.0.576', tone: '#2f7d50', open: () => window.openGenealogyMap?.() },
+  { id: 'test', name: 'Test', cat: 'track', img: 'assets/icons/quick-test.webp?v=3.0.439', tone: '#be123c', lock: 'test', open: el => openHomeToolFromElement(el, 'test') }
 ];
 let _atFilter = 'all';
 function _atEsc(t) { return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
@@ -145,11 +145,6 @@ function bindMerciesNavCollapse() {
   }, { passive: true });
 }
 
-function expandHomeNavTemporarily() {
-  setHomeNavCollapsed(false);
-  clearTimeout(_homeNavCollapseTimer);
-}
-
 function expandHomeNavOnEntry() {
   setHomeNavCollapsed(false);
   clearTimeout(_homeNavCollapseTimer);
@@ -200,30 +195,6 @@ let _activeScreenId = 'homeScreen';
 let _nextScreenTransition = null;
 let _screenTransitionTimer = null;
 
-function _setNextScreenTransition(type) {
-  _nextScreenTransition = type || null;
-}
-
-function _inferScreenTransition(fromId, toId) {
-  if (!fromId || !toId || fromId === toId) return null;
-
-  if (fromId === 'homeScreen' && toId === 'profilePage') return 'profile-in';
-  if (fromId === 'profilePage' && toId === 'homeScreen') return 'profile-out';
-
-  if (fromId === 'profilePage' && toId === 'settingsScreen') return 'slide-forward';
-  if (fromId === 'settingsScreen' && toId === 'profilePage') return 'slide-back';
-
-  const swipePages = new Set(['merciesPage', 'newLearnMenu', 'advancedLearnMenu', 'basicVerbsLearnMenu', 'advVerbsLearnMenu']);
-  if (fromId === 'homeScreen' && swipePages.has(toId)) return 'slide-forward';
-  if (toId === 'homeScreen' && swipePages.has(fromId)) return 'slide-back';
-
-  const toolPages = new Set(['habitsPage', 'memorizationPage', 'readingPlanPage', 'threadsPage', 'learnMenu', 'translateMenu', 'translateScreen', 'testMenu', 'testScreen']);
-  if (fromId === 'homeScreen' && toolPages.has(toId)) return 'tool-open';
-  if (toId === 'homeScreen' && toolPages.has(fromId)) return 'tool-close';
-
-  return null;
-}
-
 function _clearScreenTransitionClasses(el) {
   if (!el) return;
   el.classList.remove(
@@ -250,28 +221,6 @@ function _clearScreenTransitionClasses(el) {
     'app-slide-out-right',
     'app-slide-out-left'
   );
-}
-
-function _animateScreenSwap(prev, target, transition) {
-  const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-  if (!prev || !target || prev === target || !transition || reduceMotion) {
-    if (prev && prev !== target) prev.classList.remove('active');
-    return;
-  }
-
-  clearTimeout(_screenTransitionTimer);
-  document.body?.classList.add('screen-transitioning');
-  _clearScreenTransitionClasses(prev);
-  _clearScreenTransitionClasses(target);
-  prev.classList.add('screen-leaving', `screen-${transition}-leave`);
-  target.classList.add('screen-entering', `screen-${transition}-enter`);
-
-  _screenTransitionTimer = setTimeout(() => {
-    if (prev !== target && prev.id !== _activeScreenId) prev.classList.remove('active');
-    _clearScreenTransitionClasses(prev);
-    _clearScreenTransitionClasses(target);
-    document.body?.classList.remove('screen-transitioning');
-  }, 430);
 }
 
 // Move the live Community content back into its own page. The Disciple Group tab

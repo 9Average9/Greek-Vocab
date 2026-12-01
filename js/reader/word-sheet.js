@@ -563,27 +563,6 @@ function _findNounEnding(surface, info) {
   return null;
 }
 
-function buildFormHint(surface, strongs, morph) {
-  if (!morph) return '';
-  const posRaw = morph.split('-')[0];
-  if (posRaw === 'V') return ''; // verbs/participles — skip
-  const rows = decodeMorph(morph);
-  const caseRow = rows.find(r => r.label === 'Case');
-  if (!caseRow) return '';
-  const numRow = rows.find(r => r.label === 'Number');
-  const lex = (window.RhemaLexicon || {})[strongs] || {};
-  const lemma = lex.lemma || '';
-  const parsed = extractWordEnding(surface, lemma);
-  const caseLabel = [caseRow.value, numRow?.value].filter(Boolean).join(' ');
-  let hint;
-  if (parsed?.ending) {
-    hint = `${parsed.stem}<strong>-${parsed.ending}</strong> → ${caseLabel}`;
-  } else {
-    hint = `${surface} → ${caseLabel}`;
-  }
-  return `<div class="rhema-def-sep"></div><div class="rhema-form-hint">${hint}</div>`;
-}
-
 function buildNounFormHint(surface, strongs, morph) {
   const info = _rhemaNounMorphInfo(morph);
   if (!info) return '';

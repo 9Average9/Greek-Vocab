@@ -1314,22 +1314,3 @@ function updateRhemaSwapVisibility() {
   }
 }
 
-// Tapping a verse in the English reading view selects it, so the verse pill,
-// nav bar, and a swap into the original language all land on that verse.
-function rhemaFocusEnglishVerse(v) {
-  const verse = String(v);
-  if (_rhemaVerseFocus && verse === _rhemaVerse) {
-    _rhemaVerseFocus = false; // tap the selected verse again to dismiss
-  } else {
-    _rhemaVerse = verse;
-    _rhemaVerseFocus = true;
-  }
-  syncRhemaPicker();
-  updateRhemaVerseNav();
-  ['rhemaVerseDisplay', 'rhemaEnglishDisplay'].forEach(id => {
-    document.getElementById(id)?.querySelectorAll('.rhema-chapter-block').forEach(block =>
-      block.classList.toggle('rhema-chapter-block-target', _rhemaVerseFocus && block.dataset.verse === _rhemaVerse)
-    );
-  });
-  _saveRhemaPosition();
-}

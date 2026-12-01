@@ -41,21 +41,6 @@ function _rhemaEnglishText(book, chapter, verse, version = _rhemaEnglishVersion(
   return ((_rhemaEnglishData(version)?.[book] || {})[String(chapter)] || {})[String(verse)] || '';
 }
 
-function _rhemaEnglishRangeText(refOrObj, version = _rhemaEnglishVersion()) {
-  const parsed = typeof refOrObj === 'string' && typeof _xrefParseRef === 'function'
-    ? _xrefParseRef(refOrObj)
-    : refOrObj;
-  if (!parsed) return '';
-  const start = Number(parsed.verse);
-  const end = Number(parsed.endVerse || parsed.verse);
-  const verses = [];
-  for (let v = start; v <= end; v++) {
-    const text = _rhemaEnglishText(parsed.book, parsed.chapter, v, version);
-    if (text) verses.push(text);
-  }
-  return verses.join(' ');
-}
-
 // ── Reader display version ─────────────────────────────────────────────────────
 // The reader can display any version: MSB/BSB (on device) or NIV/NKJV/NASB
 // (fetched in ~250-verse chapter blocks, cached to IndexedDB forever). Picking
@@ -548,10 +533,6 @@ function rhemaFindFormsLikeThis() {
   if (!w || layer === 'lxx' || !window.RhemaGrammarSearch) return;
   window.RhemaGrammarSearch.fromWord(w[0], w[1], w[2], layer);
 }
-function _rhemaFormsLikeThisBtn(layer) {
-  if (layer === 'lxx') return '';
-  return `<button type="button" class="rgs-from-word" onclick="rhemaFindFormsLikeThis()"><span class="material-symbols-outlined">manage_search</span>Find every form like this</button>`;
-}
 function clearHomeRhemaSearch() {
   _homeRhemaResults = [];
   ++_rhemaSearchRequestId;
@@ -700,10 +681,6 @@ async function submitRhemaSearch() {
       _renderHomeRhemaSearchResults(local, local.length ? '' : 'Try a reference or different words.');
     }
   }
-}
-
-function openHomeRhemaTopResult() {
-  if (_homeRhemaResults[0]) openHomeRhemaResult(0);
 }
 
 async function openHomeRhemaResult(index) {
@@ -906,10 +883,6 @@ function setRhemaOTLayer(layer) {
   _syncWheelState();
   _syncToolWandIndicator();
   renderCurrentRhemaOriginalText();
-}
-
-function _rhemaLayerForBook(bookCode = _rhemaBook) {
-  return getCurrentOriginalLanguageLayer(bookCode);
 }
 
 function _ensureRhemaBibleData() {

@@ -1,7 +1,6 @@
 // Startup: start-up helpers, the notification prompt after sign-up, and push reminders.
 // Moved out of app.js as-is. Loaded just before app.js; see js/README.md.
 
-function closeSettingsMenu() { closeYouSheet(); showNavPage('profile'); }
 function openNewsFromProfile() {
   const modal = document.getElementById("updateModal");
   const title = document.getElementById("updateModalTitle");
@@ -25,41 +24,9 @@ function openNewsFromProfile() {
 
 
 
-function isInstalledAppMode() {
-  return (
-    window.matchMedia("(display-mode: standalone)").matches ||
-    window.navigator.standalone === true
-  );
-}
-
-function formatSessionLength(milliseconds) {
-  const minutes = Math.max(1, Math.round(milliseconds / 60000));
-
-  if (minutes < 60) {
-    return `${minutes} minute${minutes === 1 ? "" : "s"}`;
-  }
-
-  const hours = Math.floor(minutes / 60);
-  const leftoverMinutes = minutes % 60;
-
-  if (leftoverMinutes === 0) {
-    return `${hours} hour${hours === 1 ? "" : "s"}`;
-  }
-
-  return `${hours} hour${hours === 1 ? "" : "s"} and ${leftoverMinutes} minute${leftoverMinutes === 1 ? "" : "s"}`;
-}
-
 
 function openInstallModalFromProfile() {
   showInstallAppModal();
-}
-
-function showProfileFocus() {
-  const overlay = document.getElementById("profileFocusOverlay");
-  const profileBtn = document.getElementById("profileButton");
-
-  overlay?.classList.remove("hidden");
-  profileBtn?.classList.add("profile-pulse");
 }
 
 function hideProfileFocus() {
@@ -68,13 +35,6 @@ function hideProfileFocus() {
 
   overlay?.classList.add("hidden");
   profileBtn?.classList.remove("profile-pulse");
-}
-
-function completeProfileFocusIfProfileMade() {
-  if (profileData?.isCreated === true) {
-    hideProfileFocus();
-    localStorage.setItem("hasSeenProfileFocus", "true");
-  }
 }
 
 

@@ -226,11 +226,6 @@ function _animChar(span, newCh, delay) {
   }, delay);
 }
 
-function openHomeSettings() {
-  hideBottomNav();
-  showSettings();
-}
-
 // Settings live on the You screen now (sections that open sheets); the old
 // entry points open You and scroll to them.
 function showSettings() {

@@ -545,14 +545,6 @@ function _decodeHebrewMorphPart(part) {
   return rows;
 }
 
-function decodeHebrewMorph(morph) {
-  const parts = String(morph || '').split('/').filter(Boolean);
-  const rows = [];
-  for (const part of parts) rows.push(..._decodeHebrewMorphPart(part));
-  if (morph) rows.push({ label: 'Morphology Code', value: morph, desc: 'Original OSHB/MorphHB code.' });
-  return rows;
-}
-
 function renderHebrewParsing(surface, strongs, morph, lemma) {
   const esc = _escapeRhemaAttr;
   const ctx = window._rhemaWordCtx || {};
@@ -916,7 +908,6 @@ function rhemaHebVerMenu(strongs) {
   document.querySelectorAll('.rhd').forEach(r => _rhdFit(r.id));
 }
 function rhemaHebXlMeasure(strongs, ver) { _rhwMeasure(String(strongs), ver); }
-function rhemaHebXlAll(strongs, ver, i) { _rhwOpen.add(`${ver}|${strongs}|${i}`); _rhwRender(String(strongs)); }
 function _rhwRender(strongs) {
   const el = document.getElementById(_rhwHost.get(String(strongs)) || '');
   if (!el) return;

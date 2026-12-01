@@ -3,10 +3,6 @@
 
 // ── Leaderboard ───────────────────────────────────────────────────────────────
 
-function openLeaderboard() {
-  showNavPage('community');
-}
-
 function closeLbIntro() {
   document.getElementById("lbIntroModal").classList.remove("open");
   showLbModal();
@@ -71,29 +67,6 @@ function _rankBadgeHtml(rank) {
 }
 
 let _lbEntryCache = {};
-
-function _renderLbEntries(listEl, entries, field, myUid) {
-  if (!entries.length) {
-    listEl.innerHTML = '<p class="lb-empty">No entries yet — be the first!</p>';
-    return;
-  }
-  entries.forEach(e => { _lbEntryCache[e.id] = e; });
-  listEl.innerHTML = entries.map((e, i) => {
-    const rank = i + 1;
-    const isMe = e.id === myUid;
-    const val = field === "xp"
-      ? `${(e.xp || 0).toLocaleString()} XP`
-      : field === "bestScore"
-      ? `${e.bestScore || 0} correct`
-      : `${e.streak || 0} day streak`;
-    return `<div class="lb-entry${rank <= 3 ? " lb-top-" + rank : ""}${isMe ? " lb-me" : ""}" onclick="showLbUserInfo('${_lbEscape(e.id)}')">
-      ${_rankBadgeHtml(rank)}
-      ${_lbAvatarHtml(e)}
-      <span class="lb-name">${_lbEscape(e.name)}</span>
-      <span class="lb-value">${val}</span>
-    </div>`;
-  }).join("");
-}
 
 function _renderXPBoard() {
   const podiumEl = document.getElementById("lbPodiumXP");
@@ -191,7 +164,6 @@ function _renderPodiumBoard(podiumEl, listEl, entries, field, myUid) {
 
 let _lbNameTarget = null;
 
-function promptJoinXP() { _lbNameTarget = "xp"; _showLbConfirmModal("Join the Global XP Board"); }
 function promptJoinScholar() { _lbNameTarget = "scholar"; _showLbConfirmModal("Join the Scholar Board"); }
 
 function _showLbConfirmModal(title) {

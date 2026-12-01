@@ -201,10 +201,6 @@ function _rhemaChapterList(book) {
   return [...set].sort((a, b) => a - b).map(String);
 }
 
-function _rhemaOccurrenceData(strongs) {
-  return getCurrentRhemaOccurrences(strongs);
-}
-
 function renderCurrentRhemaOriginalText() {
   renderRhemaVerse();
 }

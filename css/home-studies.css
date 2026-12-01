@@ -90,7 +90,7 @@
   z-index: -2;
   background:
     linear-gradient(var(--study-color, #4f8cff), var(--study-color, #4f8cff)),
-    url("assets/icons/study-book-cover.png?v=3.0.241") center 48% / 156% auto no-repeat;
+    url("assets/icons/study-book-cover.webp?v=3.0.241") center 48% / 156% auto no-repeat;
   background-blend-mode: color, normal;
   filter: saturate(1.08) contrast(1.04);
   pointer-events: none;

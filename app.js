@@ -304,22 +304,6 @@ window.deleteMemorizationSaved = deleteMemorizationSaved;
 window.setMemorizationSavedFilter = setMemorizationSavedFilter;
 
 function _memWords(text = '', { removeFillers = false } = {}) {
-  const raw = String(text || '')
-    .toLowerCase()
-    .replace(/['’]/g, '')
-    .replace(/[^a-z0-9\s]/g, ' ')
-    .split(/\s+/)
-    .filter(Boolean);
-  const out = [];
-  raw.forEach(word => {
-    if (removeFillers && MEM_FILLER_WORDS.has(word)) return;
-    if (removeFillers && out[out.length - 1] === word) return;
-    out.push(word);
-  });
-  return out;
-}
-
-function _memWords(text = '', { removeFillers = false } = {}) {
   const raw = _memNormalizeSpeechText(text)
     .replace(/[^a-z0-9\s]/g, ' ')
     .split(/\s+/)
@@ -340,10 +324,6 @@ function _memWords(text = '', { removeFillers = false } = {}) {
     out.push(word);
   });
   return out;
-}
-
-function _memDisplayTokens(text = '') {
-  return String(text || '').match(/[A-Za-z0-9]+(?:['’][A-Za-z0-9]+)?|[^\sA-Za-z0-9]+/g) || [];
 }
 
 function _memDisplayTokens(text = '') {
@@ -435,16 +415,6 @@ function closeKnownWordsModal(event) {
   }
 }
 
-function hideKnownWordsModal() {
-  document.getElementById("knownWordsModal").classList.remove("open");
-}
-
-function closeKnownWordsModal(event) {
-  if (event.target.id === "knownWordsModal") {
-    hideKnownWordsModal();
-  }
-}
-
   setTimeout(() => {
   const menuBtn = document.getElementById('learnMenuBtn');
   if (menuBtn) {
@@ -475,27 +445,6 @@ let profileData = JSON.parse(localStorage.getItem("profileData")) || {
     rank.icon = tiers[Math.min(tiers.length - 1, Math.floor(i / 3))];
   });
 })();
-
-function getProfileTitle() {
-  return getProfileTitleFromXP(profileData.xp || 0);
-}
-
-function getNextTitleXP(xp) {
-  const nextRank = PROFILE_RANKS.find(rank => xp < rank.xp);
-  return nextRank ? nextRank.xp : null;
-}
-
-function getPreviousTitleXP(xp) {
-  let previousXP = 0;
-
-  PROFILE_RANKS.forEach(rank => {
-    if (xp >= rank.xp) {
-      previousXP = rank.xp;
-    }
-  });
-
-  return previousXP;
-}
 
 function getProfileTitle() {
   return getProfileTitleFromXP(profileData.xp || 0);
@@ -590,7 +539,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.677";
+const APP_VERSION = "3.0.678";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -613,6 +562,11 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.678 — Lighter and leaner</div>
+<ul>
+<li><strong>Faster to load</strong> &mdash; The tool icons and pictures on Home and in Studies are now about 6 MB lighter, with no change in how they look, and the app no longer downloads three pictures it never shows. Updates and first installs are quicker, especially on mobile data.</li>
+<li><strong>Behind the scenes</strong> &mdash; About 1,000 lines of leftover code that nothing used any more have been removed.</li>
+</ul>
 <div class="un-version-label">v3.0.677 — Tidier code, done</div>
 <ul>
 <li><strong>Behind the scenes</strong> &mdash; Home, navigation, sign-in, the guided tours, Sermons and Multi-view now have their own code files too. That finishes the clean-up: the main code file went from 3 MB to under half a megabyte, and every tool has its own file. Nothing works differently.</li>

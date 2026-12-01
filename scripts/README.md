@@ -1,0 +1,37 @@
+# Scripts
+
+## Releasing: `release.js`
+
+Every release takes the same steps, in two halves.
+
+    node scripts/release.js prepare --title "Short title" --note "<strong>What</strong> &mdash; what changed, in plain words."
+
+`prepare`:
+
+- bumps the version (for example 3.0.677 to 3.0.678) in `app.js`, `index.html` and
+  `service-worker.js`;
+- adds the update note people see in the app;
+- re-syncs the data-file versions (`sync-sw-versions.js`);
+- checks the spelling (`americanize-spelling.py`);
+- runs `npm test`.
+
+Repeat `--note` for more than one bullet.
+
+    node scripts/release.js ship --message msg.txt --pr-title "Title" --pr-body body.md
+
+`ship`:
+
+- commits and pushes the current branch;
+- opens a pull request into main;
+- waits for the tests on GitHub, then merges;
+- brings the branch up to date with main;
+- waits until the new version is live on GitHub Pages.
+
+Both halves stop at the first problem.
+
+## Release helpers
+
+- `sync-sw-versions.js`: keeps the offline cache asking for the same version of
+  each data file that the app asks for. `release.js prepare` runs it.
+- `americanize-spelling.py`: American spelling across the app text
+  (`--dry` to only report). `release.js prepare` runs it with `--dry`.

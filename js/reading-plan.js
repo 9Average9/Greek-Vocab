@@ -260,21 +260,6 @@ function rpCompute(st = _rpState) {
   return { segments, flat, total, days, perDay, end, finishDate };
 }
 
-// Build the per-day schedule starting today: [{ date:'YYYY-MM-DD', reading:'Genesis 1–4' }].
-function rpDailySchedule(calc) {
-  const out = [];
-  if (!calc.total || !calc.perDay) return out;
-  const start = _rpStartOfDay(new Date());
-  let day = 0;
-  for (let i = 0; i < calc.flat.length; i += calc.perDay) {
-    const chunk = calc.flat.slice(i, i + calc.perDay);
-    const d = new Date(start.getTime() + day * 86400000);
-    const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
-    out.push({ date: key, reading: rpFmtReading(chunk) });
-    day++;
-  }
-  return out;
-}
 // Rebuild a transient state object from a stored plan so we can recompute it.
 function rpCfgFromPlan(p) {
   return {
