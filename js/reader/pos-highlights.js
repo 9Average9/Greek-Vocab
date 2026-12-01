@@ -367,12 +367,6 @@ function _rhemaFlowTokenLooksFiniteNonBase(token) {
   return !!lemma && ['VERB', 'AUX'].includes(token?.pos) && value !== lemma && /s$/.test(value);
 }
 
-function _rhemaNextWordLower(text, index) {
-  const rest = String(text || '').slice(index);
-  const match = rest.match(/[A-Za-z][A-Za-z'-]*/);
-  return match ? match[0].toLowerCase() : '';
-}
-
 function _rhemaFlowConfidence(cat, phrase, boundary) {
   const p = String(phrase || '').toLowerCase();
   if (cat === 'COMMAND') return 'medium';

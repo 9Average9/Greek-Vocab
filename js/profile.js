@@ -20,47 +20,6 @@ function closeProfileModal(event) {
   }
 }
 
-function saveProfileName() {
-  const firstInput = document.getElementById("profileFirstNameInput");
-  const lastInput = document.getElementById("profileLastNameInput");
-
-  if (!firstInput || !lastInput) return;
-
-  const firstName = firstInput.value.trim();
-  const lastName = lastInput.value.trim();
-
-  firstInput.classList.remove("input-error");
-  lastInput.classList.remove("input-error");
-
-  if (!firstName || !lastName) {
-    if (!firstName) firstInput.classList.add("input-error");
-    if (!lastName) lastInput.classList.add("input-error");
-
-    showProfileValidationMessage("Please enter both your first and last name.");
-    return;
-  }
-
-  profileData.firstName = firstName;
-  profileData.lastName = lastName;
-  profileData.isCreated = true;
-  if (!localStorage.getItem("appJoinDate")) {
-    localStorage.setItem("appJoinDate", new Date().toISOString());
-  }
-
-  if (profileData.greekExperience === "basic") {
-    practiceToolsUnlocked = true;
-    localStorage.setItem("practiceToolsUnlocked", "true");
-    updatePracticeToolLocks();
-  }
-
-  unlockAchievement("profileCreated");
-  saveProfileData();
-  updateProfileUI();
-updateProfileAttention();
-  const message = document.getElementById("profileValidationMessage");
-  if (message) message.remove();
-}
-
 
 function showProfileValidationMessage(message) {
   let messageBox = document.getElementById("profileValidationMessage");
@@ -98,13 +57,6 @@ function _updateColorDots() {
     customDot.classList.toggle("active", !isPreset);
     customDot.style.outlineColor = !isPreset ? color : "transparent";
   }
-}
-
-function openCustomProfileColor() {
-  const picker = document.getElementById("customProfileColorInput");
-  if (!picker) return;
-  picker.value = profileData.color || "#4f8cff";
-  picker.click(); // fallback for programmatic calls
 }
 
 function saveProfileData() {
@@ -510,7 +462,6 @@ function signOutAccount() {
     location.reload();
   });
 }
-function openSettingsFromProfile() { showSettings(); }
 
 function updateProfileAttention() {
   const profileBtn = document.getElementById("profileButton");
@@ -646,12 +597,6 @@ function hideXPModal() {
   }
 }
 
-function closeXPModal(event) {
-  if (event.target.id === "xpModal") {
-    hideXPModal();
-  }
-}
-
 function openProfileFromXPToast() {
   hideXPModal();
   showProfileMenu();
@@ -683,33 +628,6 @@ function getTranslationAttemptsCount() {
 function getTestsCompletedCount() {
   const scores = JSON.parse(localStorage.getItem("testScores")) || [];
   return scores.length;
-}
-
-function previewProfileName() {
-  const firstInput = document.getElementById("profileFirstNameInput");
-  const lastInput = document.getElementById("profileLastNameInput");
-
-  const firstName = firstInput?.value.trim() || "";
-  const lastName = lastInput?.value.trim() || "";
-
-  const fullName = `${firstName} ${lastName}`.trim();
-
-  const displayName = document.getElementById("profileDisplayName");
-
-  if (displayName) {
-    displayName.textContent = fullName || "Create Profile";
-  }
-}
-
-function selectGreekExperience(type) {
-  profileData.greekExperience = type;
-
-  document.getElementById("newGreekBtn")?.classList.toggle("selected", type === "new");
-  document.getElementById("basicGreekBtn")?.classList.toggle("selected", type === "basic");
-}
-
-function showBasicsInfoModal() {
-  document.getElementById("basicsInfoModal")?.classList.add("open");
 }
 
 function hideBasicsInfoModal() {

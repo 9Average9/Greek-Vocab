@@ -377,11 +377,3 @@ function saveWritingModalToSermon() {
   closeWritingModal();
 }
 
-function _renderSwrVerse() {
-  if (typeof renderRhemaVerse === 'function') {
-    const savedTarget = window._rhemaRenderTarget;
-    window._rhemaRenderTarget = 'sermon';
-    renderRhemaVerse();
-    window._rhemaRenderTarget = savedTarget;
-  }
-}

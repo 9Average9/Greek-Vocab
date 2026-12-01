@@ -279,25 +279,6 @@ function _habitMonthHtml(habit, year, month) {
     </div>`;
 }
 
-function _habitCalendarHtml(habit) {
-  const now = new Date();
-  const startKey = _habitFirstDate(habit.entries || {});
-  const [startYear, startMonth] = startKey.split("-").map(Number);
-  const months = [];
-  let cursor = new Date(startYear || now.getFullYear(), (startMonth || (now.getMonth() + 1)) - 1, 1);
-  const end = new Date(now.getFullYear(), now.getMonth(), 1);
-  while (cursor <= end) {
-    months.push({ year: cursor.getFullYear(), month: cursor.getMonth() });
-    cursor.setMonth(cursor.getMonth() + 1);
-  }
-  months.reverse();
-  return `
-    <div class="habit-calendar">
-      <div class="habit-calendar-title"><strong>Calendar</strong><small>Completed and missed days</small></div>
-      <div class="habit-calendar-months">${months.map(m => _habitMonthHtml(habit, m.year, m.month)).join("")}</div>
-    </div>`;
-}
-
 async function _habitLoadFriendProfiles(uids = friendsList || []) {
   const wanted = [...new Set((uids || []).filter(Boolean))];
   await Promise.all(wanted.map(async uid => {
@@ -345,11 +326,6 @@ async function _habitPruneMissingUids(uids = []) {
       window.Friends?.removeFriend?.(myUid, uid).catch(() => {});
     }
   }
-}
-
-function _habitFriendName(uid) {
-  const u = _habitFriendCache[uid];
-  return u?.displayName || u?.username || "Friend";
 }
 
 function _drawFriendChips(el, friendUids, selectedSet, onToggleName) {

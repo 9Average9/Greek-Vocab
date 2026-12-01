@@ -965,10 +965,6 @@ function rhemaCoachNext() {
   }
 }
 
-function rhemaCoachSkip() {
-  _endRhemaCoach();
-}
-
 function rhemaCoachBack() {
   if (_coachIdx <= 0) return;
   _coachIdx--;

@@ -461,17 +461,6 @@ function rhemaSetVerseHighlight(color) {
   _rhemaRenderVerseSheet();
   renderRhemaVerse();
 }
-function rhemaFocusVerseFromMenu() {
-  _rhemaClearVerseActionSelection();
-  if (_rhemaMenuRef) {
-    const verse = _rhemaMenuRef.split(':').pop();
-    _rhemaFullChapter = false;
-    _rhemaVerse = String(verse);
-    _rhemaVerseFocus = false;
-    syncRhemaPicker?.();
-    renderRhemaVerse();
-  }
-}
 function rhemaBackToFullChapter() {
   _rhemaFullChapter = true;
   _rhemaVerseFocus = false;

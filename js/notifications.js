@@ -315,10 +315,3 @@ async function notifDismissCollab(itemId, msgId) {
   _loadNotifications();
 }
 
-function _notifTap(i) {
-  const n = _notifItems[i];
-  if (!n) return;
-  n.read = true;
-  _updateNotifBadge();
-  if (n.action) n.action();
-}

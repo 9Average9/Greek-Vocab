@@ -838,13 +838,6 @@ function updateMatchHomeThemeSettingsUI() {
   if (toggle) toggle.checked = getMatchHomeThemeMode();
 }
 
-function toggleMatchHomeTheme() {
-  const enabled = document.getElementById("matchHomeThemeToggle")?.checked === true;
-  localStorage.setItem("matchHomeTheme", String(enabled));
-  applyMatchHomeThemeMode();
-  syncUserData();
-}
-
 function getToolsMatchThemeColorMode() {
   return localStorage.getItem("toolsMatchThemeColor") === "true";
 }
@@ -1270,16 +1263,6 @@ function markWordAsKnown() {
 
   nextTestWord(); // skip it immediately
 }
-function updateKnownButton() {
-  const currentWord = testWords[testIndex];
-  const btn = document.getElementById("knownBtn");
-
-  if (!btn || !currentWord) return;
-
-  btn.textContent = knownWords.includes(currentWord.id)
-    ? "Marked as Known ✓"
-    : "I know this word";
-}
 function showKnownWordsModal() {
   const content = document.getElementById("knownWordsContent");
 
@@ -1490,12 +1473,6 @@ function selectLessonMode(mode) {
 
 function getLessonMode() {
   return localStorage.getItem("lessonMode") || "basic";
-}
-
-function resetLessonModePrompt() {
-  localStorage.removeItem("lessonModePromptDismissed");
-  document.getElementById("lessonModeResetRow").style.display = "none";
-  alert("Lesson prompt reset. You will be asked again next time you open Lessons.");
 }
 
 function updateLessonModeSettingsUI() {

@@ -892,10 +892,6 @@ function dismissCalSyncPrompt(permanent = false) {
   if (permanent) localStorage.setItem('calSyncPromptSeen', '1');
 }
 
-function _hasActiveGCalToken() {
-  return _calGCalLinked || (!!_calGCalToken && Date.now() < _calGCalTokenExpiry);
-}
-
 function _isGCalLinked() {
   return _calGCalLinked || localStorage.getItem('calGCalConnected') === '1';
 }
@@ -970,22 +966,6 @@ function _setGCalLinked(linked) {
   _updateGCalProfileStatus(!!linked);
 }
 
-function _requestGCalToken(cb, silent = false) {
-  if (typeof google === 'undefined') { cb(null); return; }
-  try {
-    google.accounts.oauth2.initTokenClient({
-      client_id: GCAL_CLIENT_ID, scope: GCAL_SCOPE,
-      callback: r => {
-        if (r.error) { cb(null); return; }
-        _calGCalToken = r.access_token;
-        _calGCalTokenExpiry = Date.now() + ((r.expires_in || 3600) * 1000) - 60000;
-        localStorage.setItem('calGCalConnected', '1');
-        cb(_calGCalToken);
-      }
-    }).requestAccessToken(silent ? { prompt: '' } : undefined);
-  } catch (e) { console.warn('GCal OAuth:', e); cb(null); }
-}
-
 // Called on login — silently restores the GCal token if the user previously linked.
 // Uses prompt:'' so no popup appears; Google returns a token instantly if already authorized.
 function _tryGCalSilentRefresh() {
@@ -1016,10 +996,6 @@ function _tryGCalSilentRefresh() {
   });
 }
 
-function _refreshGCalFromPrompt() {
-  connectGoogleCalendar();
-}
-
 function _ensureGCalToken(cb, { promptIfNeeded = false } = {}) {
   if (_isGCalLinked()) { cb(true); return; }
   if (!_isGCalLinked()) {
@@ -1028,32 +1004,6 @@ function _ensureGCalToken(cb, { promptIfNeeded = false } = {}) {
     return;
   }
   cb(false);
-}
-
-async function _addEventToGoogleCalendar(eventId, ev) {
-  if (!_calGCalToken) return;
-  const [y, m, d] = ev.date.split('-').map(Number);
-  const [h, mn] = ev.time.split(':').map(Number);
-  const p = s => String(s).padStart(2,'0');
-  const start = new Date(y, m - 1, d, h, mn);
-  const end = new Date(start.getTime() + 60 * 60 * 1000);
-  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  try {
-    const res = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${_calGCalToken}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        summary: ev.title, description: ev.description || '', location: ev.location || '',
-        start: { dateTime: `${start.getFullYear()}-${p(start.getMonth()+1)}-${p(start.getDate())}T${p(start.getHours())}:${p(start.getMinutes())}:00`, timeZone: tz },
-        end:   { dateTime: `${end.getFullYear()}-${p(end.getMonth()+1)}-${p(end.getDate())}T${p(end.getHours())}:${p(end.getMinutes())}:00`, timeZone: tz }
-      })
-    });
-    if (res.ok) {
-      const data = await res.json();
-      const uid = window.Auth?.getCurrentUser()?.uid;
-      await window.Events?.storeGCalId?.(eventId, uid, data.id);
-    }
-  } catch (e) { console.warn('addEventToGCal:', e); }
 }
 
 async function _deleteGCalEvent(gcalEventId) {

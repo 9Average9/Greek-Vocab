@@ -207,11 +207,6 @@ async function _rhemaAttachHomeStudy() {
   _initStudyLongPress();
   if (document.getElementById('rhemaReaderPanelOverlay')?.classList.contains('open') && typeof _renderRhemaPanelMain === 'function') _renderRhemaPanelMain();
 }
-function _rhemaDetachHomeStudy() {
-  if (_studySandboxId) return;
-  _rhemaStopStudyListeners();
-  _activeSandboxStudy = null;
-}
 // The study this action should save into, attaching the home study on demand.
 // Guests are offered an account (study tools save to the account).
 async function _rhemaRequireStudy() {
@@ -226,8 +221,6 @@ async function _rhemaRequireStudy() {
   await _rhemaAttachHomeStudy();
   return _rhemaStudyId();
 }
-// Old entry points (kept so stale markup or deep links can't throw).
-function openRhemaStudyPicker() { openRhemaReaderPanel?.(); }
 function closeRhemaStudyPicker() {}
 function _rhemaStartStudyListeners(studyId) {
   if (!window.Studies) return;

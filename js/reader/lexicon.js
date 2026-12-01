@@ -858,23 +858,6 @@ function _rhemaInterlinearDeepCandidate(entry = {}, senseIndex = null, morph = '
   return '';
 }
 
-// Gloss for the verse grid. This intentionally does not use the spine's top
-// measured rendering as a fallback: top renderings are good evidence for the
-// Definition tab, but they can be wrong for a specific verse in the interlinear.
-function _rhemaDeepGloss(strongs, refStr, morph = '', lex = {}) {
-  const num = parseInt(strongs, 10);
-  if (!num) return '';
-  const lo = Math.floor((num - 1) / 100) * 100 + 1;
-  const entry = _deepLexiconData.get(lo)?.[num];
-  if (entry && entry.senses?.length) {
-    if (refStr && entry.verseSense && refStr in entry.verseSense) {
-      return _rhemaInterlinearDeepCandidate(entry, entry.verseSense[refStr], morph);
-    }
-    return _rhemaInterlinearDeepCandidate(entry, 0, morph);
-  }
-  return '';
-}
-
 function _deepRefButton(refStr, strongs) {
   const m = String(refStr).match(/^(\S+) (\d+):(\d+)$/);
   if (!m) return '';
@@ -1453,13 +1436,6 @@ function openRhemaBookVerses(code, strongs) {
   _rhemaBVPrepareEnglish();
 }
 
-function toggleRhemaBookViewEnglish() {
-  _rhemaBVEnglish = !_rhemaBVEnglish;
-  try { localStorage.setItem('rhemaOccEnglish', _rhemaBVEnglish ? '1' : '0'); } catch {}
-  renderRhemaBookVerses();
-  if (_rhemaBVEnglish) _rhemaBVPrepareEnglish();
-}
-
 // The English view needs the Berean word table (to find the exact English
 // words) and, for a downloaded version, its chapters. Chapters are fetched one
 // at a time so a single ~250-verse block covers its neighbors; each lands in
@@ -1562,21 +1538,6 @@ function _rhemaBVEnglishHtml(text, code, ch, v, words, wordIdx, strongs, ver, al
   }
   // Not sure which English word it is: leave the verse unbolded, never guess.
   return esc(text);
-}
-
-function _EnglishHighlight(EnglishText, strongs) {
-  const lex = getCurrentRhemaLexicon(_rhemaActiveWordLayer || getCurrentOriginalLanguageLayer())[strongs] || {};
-  const raw = (lex.kjv_def || '').replace(/^-+/, '').trim();
-  if (!raw) return EnglishText;
-  // Try full phrase then first word; skip tiny function words
-  const candidates = [raw, raw.split(' ')[0]].filter(c => c.length > 2);
-  for (const term of candidates) {
-    const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const re = new RegExp(`\\b(${escaped}\\w{0,4})\\b`, 'i');
-    const result = EnglishText.replace(re, '<span class="xref-match">$1</span>');
-    if (result !== EnglishText) return result;
-  }
-  return EnglishText;
 }
 
 function renderRhemaBookVerses() {

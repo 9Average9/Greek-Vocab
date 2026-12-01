@@ -43,27 +43,6 @@ function closeDesktopStudyDesk() {
   setTimeout(() => overlay.classList.add('hidden'), 320);
 }
 
-function _renderDsdStudies() {
-  const grid = document.getElementById('dsdStudiesGrid');
-  if (!grid) return;
-  const studies = _myStudies || [];
-  if (!studies.length) {
-    grid.innerHTML = '<div class="dsd-empty"><span class="material-symbols-outlined">inbox</span>No studies yet. Create one above to get started.</div>';
-    return;
-  }
-  grid.innerHTML = studies.map(study => {
-    const icon = study.icon || 'menu_book';
-    const color = study.color || 'var(--secondary-color)';
-    const name = _escHtml(study.name || 'Untitled Study');
-    const ts = study.updatedAt ? new Date(study.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
-    return `<button class="dsd-study-card" onclick="openStudySandbox('${study.id}');closeDesktopStudyDesk()">
-      <div class="dsd-study-icon" style="background:color-mix(in srgb,${color} 14%,transparent);color:${color}"><span class="material-symbols-outlined">${icon}</span></div>
-      <span class="dsd-study-name">${name}</span>
-      ${ts ? `<span class="dsd-study-meta">Updated ${ts}</span>` : ''}
-    </button>`;
-  }).join('');
-}
-
 // ═══════════════════════════════════════════════════════════════════════════════
 // THEOLOGICAL THREADS — curated thematic verse chains through the whole Bible.
 // Data lives in bible-threads.js (lazy-loaded). Each thread is an ordered chain
@@ -146,10 +125,6 @@ function openThreadsPage() {
     .catch(() => { if (lib) lib.innerHTML = '<div class="gt-loading">Couldn’t load threads. Check your connection and reopen.</div>'; });
   gtShowLibrary();
   setTimeout(_applyPendingAppUpdateReload, 50);
-}
-function closeThreadsPage() {
-  if (_gtActiveTopic) { gtShowLibrary(); return; }
-  showNavPage('home');
 }
 function openGtInfo() {
   document.getElementById('gtInfoModal')?.classList.add('open');

@@ -243,54 +243,6 @@ function _journeySetDiag(status) {
   if (el) el.textContent = 'v' + APP_VERSION + ' · ' + status;
 }
 
-function _journeyMountGL(journey) {
-  const shell = document.getElementById('journeyMapShell');
-  if (!shell) return;
-  _journeyGLActive = false;
-  shell.classList.remove('gl-ready', 'gl-mounting');
-  if (!_bibleMapConfigured()) { _journeySetDiag('real map off (no tiles set)'); return; }
-  if (navigator.onLine === false) { _journeySetDiag('real map needs internet (offline)'); return; }
-  if (!(journey.points || []).some(p => typeof p.lat === 'number')) { _journeySetDiag('no coordinates for this route'); return; }
-  let host = shell.querySelector('#journeyGLMap');
-  if (!host) {
-    host = document.createElement('div');
-    host.id = 'journeyGLMap';
-    host.className = 'journey-gl-map';
-    const svg = shell.querySelector('svg');
-    if (svg) svg.insertAdjacentElement('afterend', host); else shell.prepend(host);
-  }
-  // Show the map container (and hide the schematic) BEFORE creating the map, so
-  // MapLibre initialises into a sized, visible element — a hidden container makes
-  // the GL canvas render at 0x0 and never appear.
-  shell.classList.add('gl-mounting');
-  _journeySetDiag('loading real map…');
-  const pmtilesUrl = _journeyResolvePmtiles();
-  _ensureBibleMapLibs().then(() => {
-    if (_journeySelectedId !== journey.id) return null;     // user moved on
-    if (!window.BibleMap) throw new Error('module not loaded');
-    if (!window.BibleMap.supported()) throw new Error('WebGL not supported');
-    return window.BibleMap.render(host, journey, {
-      mode: _journeyMode,
-      pmtilesUrl: pmtilesUrl,
-      terrain: BIBLE_TERRAIN_OPTIONS,
-      followTraveler: true,
-      labelFor: _journeyLabelFor,
-      landmarks: _journeyModernLandmarks(journey, 12),
-      regionContext: _journeyRegionContext(journey),
-      onError: (err) => {
-        _journeySetDiag('tile/style error: ' + _journeyErrText(err));
-        _journeyGLFallback();
-      }
-    });
-  }).then((map) => {
-    if (map) { _journeyGLActive = true; shell.classList.add('gl-ready'); _journeySetDiag('real map ON'); }
-    else { shell.classList.remove('gl-mounting'); }
-  }).catch((e) => {
-    _journeySetDiag('could not start map: ' + _journeyErrText(e));
-    _journeyGLFallback();
-  });
-}
-
 function _journeyErrText(err) {
   if (!err) return 'unknown';
   if (typeof err === 'string') return err;
@@ -479,12 +431,6 @@ function _appCollapseToLauncher(leaving, rect, duration = 460) {
   _appMotionTimer = setTimeout(finish, duration);
 }
 
-function _appSlideInScreen(screenId) {
-  const target = document.getElementById(screenId);
-  if (!target) return;
-  _appPlayAnim(target, 'app-slide-in-right', 420);
-}
-
 function _appSlideHomeFromCurrent() {
   if (_appHomeSlideBypass) return false;
   const active = document.querySelector('.screen.active');
@@ -651,22 +597,11 @@ function openBibleJourneysPage(id = _journeySelectedId) {
   setTimeout(_applyPendingAppUpdateReload, 50);
 }
 
-function closeBibleJourneysPage() {
-  _journeyStopPlay();
-  closeBibleJourneyInfo();
-  showNavPage('home');
-}
-
 function setBibleJourneyMode(mode) {
   _journeyMode = mode === 'modern' ? 'modern' : 'ancient';
   if (_jstGL && window.JourneyStory) window.JourneyStory.setNames(_journeyMode);
   _jstRenderCard();
   if (!document.getElementById('jstSheet')?.hidden) openJourneyLookSheet();
-}
-
-function selectBibleJourney(id) {
-  _journeySelectedId = id;
-  renderBibleJourneysPage();
 }
 
 // ── Bible Atlas (single-place pin lookup) ───────────────────────────────────
@@ -757,12 +692,6 @@ function atlasBack() {
   } else {
     _collapseToHome('atlasPage');
   }
-}
-
-function closeBibleAtlasPage() {
-  _atlasGLToken++;
-  try { window.BibleMap?.destroy?.(); } catch (e) {}
-  showNavPage('home');
 }
 
 function setAtlasTab(tab) {
@@ -934,10 +863,6 @@ function selectAtlasPlace(name) {
   };
   detail.addEventListener('animationend', fin, { once: true });
   setTimeout(fin, 420);
-}
-
-function clearAtlasSelection() {
-  atlasBack();
 }
 
 function _atlasRenderDetail(place) {
@@ -1389,17 +1314,6 @@ function _atlasPeekSelect(i) {
   }
 }
 
-function setAtlasPeekMode(mode) {
-  _atlasPeekMode = mode === 'ancient' ? 'ancient' : 'modern';
-  document.querySelectorAll('.atlas-peek-toggle button').forEach(b => {
-    b.classList.toggle('active', b.textContent.trim().toLowerCase().startsWith(_atlasPeekMode === 'ancient' ? 'bible' : 'modern'));
-  });
-  if (_journeyGLActiveForPeek() && window.BibleMap) {
-    try { window.BibleMap.setMode(_atlasPeekMode); return; } catch (e) {}
-  }
-  const place = _atlasPeekPlaces[_atlasPeekIndex];
-  if (place) _atlasPeekMountGL(place);
-}
 function _journeyGLActiveForPeek() {
   const shell = document.getElementById('atlasPeekMap');
   return !!(shell && shell.classList.contains('gl-ready'));
@@ -1603,20 +1517,6 @@ function _journeyGeographyHtml(journey, mode = _journeyMode) {
     <strong>${mode === 'modern' && nearby ? 'Nearby today' : 'Modern geography'}</strong>
     <span>${_journeyEsc(nearby || modern)}</span>
   </div>`;
-}
-
-// Small compass rosette overlaid on the journey map. Themed via --secondary-color.
-function _journeyCompassHtml() {
-  return `<div class="journey-compass" aria-hidden="true"><span class="journey-compass-n">N</span><span class="journey-compass-needle"></span></div>`;
-}
-
-// "Modern geography" fact card for the unified journey card. Keeps the
-// .journey-geography-note hook so setBibleJourneyMode can swap it in place.
-function _journeyGeographyFact(journey, mode = _journeyMode) {
-  const nearby = mode === 'modern' ? _journeyModernContext(journey) : '';
-  const modern = journey?.modern || '';
-  if (!modern && !nearby) return '';
-  return `<div class="journey-fact journey-fact-geo journey-geography-note"><span class="journey-fact-icon"><span class="material-symbols-outlined">public</span></span><strong>${mode === 'modern' && nearby ? 'Nearby today' : 'Modern geography'}</strong><p>${_journeyEsc(nearby || modern)}</p></div>`;
 }
 
 function _journeyPeekFactsHtml(journey, step) {
@@ -1969,18 +1869,6 @@ function openJourneyInfoSheet() {
     <p class="jst-credits">Map: OpenStreetMap · Protomaps · Mapterhorn terrain · MapLibre</p>`);
 }
 
-// Stats row (distance / timing / then-vs-now) — depends on the active mode, so
-// it is shared by the full render and the lighter mode-toggle path.
-function _journeyRenderStats(journey) {
-  const stats = document.getElementById('journeyStats');
-  if (!stats) return;
-  const miles = _journeyTotalMiles(journey);
-  stats.innerHTML = `
-    <div><span class="material-symbols-outlined">straighten</span><strong>${miles.toLocaleString()} mi</strong><small>approx distance</small></div>
-    <div><span class="material-symbols-outlined">hiking</span><strong>${_journeyEsc(journey.days)}</strong><small>${_journeyEsc(journey.mode)}</small></div>
-    <div><span class="material-symbols-outlined">public</span><strong>${_journeyMode === 'modern' ? 'Today' : 'Then'}</strong><small>${_journeyEsc(_journeyMode === 'modern' ? journey.modern : 'Ancient place names shown')}</small></div>`;
-}
-
 // ── Follow-along route animation ──────────────────────────────────────────────
 // A single glowing dot walks the polyline at a steady pace, lighting up each
 // stop and its matching story step. Pure rAF + SVG so it stays offline-safe.
@@ -2000,25 +1888,6 @@ function _journeyStopPlay() {
   _journeyAnim.raf = 0;
   _journeyAnim.playing = false;
   if (_journeyGLActive && window.BibleMap) { try { window.BibleMap.stop(); } catch (e) {} }
-}
-
-function toggleJourneyPlay() {
-  if (_journeyAnim.playing) {
-    _journeyStopPlay();
-    _journeySetPlayBtn('idle');
-    return;
-  }
-  if (_journeyGLActive && window.BibleMap) {
-    // Animate the traveler on the real map; reuse the shared step highlighting.
-    _journeyAnim.playing = true;
-    _journeySetPlayBtn('playing');
-    window.BibleMap.play((seg, done) => {
-      _journeyHighlightStep(seg, done);
-      if (done) { _journeyAnim.playing = false; _journeySetPlayBtn('done'); }
-    });
-    return;
-  }
-  _journeyStartPlay();
 }
 
 function _journeyPosAt(pts, segLens, total, frac) {
@@ -2101,10 +1970,6 @@ function _journeyRefMatches(ref, book, chapter, verse) {
   if (ref.vFrom && ch === Number(ref.chFrom) && v < Number(ref.vFrom)) return false;
   if (ref.vTo && ch === Number(ref.chTo || ref.chFrom) && v > Number(ref.vTo)) return false;
   return true;
-}
-
-function journeyForReference(book, chapter, verse) {
-  return BIBLE_JOURNEYS.find(j => (j.refs || []).some(ref => _journeyRefMatches(ref, book, chapter, verse))) || null;
 }
 
 function openBibleJourneyFromRhemaMenu() {
@@ -2305,55 +2170,6 @@ function _journeyPeekSetDiag(status) {
   if (el) el.textContent = 'v' + APP_VERSION + ' · ' + status;
 }
 
-// Load the real tile map into the peek. Mirrors the (working) journeys-page
-// mount: render into the sized host, then reveal + resize on success. The
-// schematic underneath stays as the instant placeholder / offline fallback.
-function _journeyPeekMountGLLegacy(journey, mode = _journeyPeekMode) {
-  const wrap = document.getElementById('journeyPeekMap');
-  const host = document.getElementById('journeyPeekMapGL');
-  if (!wrap || !host) return;
-  wrap.classList.remove('gl-ready', 'gl-mounting');
-  if (!_bibleMapConfigured()) { _journeyPeekSetDiag('real map off (no tiles)'); return; }
-  if (navigator.onLine === false) { _journeyPeekSetDiag('needs internet (offline)'); return; }
-  if (!(journey.points || []).some(p => typeof p.lat === 'number')) { _journeyPeekSetDiag('no coordinates'); return; }
-  // Make the GL host fully visible (and hide the schematic) BEFORE init, exactly
-  // like the working journeys page — MapLibre needs a visible, sized container.
-  wrap.classList.add('gl-mounting');
-  _journeyPeekSetDiag('loading real map…');
-  _ensureBibleMapLibs().then(() => {
-    if (!document.getElementById('journeyPeekMap')) return null;   // closed already
-    if (!window.BibleMap) throw new Error('module not loaded');
-    if (!window.BibleMap.supported()) throw new Error('WebGL not supported');
-    return window.BibleMap.render(host, journey, {
-      mode,
-      pmtilesUrl: _journeyResolvePmtiles(),
-      terrain: BIBLE_TERRAIN_OPTIONS,
-      followTraveler: false,
-      labelFor: _journeyLabelFor,
-      landmarks: _journeyModernLandmarks(journey, 9),
-      regionContext: _journeyRegionContext(journey),
-      onError: (err) => { wrap.classList.remove('gl-mounting', 'gl-ready'); _journeyPeekSetDiag('tile/style error: ' + _journeyErrText(err)); }
-    });
-  }).then((map) => {
-    if (map && document.getElementById('journeyPeekMap')) {
-      wrap.classList.add('gl-ready');                 // keep the real map shown
-      requestAnimationFrame(() => { try { map.resize(); map.triggerRepaint(); } catch (e) {} });
-      // Report the canvas size so a blank-but-"ON" map is diagnosable on device.
-      setTimeout(() => {
-        try { map.resize(); map.triggerRepaint(); } catch (e) {}
-        const c = host.querySelector('canvas');
-        const dim = c ? (c.clientWidth + '×' + c.clientHeight) : 'no canvas';
-        _journeyPeekSetDiag('real map ON · ' + dim);
-      }, 220);
-    } else {
-      wrap.classList.remove('gl-mounting');
-    }
-  }).catch((e) => {
-    wrap.classList.remove('gl-mounting');
-    _journeyPeekSetDiag('could not start: ' + _journeyErrText(e));
-  });
-}
-
 function _journeyPeekMountGL(journey, mode = _journeyPeekMode) {
   const wrap = document.getElementById('journeyPeekMap');
   const host = document.getElementById('journeyPeekMapGL');
@@ -2409,24 +2225,6 @@ function _journeyPeekMountGL(journey, mode = _journeyPeekMode) {
     wrap.classList.remove('gl-mounting', 'gl-ready');
     _journeyPeekSetDiag('could not start: ' + _journeyErrText(e));
   });
-}
-
-function setJourneyPeekMode(mode) {
-  const next = mode === 'modern' ? 'modern' : 'ancient';
-  _journeyPeekMode = next;
-  const journey = _journeyById(_journeyPeekCurrentId || _journeySelectedId);
-  document.getElementById('journeyPeekAncient')?.classList.toggle('active', next === 'ancient');
-  document.getElementById('journeyPeekModern')?.classList.toggle('active', next === 'modern');
-  const svg = document.getElementById('journeyPeekMapSvg');
-  if (svg && journey) svg.innerHTML = _journeyRenderMapForMode(journey, next);
-  const facts = document.getElementById('journeyPeekFacts');
-  if (facts && journey) {
-    const activeStep = (journey.steps || [])[_journeyPeekCurrentStepIndex] || null;
-    facts.innerHTML = _journeyPeekFactsHtml(journey, activeStep);
-  }
-  document.getElementById('journeyPeekMap')?.classList.remove('gl-ready');
-  // Reload the real tile map in the newly selected mode.
-  if (journey) _journeyPeekMountGL(journey, next);
 }
 
 function closeJourneyPeek() {

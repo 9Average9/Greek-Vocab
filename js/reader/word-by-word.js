@@ -263,7 +263,6 @@ function rhemaWbwEnglishMeanings() {
   _rhemaMenuRef = ref;
   _rhemaOpenWordPicker('english');
 }
-function rhemaOpenEnglishWordPicker() { rhemaOpenWordByWord(); }
 
 // ── Look up a word: the Hebrew / Greek word behind each English word ──────────
 // The verse menu's word picker lists the verse in the reader's own English, in
@@ -605,21 +604,6 @@ function rhemaLookupOpen(li, i) {
 // to the Greek, so we never place a Greek word "under" an English one.
 let _rhemaInterlinearRef = null;
 let _rhemaInterlinearChoiceRef = null;
-
-function rhemaOpenInterlinearFromMenu() {
-  const ref = _rhemaMenuRef;
-  closeRhemaVerseSheet();
-  const p0 = ref && _rhemaParseRef(ref);
-  if (p0) return rhemaWbwShow(ref, _rhemaWbwOrigTab(p0.book));
-  const p = ref && _rhemaParseRef(ref);
-  if (p && isRhemaOTBook(p.book)) {
-    _rhemaInterlinearChoiceRef = ref;
-    document.getElementById('rhemaInterlinearChoiceModal')?.classList.add('open');
-    document.querySelector('#rhemaInterlinearChoiceModal .rhema-il-choice-x')?.focus();
-    return;
-  }
-  rhemaOpenInterlinear(ref);
-}
 
 function closeRhemaInterlinearChoice(e) {
   if (e && e.target !== document.getElementById('rhemaInterlinearChoiceModal')) return;
@@ -1063,27 +1047,6 @@ function rhemaWbwdEn(k) {
 // Press and hold a tile to light up its English in the verse above; tap a word
 // of the verse to light up its tile(s). Same pairing as Look up a word.
 let _rhemaIlLinks = null, _rhemaIlHoldTimer = 0, _rhemaIlHeld = false;
-function _rhemaLinkInterlinear(ref, layer) {
-  const engEl = document.getElementById('rhemaInterlinearEnglish');
-  _rhemaIlLinks = (layer === 'hebrew' || layer === 'nt-greek') ? _rhemaVerseLinks(ref) : null;
-  const L = _rhemaIlLinks;
-  if (!engEl || !L) return;
-  const esc = _escapeRhemaAttr;
-  let html = '', at = 0;
-  L.pieces.forEach((pc, k) => {
-    html += esc(L.text.slice(at, pc.start));
-    html += pc.orig.length ? `<span class="rhema-il-en" data-p="${k}" onclick="rhemaIlLightFromEnglish(${k})">${esc(L.text.slice(pc.start, pc.end))}</span>` : esc(L.text.slice(pc.start, pc.end));
-    at = pc.end;
-  });
-  engEl.innerHTML = html + esc(L.text.slice(at));
-  document.querySelectorAll('#rhemaInterlinearGrid .rhema-il-word').forEach((tile, i) => {
-    const start = () => { clearTimeout(_rhemaIlHoldTimer); _rhemaIlHoldTimer = setTimeout(() => { _rhemaIlHeld = true; rhemaIlLightFromTile(i); }, 380); };
-    const stop = () => clearTimeout(_rhemaIlHoldTimer);
-    tile.addEventListener('pointerdown', start);
-    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => tile.addEventListener(ev, stop));
-    tile.addEventListener('contextmenu', e => e.preventDefault());
-  });
-}
 function _rhemaIlClearLight() {
   document.querySelectorAll('#rhemaInterlinearEnglish .lit, #rhemaInterlinearGrid .lit').forEach(el => el.classList.remove('lit'));
 }

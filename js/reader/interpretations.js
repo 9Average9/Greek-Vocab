@@ -379,19 +379,6 @@ function closeRhemaInterpretations(e) {
   try { rhemaClearSelection(); } catch (err) {}
 }
 
-function rhemaStudyLogWordFromMenu() {
-  return _rhemaOpenWordPicker('log');
-  const p = _rhemaMenuRef ? _rhemaParseRef(_rhemaMenuRef) : null;
-  if (!p) return;
-  const text = _rhemaEnglishText(p.book, p.chapter, p.verse) || '';
-  const words = [...new Set(text.replace(/[^A-Za-z'’\- ]/g, ' ').split(/\s+/).filter(w => w.length > 1))];
-  const wrap = document.getElementById('rhemaWordPickChips');
-  if (wrap) wrap.innerHTML = words.map(w =>
-    `<button class="rhema-word-chip" onclick="rhemaLogEnglishWord('${_escapeRhemaAttr(w)}')">${_escapeRhemaAttr(w)}</button>`).join('');
-  document.getElementById('rhemaWordPickRef').textContent = _rhemaDisplayRefFromKey(_rhemaMenuRef) || _rhemaMenuRef;
-  closeRhemaVerseSheet();
-  document.getElementById('rhemaWordPickModal')?.classList.add('open');
-}
 function closeRhemaWordPick(e) {
   if (e && e.target !== document.getElementById('rhemaWordPickModal')) return;
   document.getElementById('rhemaWordPickModal')?.classList.remove('open');

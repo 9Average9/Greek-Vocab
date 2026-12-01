@@ -624,25 +624,6 @@ async function _renderStudyInviteFriendsList() {
   } catch { list.innerHTML = '<p class="ss-hint" style="margin:0">Could not load friends.</p>'; }
 }
 
-function _addSheetSwipeClose(sheetId, closeFn) {
-  const sheet = document.querySelector(`#${sheetId} .study-sheet`);
-  if (!sheet || sheet._swipeInit) return;
-  sheet._swipeInit = true;
-  let startY = 0, dragging = false;
-  sheet.addEventListener('touchstart', e => { startY = e.touches[0].clientY; dragging = true; }, { passive: true });
-  sheet.addEventListener('touchmove', e => {
-    if (!dragging) return;
-    const dy = e.touches[0].clientY - startY;
-    if (dy > 0) sheet.style.transform = `translateY(${dy}px)`;
-  }, { passive: true });
-  sheet.addEventListener('touchend', e => {
-    dragging = false;
-    const dy = e.changedTouches[0].clientY - startY;
-    sheet.style.transform = '';
-    if (dy > 80) closeFn();
-  });
-}
-
 async function submitStudyCreate() {
   let uid = window.Auth?.getCurrentUser()?.uid;
   // On a cold start / PWA resume the UI can render (from cached data) before
@@ -976,42 +957,6 @@ function switchSandboxTab(tab) {
   if (tab === 'notes') { _buildWsKeyboard(); }
 }
 
-// Notes
-function _renderSandboxNotes(notes) {
-  const list = document.getElementById('ssNotesList');
-  if (!list) return;
-  const uid = window.Auth?.getCurrentUser()?.uid;
-  if (!notes.length) {
-    list.innerHTML = '<p class="ss-hint">No notes yet. Add the first one below.</p>';
-    return;
-  }
-  list.innerHTML = notes.map(n => {
-    const isCreator = _activeSandboxStudy?.creatorUid === uid;
-    const canDel = n.authorUid === uid || isCreator;
-    const ts = n.createdAt?.toDate ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(n.createdAt.toDate()) : '';
-    return `<div class="ss-note-item">
-      <div class="ss-note-header">
-        <span class="ss-note-author">${n.authorName || 'Member'}</span>
-        <span class="ss-note-date">${ts}</span>
-        ${canDel ? `<button class="ss-note-del" onclick="deleteSandboxNote('${n.id}')"><span class="material-symbols-outlined">delete</span></button>` : ''}
-      </div>
-      <p class="ss-note-body">${n.content.replace(/\n/g, '<br>')}</p>
-    </div>`;
-  }).join('');
-}
-
-async function submitSandboxNote() {
-  const uid = window.Auth?.getCurrentUser()?.uid;
-  if (!uid || !_activeSandboxStudy) return;
-  const input = document.getElementById('ssNoteInput');
-  const text = input?.value?.trim();
-  if (!text) return;
-  input.value = '';
-  input.style.height = 'auto';
-  const displayName = localStorage.getItem('authDisplayName') || localStorage.getItem('authUsername') || 'Anonymous';
-  await window.Studies.addNote(_activeSandboxStudy.id, uid, displayName, text);
-}
-
 async function deleteSandboxNote(noteId) {
   if (!_activeSandboxStudy) return;
   await window.Studies.deleteNote(_activeSandboxStudy.id, noteId);
@@ -1046,18 +991,6 @@ function _updateWsVerseDisplay() {
     EnglishEl.textContent = (_rhemaBook && _rhemaChapter && _rhemaVerse)
       ? _rhemaEnglishText(_rhemaBook, _rhemaChapter, _rhemaVerse, _rhemaReaderVersion()) : '';
   }
-}
-
-function wsNavVerse(delta) {
-  if (!_rhemaData() || !_rhemaBook || !_rhemaChapter) return;
-  const verses = _rhemaVerseList(_rhemaBook, _rhemaChapter).map(Number);
-  const idx = verses.indexOf(Number(_rhemaVerse));
-  if (idx === -1) return;
-  const newIdx = idx + delta;
-  if (newIdx < 0 || newIdx >= verses.length) return;
-  _rhemaVerse = String(verses[newIdx]);
-  syncRhemaPicker();
-  _updateWsVerseDisplay();
 }
 
 function _renderWorkspaceEntries(entries) {
@@ -1286,17 +1219,6 @@ function _updateSwmVerseDisplay() {
        <span class="swm-ft-ref">${_escapeRhemaAttr(_rhemaBookName(_swmSavedBook))} ${_escapeRhemaAttr(_swmSavedChapter)}:${_escapeRhemaAttr(rangeLabel)}</span>
        <span class="swm-ft-src">${_escapeRhemaAttr(sourceLabel)}</span>
      </div>${rows}`;
-}
-
-function swmNavVerse(delta) {
-  if (!_rhemaData() || !_swmDisplayBook || !_swmDisplayChapter) return;
-  const verses = _rhemaVerseList(_swmDisplayBook, _swmDisplayChapter).map(Number);
-  const idx = verses.indexOf(Number(_swmDisplayVerse));
-  if (idx === -1) return;
-  const newIdx = idx + delta;
-  if (newIdx < 0 || newIdx >= verses.length) return;
-  _swmDisplayVerse = String(verses[newIdx]);
-  _updateSwmVerseDisplay();
 }
 
 function closeWritingModal() {
@@ -2249,8 +2171,6 @@ async function rhemaToggleSaveWord() {
     _rhemaSaveWordBusy = false;
   }
 }
-// Old entry point (kept so stale markup can't throw).
-function addCurrentWordToLog() { return rhemaToggleSaveWord(); }
 
 // Meanings saved on this device before v3.0.614 move into the Word Log once,
 // the first time a signed-in reader's Word Log loads.
