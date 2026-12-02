@@ -417,6 +417,14 @@ function _renderVerseWords(words, verse, ochapter) {
              (i < words.length - 1 ? '<span class="rhema-word-space"> </span>' : '');
     }).join('');
   } else {
+    // New Testament Greek: the English the Berean tables give this exact word
+    // in this verse ("according to", "purpose"), like the Hebrew view does,
+    // instead of the word's general dictionary meaning ("down from",
+    // "show-bread"). Empty where the English gives the word no word of its
+    // own (e.g. many articles): those keep the general meaning.
+    const ntEnglish = !isHebrew && layer === 'nt-greek' && window.RhemaBSBAlign
+      ? (() => { try { return _rhemaBsbEnglishForTokens(words, _rhemaBook, ochapter || _rhemaChapter, verse || _rhemaVerse); } catch (e) { return null; } })()
+      : null;
     return words.map((w, i) => {
       const word = _rhemaResolveWord(w, _rhemaBook, _rhemaChapter);
       const isXref = _rhemaHighlightStrongs !== null && String(word[1]) === String(_rhemaHighlightStrongs);
@@ -429,7 +437,8 @@ function _renderVerseWords(words, verse, ochapter) {
       // Hebrew: the reader's version's English for this exact spot ("In the
       // beginning", "and he said"), falling back to the word's general meaning.
       const he = isHebrew ? _rhemaHebEnglish(_rhemaBook, ochapter || _rhemaChapter, verse || _rhemaVerse, i) : null;
-      const gloss = (he && he.text) ? _escapeRhemaAttr(he.text) : decision.gloss;
+      const ntText = ntEnglish ? _rhemaHebPlain(ntEnglish[i]) : '';
+      const gloss = (he && he.text) ? _escapeRhemaAttr(he.text) : ntText ? _escapeRhemaAttr(ntText) : decision.gloss;
       const glossHtml = gloss ? `<span class="rhema-gloss">${gloss}</span>` : '';
       const variantTag = variant
         ? `<button class="rhema-variant-tag" onclick="event.stopPropagation();showRhemaVariant('${variant.label}', '${_escapeRhemaAttr(variant.text)}')" title="Text variant">var</button>`
@@ -587,6 +596,7 @@ function renderRhemaVerse() {
         : `${typeof VS_VERSION_INFO !== 'undefined' && VS_VERSION_INFO[_rhemaReaderVersion()]?.stream ? 'Loading' : 'Downloading'} ${_rhemaReaderVersion()}… showing ${_rhemaEnglishLabel()} until it lands.`}</div>`;
 
   _rhemaEnsureHebIL();
+  _rhemaEnsureGreekIL();
   if (_rhemaFullChapter) {
     const chapterData = (_rhemaText()[_rhemaBook] || {})[_rhemaChapter] || {};
     const verseNums = Object.keys(chapterData).map(Number).sort((a, b) => a - b);

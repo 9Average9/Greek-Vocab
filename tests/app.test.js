@@ -118,3 +118,26 @@ test('All Tools opens and closes', async () => {
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test('Greek reading view shows each word in its in-context English', async () => {
+  const { page, ctx, errors } = await openApp(env, { storage: { rhemaTextMode: 'greek' } });
+  await page.evaluate(() => window.showNavPage('rhema'));
+  await page.waitForTimeout(2500);
+  await page.evaluate(() => _rhemaJumpToVerse('ROM', 8, 28, { noReturn: true }));
+  // the Berean tables arrive after the first paint and fill the glosses in place
+  await page.waitForFunction(() => !!window.RhemaBSBAlign, null, { timeout: 15000 });
+  await page.waitForTimeout(800);
+  const glosses = await page.evaluate(() => {
+    const block = document.querySelector('#rhemaVerseDisplay .rhema-chapter-block[data-overse="28"]');
+    const out = {};
+    block?.querySelectorAll('.rhema-word[data-idx]').forEach(el => {
+      out[el.querySelector('.rhema-original-text')?.textContent.trim()] = el.querySelector('.rhema-gloss')?.textContent.trim();
+    });
+    return out;
+  });
+  assert.equal(glosses['κατὰ'], 'according to', JSON.stringify(glosses));
+  assert.equal(glosses['πρόθεσιν'], 'purpose');
+  assert.equal(glosses['οὖσιν'], 'are', 'the restored end of Romans 8:28 is shown');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
