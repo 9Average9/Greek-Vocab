@@ -1243,6 +1243,141 @@ async function _rhdFillHere(uid, strongs, ctx) {
   }
 }
 
+// ── Hebrew word study: each meaning with its verses ─────────────────────────
+// Same explorer as a Greek word's Meanings card (numbered tabs, one meaning at
+// a time, an example verse, every other verse), built from the study's
+// `senseUse` (scripts/build-hebrew-senses.js): which meaning each place uses,
+// read from the Berean English for the word. Places whose English doesn't make
+// the meaning clear are counted as unsorted, never guessed.
+const RHD_SENSE_COLORS = ['#2498df', '#8b5cf6', '#f59e0b', '#10b981', '#ef4444', '#0ea5e9', '#d946ef', '#84cc16'];
+const _rhdSel = new Map();
+// "ISA 53:5" (Hebrew numbering) → [book, English chapter, English verse].
+function _rhdEngRef(ref) {
+  const m = String(ref || '').match(/^(\S+) (\d+):(\d+)$/);
+  if (!m) return null;
+  const e = _rhemaVersificationFor(m[1], 'hebrew')?.o2e?.get(`${Number(m[2])}:${Number(m[3])}`);
+  const [c, v] = (e || `${m[2]}:${m[3]}`).split(':');
+  return v === 'title' ? [m[1], c, '1'] : [m[1], c, v];
+}
+function _rhdRefChip(ref, strongs) {
+  const r = _rhdEngRef(ref);
+  if (!r) return '';
+  const esc = _escapeRhemaAttr;
+  return `<button type="button" class="ws-ref" onclick="event.stopPropagation();jumpToRhemaVerse('${esc(r[0])}','${esc(r[1])}','${esc(r[2])}','${esc(strongs)}')">${esc(`${_rhemaBookName(r[0]) || r[0]} ${r[1]}:${r[2]}`)}</button>`;
+}
+// The example verse in the reader's on-device Bible, the word's English in bold
+// (where the Berean wording for it appears in the verse).
+function _rhdExampleHtml(ex, strongs) {
+  const r = ex && _rhdEngRef(ex[0]);
+  if (!r) return '';
+  const esc = _escapeRhemaAttr;
+  const reader = typeof _rhemaReaderVersion === 'function' ? _rhemaReaderVersion() : 'MSB';
+  const ver = reader === 'BSB' ? 'BSB' : 'MSB';
+  const text = _rhemaEnglishText(r[0], r[1], r[2], ver) || '';
+  if (!text) return '';
+  const en = String(ex[1] || '').trim();
+  const at = en ? text.toLowerCase().indexOf(en.toLowerCase()) : -1;
+  const html = at >= 0 ? `${esc(text.slice(0, at))}<b>${esc(text.slice(at, at + en.length))}</b>${esc(text.slice(at + en.length))}` : esc(text);
+  return `<blockquote class="ws-mx-ex"><p>${html}</p><footer>${_rhdRefChip(ex[0], strongs)}<span class="ws-fine">${esc(ver)}</span></footer></blockquote>`;
+}
+function _rhdMeaningsHtml(uid, entry, strongs, ctx) {
+  const esc = _escapeRhemaAttr;
+  const labels = entry?.prose?.senseLabels || [];
+  const use = entry?.senseUse;
+  if (!use || labels.length < 2 || use.n.length !== labels.length) return '';
+  const total = use.n.reduce((a, b) => a + b, 0) + (use.u || 0);
+  const hereI = _rhemaHebSenseHere(entry, ctx);
+  const sel = _rhdSel.has(uid) ? _rhdSel.get(uid) : (hereI >= 0 ? hereI : use.n.indexOf(Math.max(...use.n)));
+  _rhdSel.set(uid, sel);
+  const n = labels.length;
+  const picks = `<div class="ws-mx-hint"><span class="material-symbols-outlined">swipe</span>Swipe the meanings below to see all ${n}</div><div class="ws-mx-picks" role="tablist">${labels.map((l, i) =>
+    `<button type="button" role="tab" class="ws-mx-pick${i === sel ? ' on' : ''}${i === hereI ? ' here' : ''}" style="--c:${RHD_SENSE_COLORS[i % RHD_SENSE_COLORS.length]}" onclick="rhemaHebSense('${uid}',${i})"><span class="ws-mx-n">${i + 1}</span><span class="ws-mx-l">${esc(l)}</span></button>`).join('')}</div>`;
+  const cards = labels.map((l, i) => {
+    const refs = use.refs[i] || [];
+    const ex = use.ex?.[i];
+    const example = use.n[i] ? _rhdExampleHtml(ex, strongs) : '';
+    const others = refs.filter(r => !example || r !== ex[0]);
+    const shown = others.slice(0, 6).map(r => _rhdRefChip(r, strongs)).join('');
+    const rest = others.slice(6).map(r => _rhdRefChip(r, strongs)).join('');
+    const capped = use.n[i] > refs.length ? `<p class="ws-fine">The first ${refs.length} verses are listed.</p>` : '';
+    const share = total ? Math.round(100 * use.n[i] / total) : 0;
+    return `<article class="ws-mx-card${i === sel ? ' on' : ''}" data-i="${i}" style="--c:${RHD_SENSE_COLORS[i % RHD_SENSE_COLORS.length]}">
+      <div class="ws-mx-top"><span class="ws-mx-count">Meaning ${i + 1} of ${n}</span>${i === hereI ? '<span class="ws-mx-herebadge"><span class="material-symbols-outlined">my_location</span>this verse</span>' : ''}</div>
+      <h4 class="ws-mx-label">${esc(l)}</h4>
+      <p class="ws-mx-def">${use.n[i] ? `${use.n[i].toLocaleString()} of its ${total.toLocaleString()} uses` : 'No place in the Old Testament is clearly translated this way in the Berean Standard Bible.'}</p>
+      ${use.n[i] ? `<div class="ws-bar"><span style="width:${Math.max(share, 2)}%"></span></div>` : ''}
+      ${example}
+      ${shown ? `<div class="ws-refs">${shown}</div>` : ''}
+      ${rest ? `<details class="ws-more"><summary>More verses</summary><div class="ws-more-body"><div class="ws-refs">${rest}</div></div></details>` : ''}
+      ${capped}
+      <div class="ws-mx-nav">
+        <button type="button" class="ws-mx-prev" ${i === 0 ? 'disabled' : ''} onclick="rhemaHebSense('${uid}',${i - 1})"><span class="material-symbols-outlined">chevron_left</span><span><small>Previous</small>${i > 0 ? esc(labels[i - 1]) : ''}</span></button>
+        <button type="button" class="ws-mx-next" ${i === n - 1 ? 'disabled' : ''} onclick="rhemaHebSense('${uid}',${i + 1})"><span><small>Next meaning</small>${i < n - 1 ? esc(labels[i + 1]) : ''}</span><span class="material-symbols-outlined">chevron_right</span></button>
+      </div>
+    </article>`;
+  }).join('');
+  const unsorted = use.u ? `<p class="ws-fine rhd-unsorted">${use.u.toLocaleString()} more place${use.u === 1 ? '' : 's'} ${use.u === 1 ? 'isn’t' : 'aren’t'} sorted: the English there doesn’t make the meaning clear.</p>` : '';
+  return `<div class="ws-mx" id="${uid}-mx">${picks}${cards}</div>${unsorted}`;
+}
+function rhemaHebSense(uid, i) {
+  const mx = document.getElementById(`${uid}-mx`);
+  if (!mx) return;
+  _rhdSel.set(uid, i);
+  mx.querySelectorAll('.ws-mx-pick').forEach((b, k) => b.classList.toggle('on', k === i));
+  mx.querySelectorAll('.ws-mx-card').forEach(c => c.classList.toggle('on', Number(c.dataset.i) === i));
+  const pick = mx.querySelectorAll('.ws-mx-pick')[i];
+  if (pick && pick.parentElement) pick.parentElement.scrollTo({ left: Math.max(0, pick.offsetLeft - 12), behavior: 'smooth' });
+  if (typeof _rhdFit === 'function') _rhdFit(uid);
+}
+// "How we know": where each number on this word comes from.
+function _rhdHowWeKnowHtml(entry, strongs) {
+  const esc = _escapeRhemaAttr;
+  const lines = [];
+  const occ = window.RhemaHebrewOcc?.[strongs];
+  if (occ?.total) {
+    const books = Object.keys(occ.books || {}).length;
+    lines.push(`<b>${occ.total.toLocaleString()} use${occ.total === 1 ? '' : 's'}${books ? ` in ${books} book${books === 1 ? '' : 's'}` : ''}</b>, counted in the Hebrew text itself (the Open Scriptures Hebrew Bible, from the Westminster Leningrad Codex).`);
+  }
+  const labels = entry?.prose?.senseLabels || [];
+  const use = entry?.senseUse;
+  if (use && labels.length > 1) {
+    const sorted = use.n.reduce((a, b) => a + b, 0);
+    lines.push(`<b>Meanings</b> are the word study’s. Which one each place uses is read from the Berean Standard Bible’s English for this word: ${sorted.toLocaleString()} place${sorted === 1 ? '' : 's'} sorted${use.u ? `, ${use.u.toLocaleString()} left unsorted because the English isn’t clear` : ''}. A figurative use can be sorted with the literal meaning when the English uses the same word.`);
+  } else if (labels.length > 1) {
+    lines.push(`<b>Meanings</b> are the word study’s. Its English doesn’t tell them apart, so places aren’t sorted by meaning.`);
+  }
+  const lxx = (entry?.lxxGreek || []).filter(x => x && x.g && !_RHEMA_LXX_FILLER.has(Number(x.g)));
+  if (entry?.lxxAligned && lxx.length) {
+    const G = window.RhemaLexicon || {};
+    const gl = g => String(G[g]?.gloss || G[g]?.brief || '').split(/[,;]/)[0].trim().replace(/^I am\b/, 'to be').replace(/^I (?=[a-z])/, 'to ');
+    lines.push(`<b>Greek Old Testament:</b> in ${entry.lxxAligned.toLocaleString()} places the Septuagint’s Greek lines up word for word (MACULA Hebrew). Most often ${lxx.slice(0, 2).map(x => `<span class="rhd-greek">${esc(x.lemma || G[x.g]?.lemma || '')}</span>${gl(x.g) ? ` “${esc(gl(x.g))}”` : ''} (${x.count})`).join(' and ')}.`);
+  }
+  const bdb = (window.RhemaHebrewBDB || {})[parseInt(strongs, 10)];
+  const roots = bdb ? (bdb.entries || [bdb]) : [];
+  if (roots.length > 1) lines.push(`<b>Dictionary:</b> Brown-Driver-Briggs lists it under ${roots.length} separate roots (${roots.map(r => esc(r.def || '')).filter(Boolean).join(' · ')}).`);
+  else if (roots.length) lines.push(`<b>Dictionary:</b> Brown-Driver-Briggs.`);
+  if (!lines.length) return '';
+  return `<details class="ws-extras rhd-how"><summary><span class="material-symbols-outlined">science</span>How we know<span class="material-symbols-outlined ws-extras-chev">expand_more</span></summary><div class="ws-xslot"><ul class="rhd-how-list">${lines.map(l => `<li>${l}</li>`).join('')}</ul></div></details>`;
+}
+async function _rhdFillMeanings(uid, strongs, ctx, bdbHtml) {
+  const entry = await loadDeepHebrewLexiconEntry(strongs).catch(() => null);
+  const root = document.getElementById(uid);
+  if (!root || !entry) return;
+  const mx = _rhdMeaningsHtml(uid, entry, strongs, ctx);
+  const slot = document.getElementById(`${uid}-meanings`);
+  if (mx && slot) {
+    const n = entry.prose.senseLabels.length;
+    slot.innerHTML = `<section class="ws-card"><header class="ws-card-h"><span class="material-symbols-outlined">auto_awesome</span><span class="ws-card-t">Meanings</span><em class="ws-teaser">${n} meanings · tap one</em></header>${mx}` +
+      (bdbHtml ? `<details class="ws-more"><summary>Brown-Driver-Briggs dictionary</summary><div class="ws-more-body">${bdbHtml}</div></details>` : '') + `</section>`;
+  }
+  const how = _rhdHowWeKnowHtml(entry, strongs);
+  if (how && !root.querySelector('.rhd-how')) {
+    const study = root.querySelector(':scope > [hidden]');
+    study ? study.insertAdjacentHTML('beforebegin', how) : root.insertAdjacentHTML('beforeend', how);
+  }
+  if (typeof _rhdRefresh === 'function') _rhdRefresh(uid);
+}
+
 function renderHebrewDefinition(strongs) {
   const lex = (window.RhemaHebrewLexicon || {})[strongs];
   if (!lex) return `<p style="opacity:.5;font-size:.85rem">No Hebrew lexicon entry loaded yet.</p>`;
@@ -1252,7 +1387,7 @@ function renderHebrewDefinition(strongs) {
   const studyId = `rhemaHebStudy-${strongs}-${_deepAnswerSeq}`;
   setTimeout(() => _populateDeepAnswer(answerId, strongs, 'hebrew'), 0);
   const ctx = _rhemaHebWordCtx(strongs);
-  setTimeout(() => { _rhdRefresh(uid); _rhemaFillHebrewStudy(studyId, strongs, uid); _rhdFillHere(uid, strongs, ctx); }, 0);
+  setTimeout(() => { _rhdRefresh(uid); _rhemaFillHebrewStudy(studyId, strongs, uid); _rhdFillHere(uid, strongs, ctx); _rhdFillMeanings(uid, strongs, ctx, meanings.join('<div class="rhema-def-sep"></div>')); }, 0);
   const quick = getRhemaQuickDefinition(lex);
   const hereEn = ctx ? _rhemaHebCtxBsb(ctx) : '';
 

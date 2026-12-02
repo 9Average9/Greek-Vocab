@@ -584,7 +584,7 @@ const _deepLexiconShards = new Map(); // shard lo-number → Promise<object|null
 const _deepLexiconData = new Map();   // shard lo-number → resolved shard (sync access)
 
 // Bump when data/deep-hebrew-lexicon changes: the files are cached for good under this version.
-const DEEP_HEBREW_LEXICON_VERSION = '3.0.682';
+const DEEP_HEBREW_LEXICON_VERSION = '3.0.683';
 const _deepHebrewShards = new Map();  // shardFile → Promise<object|null>
 const _deepHebrewData = new Map();    // shardFile → resolved shard (sync access)
 let _deepHebrewShardIndex = null;     // [{file, from, to}] loaded from index.json

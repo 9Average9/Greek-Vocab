@@ -236,6 +236,9 @@ test('Hebrew "Meaning here": keyword lists line up with each word\'s meanings', 
       n++;
       const labels = e.prose?.senseLabels || [];
       if (e.senseKeys.length !== labels.length) problems.push(`H${s}: ${e.senseKeys.length} keyword lists for ${labels.length} meanings`);
+      const u = e.senseUse;
+      if (u && (u.n.length !== labels.length || u.refs.length !== labels.length || u.ex.length !== labels.length)) problems.push(`H${s}: senseUse doesn't match its ${labels.length} meanings`);
+      if (u && u.n.some((c, i) => c > 0 && !u.ex[i])) problems.push(`H${s}: a meaning with uses but no example`);
     }
   }
   assert.ok(n > 3000, `expected 3,000+ words with keyword lists, found ${n}`);
