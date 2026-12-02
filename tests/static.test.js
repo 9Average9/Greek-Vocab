@@ -260,3 +260,27 @@ test('Hebrew "Meaning here": keyword lists line up with each word\'s meanings', 
   const row = [['In the beginning'], ['God'], ['created'], ['-'], ['the heavens']];
   assert.deepEqual({ ...sb.hebSenseAround(row, 2) }, { before: 'In the beginning God', after: 'the heavens' });
 });
+
+test('Word Library English search finds the words the Berean translates that way', () => {
+  const sb = { window: {} };
+  vm.runInNewContext(read('js/word-library-search.js') + ';this._wlEnData = _wlEnData;', sb);
+  sb._wlEnData.greek = JSON.parse(read('data/english-search/greek.json'));
+  sb._wlEnData.hebrew = JSON.parse(read('data/english-search/hebrew.json'));
+  const entries = lexFile => {
+    const w = {};
+    vm.runInNewContext(read(lexFile), { window: w });
+    const lex = Object.values(w)[0];
+    return Object.entries(lex).map(([s, e]) => ({ strongs: +s, lemma: e.lemma, occ: e.occ || 0, _lex: e })).filter(e => e.lemma);
+  };
+  const G = entries('rhema-lexicon.js'), H = entries('rhema-hebrew-lexicon.js');
+  const top = (layer, ents, q, n = 2) => Array.from(sb._wlEnSearch(q, layer, ents).results.slice(0, n), r => ents[r.i].strongs);
+  assert.deepEqual(top('nt-greek', G, 'love').sort(), [25, 26], 'love → ἀγαπάω, ἀγάπη');
+  assert.deepEqual(top('nt-greek', G, 'Greek word for grace', 1), [5485], 'phrasing is ignored: χάρις');
+  assert.deepEqual(top('nt-greek', G, 'repent', 1), [3340], 'μετανοέω');
+  assert.deepEqual(top('nt-greek', G, 'beleive', 1), [4100], 'a typo still finds πιστεύω');
+  assert.equal(sb._wlEnSearch('beleive', 'nt-greek', G).corrected, 'believe');
+  assert.deepEqual(top('nt-greek', G, 'forgi', 2).sort(), [859, 863], 'half-typed: ἄφεσις, ἀφίημι');
+  assert.deepEqual(top('hebrew', H, 'lovingkindness', 1), [2617], 'two words run together: חֶסֶד');
+  assert.deepEqual(top('hebrew', H, 'shepherd', 1), [7462], 'רָעָה');
+  assert.deepEqual(top('hebrew', H, 'not', 2).sort((a, b) => a - b), [408, 3808], 'small words match whole renderings: אַל, לֹא');
+});

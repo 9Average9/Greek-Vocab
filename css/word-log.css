@@ -193,7 +193,11 @@
   --btn-text-color: var(--wl-gold-ink); --primary-light: transparent;
   background: radial-gradient(130% 70% at 50% 0%, var(--wl-bg1), var(--wl-bg2) 70%) var(--wl-bg2);
   color: var(--wl-ink);
+  /* Fill the overlay exactly (100svh could leave a strip of the overlay showing
+     at the bottom); with the phone keyboard up, end at the keyboard's top. */
+  height: 100%; min-height: 0; max-height: none;
 }
+html.kb-open .wl-page { height: var(--app-vh, 100%); }
 .wl-page[data-lang="hebrew"] {
   --wl-bg1: #3b281b; --wl-bg2: #1f150e;
   --wl-card: rgba(70, 47, 31, 0.6); --wl-card-solid: #3a281b;
@@ -203,6 +207,7 @@
   --wl-go-bg: linear-gradient(180deg, #f3dfb6, #d9b77f); --wl-go-ink: #2b1d10;
 }
 .wl-overlay:has(.wl-page) { background: #081a33; }
+.wl-overlay:has(.wl-page[data-lang="hebrew"]) { background: #1f150e; }
 .wl-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 28px); }
 
 /* Hero: scenery, top bar, language tabs, title */
@@ -246,14 +251,17 @@
 .wl-hero-kicker span { font: 600 0.72rem/1 var(--wl-serif); letter-spacing: .42em; text-transform: uppercase; color: var(--wl-ink); padding-left: .42em; }
 .wl-hero-kicker::before, .wl-hero-kicker::after, .wl-hero-sub::before, .wl-hero-sub::after { content: ''; width: 26px; height: 1px; background: color-mix(in srgb, var(--wl-ink) 70%, transparent); }
 .wl-hero-big { margin: 4px 0 2px; color: #fff; line-height: 1.05; }
-.wl-hero-greek { font: 400 3.05rem/1.05 var(--wl-greek); letter-spacing: .01em; }
-.wl-hero-heb {
+.wl-hero-en {
   font: 700 3.3rem/1 var(--wl-serif);
   background: linear-gradient(180deg, #fff6e2 10%, #e6c387 70%, #c89a58); -webkit-background-clip: text; background-clip: text; color: transparent;
   filter: drop-shadow(0 3px 10px rgba(0,0,0,.5));
 }
+/* Smaller for long titles, on the same line height so every page lines up. */
+.wl-hero-en.wl-hero-long { font-size: 2.75rem; line-height: 1.2; }
+/* Readable over bright parts of the picture (the Greek page's white column). */
+.wl-hero-kicker span, .wl-hero-sub span { text-shadow: 0 1px 3px rgba(0,0,0,.95), 0 0 14px rgba(0,0,0,.75); }
 .wl-hero-sub span { font: 600 0.92rem/1.2 var(--wl-serif); letter-spacing: .3em; text-transform: uppercase; color: var(--wl-ink); padding-left: .3em; }
-.wl-page[data-lang="hebrew"] .wl-hero-sub span { letter-spacing: .06em; text-transform: none; font-size: 1.3rem; padding: 0; }
+.wl-page .wl-hero-sub span { letter-spacing: .06em; text-transform: none; font-size: 1.3rem; padding: 0; }
 
 /* Search */
 .wl-page .wl-search-row { padding: 2px 14px 6px; background: none; }
@@ -276,14 +284,20 @@
 .wl-page .wl-kbd-toggle.active { background: var(--wl-gold); }
 .wl-page .wl-kbd-toggle.active .wl-kbd-icon { color: var(--wl-gold-ink); }
 .wl-search-go {
-  flex-shrink: 0; height: 44px; padding: 0 18px; border-radius: 999px; cursor: pointer;
+  flex-shrink: 0; height: 44px; padding: 0 15px; border-radius: 999px; cursor: pointer;
   background: var(--wl-go-bg); color: var(--wl-go-ink); border: 1.5px solid var(--wl-line);
   font: 600 1rem/1 var(--wl-serif); box-shadow: inset 0 1px 0 rgba(255,255,255,.25);
 }
 .wl-search-go:active { transform: scale(.96); }
 .wl-page .wl-keyboard { padding: 4px 14px 8px; }
 .wl-page .wl-key { background: var(--wl-card); border-color: var(--wl-line-soft); color: var(--wl-ink); font-family: var(--wl-greek); }
-.wl-page .wl-key-bs { background: var(--wl-card); border-color: var(--wl-line-soft); color: var(--wl-muted); }
+.wl-page .wl-key-bs { background: var(--wl-card); border-color: var(--wl-line-soft); color: var(--wl-muted); display: grid; place-items: center; }
+.wl-page .wl-key-bs .material-symbols-outlined { font-size: 20px; }
+.wl-page .wl-key { display: grid; place-items: center; min-height: 42px; padding: 0; }
+.wl-keyboard-heb { direction: rtl; grid-template-columns: repeat(11, 1fr); }
+.wl-keyboard-heb .wl-key-bs { grid-column: span 3; }
+.wl-page .wl-keyboard-heb .wl-key, .wl-kbd-heb { font-family: 'Ezra SIL', 'SBL Hebrew', 'Times New Roman', serif; font-style: normal; }
+.wl-page .wl-keyboard-heb .wl-key { font-size: 1.3rem; }
 
 /* Home: tools row and Random Word */
 .wl-home { padding: 14px 14px 0; }
@@ -350,6 +364,9 @@
 .wl-recent-clear { align-self: center; margin-top: 6px; border: 0; background: none; color: var(--wl-muted); font: 600 0.82rem/1 inherit; text-decoration: underline; cursor: pointer; padding: 10px; }
 .wl-opt-ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; flex-shrink: 0; background: color-mix(in srgb, var(--wl-gold) 14%, transparent); color: var(--wl-gold); font-size: 22px; }
 .wl-opt-ic.wl-kbd-icon { font: 700 1.3rem/1 var(--wl-greek); }
+/* The icon font's own display rule would otherwise win and pin the icon to the
+   top-left corner of its square. */
+.wl-page span.wl-opt-ic { display: grid; place-items: center; line-height: 1; }
 .wl-opt-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .wl-opt-t b { font-size: 0.95rem; }
 .wl-opt-t small { font-size: 0.8rem; color: var(--wl-muted); line-height: 1.35; }
@@ -358,4 +375,9 @@
 .wl-switch.on { background: var(--wl-gold); }
 .wl-switch.on::after { transform: translateX(18px); }
 @media (prefers-reduced-motion: reduce) { .wl-recent-row, .wl-opt-row { animation-duration: 0.01ms; } }
+/* English search: how the Berean translates each match, and spelling help */
+.wl-result-item.has-why { flex-wrap: wrap; row-gap: 5px; }
+.wl-result-why { flex-basis: 100%; min-width: 0; font-size: 0.74rem; line-height: 1.35; color: var(--muted-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wl-corrected { margin: 6px 6px 0; font-size: 0.84rem; color: var(--muted-color); }
+.wl-corrected b { color: var(--wl-gold, var(--secondary-color)); font-weight: 700; }
 @media (min-width: 700px) { .wl-page .wl-hero, .wl-page .wl-search-row, .wl-home, .wl-page .wl-results, .wl-page .wl-keyboard { max-width: 640px; margin-left: auto; margin-right: auto; width: 100%; } }
