@@ -256,7 +256,10 @@ html.kb-open .wl-page { height: var(--app-vh, 100%); }
   background: linear-gradient(180deg, #fff6e2 10%, #e6c387 70%, #c89a58); -webkit-background-clip: text; background-clip: text; color: transparent;
   filter: drop-shadow(0 3px 10px rgba(0,0,0,.5));
 }
-.wl-hero-en.wl-hero-long { font-size: 2.75rem; }
+/* Smaller for long titles, on the same line height so every page lines up. */
+.wl-hero-en.wl-hero-long { font-size: 2.75rem; line-height: 1.2; }
+/* Readable over bright parts of the picture (the Greek page's white column). */
+.wl-hero-kicker span, .wl-hero-sub span { text-shadow: 0 1px 3px rgba(0,0,0,.95), 0 0 14px rgba(0,0,0,.75); }
 .wl-hero-sub span { font: 600 0.92rem/1.2 var(--wl-serif); letter-spacing: .3em; text-transform: uppercase; color: var(--wl-ink); padding-left: .3em; }
 .wl-page .wl-hero-sub span { letter-spacing: .06em; text-transform: none; font-size: 1.3rem; padding: 0; }
 

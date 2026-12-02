@@ -539,7 +539,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.683";
+const APP_VERSION = "3.0.684";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -562,6 +562,11 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.684 — Word Library: smarter search</div>
+<ul>
+<li><strong>Smarter English search</strong> &mdash; type English and the Word Library finds the Greek or Hebrew words the Berean actually translates that way, most used first, and shows how often ("forgive" 21&times;). It handles word endings, half-typed words, typos, two words run together (lovingkindness) and phrasing like "Greek word for grace".</li>
+<li><strong>Word Library look</strong> &mdash; Greek and Septuagint now have English titles like Hebrew, Hebrew has its own letter keyboard, the search box no longer moves the page when the keyboard opens, the strip at the bottom of the Hebrew page is gone, and off-center icons are fixed.</li>
+</ul>
 <div class="un-version-label">v3.0.683 — New Word Library + Hebrew meanings</div>
 <ul>
 <li><strong>Word Library redesign</strong> &mdash; Greek and Hebrew each get their own look, with Browse by letter, Saved Words, Recent Searches and a Random Word. Hebrew search now finds words written with combined letter forms.</li>
