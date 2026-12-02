@@ -197,3 +197,29 @@ test('practice library: 30 well-formed questions for every lesson', () => {
   }
   assert.deepEqual(problems, []);
 });
+
+test('Greek New Testament verses are complete (none cut short)', () => {
+  const load = (file, name) => { const sb = { window: {} }; vm.runInNewContext(read(file), sb); return sb.window[name].text; };
+  const MAJ = load('rhema-nt.js', 'RhemaNT'), CRIT = load('rhema-critical.js', 'RhemaCriticalNT');
+  // A parsing bug once dropped the rest of a verse after a word with two parsings.
+  const restored = { 'MAT 4:15': 13, 'MAT 26:45': 27, 'MAT 27:9': 23, 'MAR 14:41': 26, 'JOH 1:9': 13, 'JOH 5:39': 18, 'JOH 15:18': 11, 'JOH 21:15': 30, 'ACT 4:9': 12, 'ROM 8:28': 16, '1CO 2:13': 17, '1CO 7:36': 22, 'GAL 3:7': 10, '2TI 2:6': 8, 'HEB 13:23': 12, 'JAM 2:24': 12, 'JAM 4:5': 16, '1PE 1:6': 12, '2PE 2:19': 15, '1JO 5:1': 24, 'REV 3:17': 27 };
+  const words = (T, ref) => { const [b, cv] = ref.split(' '); const [c, v] = cv.split(':'); return T[b]?.[c]?.[v] || []; };
+  const short = Object.entries(restored).filter(([ref, n]) => words(MAJ, ref).length !== n).map(([ref, n]) => `${ref}: ${words(MAJ, ref).length} words, expected ${n}`);
+  assert.deepEqual(short, []);
+  // Every word has a Strong's number and a parsing.
+  const bad = [];
+  for (const [b, chs] of Object.entries(MAJ)) for (const [c, vs] of Object.entries(chs)) for (const [v, ws] of Object.entries(vs)) {
+    if (!ws.length) bad.push(`${b} ${c}:${v}: empty`);
+    ws.forEach((w, i) => { if (!(w[1] > 0) || !w[2]) bad.push(`${b} ${c}:${v} word ${i + 1}: ${JSON.stringify(w)}`); });
+  }
+  assert.deepEqual(bad.slice(0, 10), []);
+  // Much shorter than the SBL text only where the two editions split verses
+  // differently or genuinely differ (checked by hand).
+  const known = new Set(['MAR 16:8', 'LUK 6:18', 'LUK 7:18', 'ACT 3:20', 'ACT 13:38', 'ROM 9:12', '2CO 8:14', '2CO 13:12', '2CO 13:13', 'HEB 1:2', '1JO 2:23', 'REV 2:28']);
+  const suspicious = [];
+  for (const [b, chs] of Object.entries(MAJ)) for (const [c, vs] of Object.entries(chs)) for (const [v, ws] of Object.entries(vs)) {
+    const ref = `${b} ${c}:${v}`, cl = (CRIT[b]?.[c]?.[v] || []).length;
+    if (cl >= 6 && ws.length < cl * 0.6 && !known.has(ref)) suspicious.push(`${ref}: ${ws.length} words vs ${cl} in the SBL text`);
+  }
+  assert.deepEqual(suspicious, []);
+});

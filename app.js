@@ -544,7 +544,7 @@ const APP_VERSION = "3.0.678";
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
 const RHEMA_DATA_VERSIONS = {
-  'rhema-nt.js':        '3.0.65',
+  'rhema-nt.js':        '3.0.679',
   'rhema-critical.js':  '3.0.578',
   'rhema-critical-fallbacks.js': '3.0.177',
   'rhema-critical-extra.js': '3.0.573',
@@ -552,7 +552,7 @@ const RHEMA_DATA_VERSIONS = {
   'rhema-hebrew-lexicon.js': '3.0.592',
   'rhema-hebrew-bdb.js':    '3.0.379',
   'rhema-lxx.js':       '3.0.573',
-  'rhema-lexicon.js':   '3.0.580',
+  'rhema-lexicon.js':   '3.0.679',
   'rhema-mm.js':        '3.0.65',
   'rhema-msb.js':       '3.0.65',
   'rhema-bsb.js':       '3.0.65',
