@@ -261,21 +261,18 @@ function closeRhema(keepSandbox = false) {
 
   if (_animatingClose) {
     document.body?.classList.add('app-screen-motion');
-    _rhemaModalEl.classList.remove('rhema-entering', 'rhema-nav-enter');
-    _rhemaModalEl.classList.add('rhema-closing');
-    // The page underneath comes forward and the bottom bar rises with it.
-    const under = document.querySelector('.screen.active');
-    under?.classList.remove('rhema-under-open');
-    under?.classList.add('rhema-under-close');
-    setTimeout(() => under?.classList.remove('rhema-under-close'), 460);
+    _rhemaModalEl.classList.remove('rhema-opening', 'rhema-nav-enter');
+    // The bottom bar rises with the page at the start, not after.
     _restoreNav(true);
-    setTimeout(() => {
-      _rhemaModalEl.classList.remove('open', 'rhema-closing', 'rhema-preview');
+    _rhemaRunMotion(_rhemaModalEl, 'rhema-closing', 'rhemaDropOut', 900, () => {
+      _rhemaModalEl.classList.remove('open', 'rhema-preview');
       document.body?.classList.remove('app-screen-motion');
       _settleClosedVisuals();
-    }, 400);
+    });
   } else {
-    _rhemaModalEl?.classList.remove('open', 'rhema-closing', 'rhema-preview', 'rhema-nav-leave', 'rhema-collapse-leave');
+    _rhemaMotionSeq++;   // any open/close still running must not finish over this
+    _rhemaModalEl?.classList.remove('open', 'rhema-opening', 'rhema-closing', 'rhema-preview', 'rhema-nav-leave', 'rhema-collapse-leave');
+    document.body?.classList.remove('app-screen-motion');
     _settleClosedVisuals();
   }
 

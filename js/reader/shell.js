@@ -14,22 +14,47 @@ function _rhemaCaptureLaunchRect() {
   if (rect && rect.width > 0 && rect.height > 0) _rhemaLaunchRect = rect;
 }
 
+// Reader open/close motion. Each run gets a number; a newer run (say, opening
+// again while it is still closing) makes the older one's finish a no-op, so a
+// late callback can never yank the reader away or snap it mid-move. A run ends
+// when its animation really ends (animationend), with a timer only as a
+// backstop in case the event never comes (tab hidden, element removed).
+let _rhemaMotionSeq = 0;
+function _rhemaRunMotion(modal, cls, animName, backstopMs, onDone) {
+  const seq = ++_rhemaMotionSeq;
+  const slide = document.getElementById('rhemaSlide');
+  let finished = false;
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    slide?.removeEventListener('animationend', onEnd);
+    if (seq !== _rhemaMotionSeq) return;
+    modal.classList.remove(cls);
+    onDone?.();
+  };
+  const onEnd = (e) => { if (e.target === slide && e.animationName === animName) finish(); };
+  slide?.addEventListener('animationend', onEnd);
+  modal.classList.add(cls);
+  setTimeout(finish, backstopMs);
+  return seq;
+}
+function _rhemaMotionReduced() {
+  return !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+}
+
 // Opening motion: the reader rises out of the bottom bar (from the Read button
-// when the bar was showing) while the page underneath steps back, then the
-// header and text land a beat later. The classes come off when it's done so
-// nothing stays transformed.
+// when the bar was showing) as a card, the page underneath dims back behind a
+// veil, and the header and text land a beat later.
 function _rhemaPlayOpenMotion(modal, fromNav) {
-  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  // Re-opened mid-close: that close will never finish, so undo what it set up.
+  if (modal.classList.contains('rhema-closing')) document.body?.classList.remove('app-screen-motion');
+  modal.classList.remove('rhema-opening', 'rhema-closing', 'rhema-nav-enter');
+  if (_rhemaMotionReduced()) { _rhemaMotionSeq++; return; }
   const r = fromNav ? _rhemaLaunchRect : null;
   const w = window.innerWidth || 1;
   modal.style.setProperty('--rhema-ox', r ? `${Math.round(((r.left + r.width / 2) / w) * 100)}%` : '50%');
-  void modal.offsetWidth;
-  modal.classList.add('rhema-nav-enter', 'rhema-entering');
-  const under = document.querySelector('.screen.active');
-  under?.classList.remove('rhema-under-close');
-  under?.classList.add('rhema-under-open');
-  setTimeout(() => under?.classList.remove('rhema-under-open'), 520);
-  setTimeout(() => modal.classList.remove('rhema-nav-enter', 'rhema-entering'), 720);
+  modal.classList.add('rhema-nav-enter');
+  _rhemaRunMotion(modal, 'rhema-opening', 'rhemaRiseIn', 1100, () => modal.classList.remove('rhema-nav-enter'));
 }
 
 async function showRhema() {
@@ -46,11 +71,10 @@ async function showRhema() {
   // tool wheel); its tools live in the slide-in reader panel instead.
   modal.classList.toggle('rhema-read-mode', !!_rhemaReadMode);
   _applyRhemaReaderFontPrefs();
-  const alreadyOpen = modal.classList.contains('open');
-  if (!alreadyOpen) {
-    modal.classList.remove('rhema-nav-enter', 'rhema-entering');
-    _rhemaPlayOpenMotion(modal, fromNav);
-  }
+  // Opening again while it is still closing counts as a fresh open: the close
+  // is canceled (its finish becomes a no-op) and the reader rises back up.
+  const alreadyOpen = modal.classList.contains('open') && !modal.classList.contains('rhema-closing');
+  if (!alreadyOpen) _rhemaPlayOpenMotion(modal, fromNav);
   modal.classList.add('open');
   _rhemaSetChromeHidden?.(false);
   _initRhemaChromeMetrics?.();   // header + bar heights before the first paint

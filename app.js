@@ -541,7 +541,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.686";
+const APP_VERSION = "3.0.688";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -564,6 +564,10 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.688 — Rhēma opens and closes the same way every time</div>
+<ul>
+<li><strong>Steadier reader motion</strong> &mdash; Opening and closing Rhēma no longer flashes or stutters now and then. The card rise and drop look the same, but they now run smoothly every time, even while the app is busy.</li>
+</ul>
 <div class="un-version-label">v3.0.686 — Rhēma opens and closes as one smooth card</div>
 <ul>
 <li><strong>Smoother reader</strong> &mdash; Rhēma now rises up from the bottom bar as a card and drops back down when you close it, with Home and the bottom bar coming back together. The bar also arrives with Home when the app starts, and the Word Library no longer shows a strip at the bottom on iPhone.</li>

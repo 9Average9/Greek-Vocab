@@ -12865,10 +12865,14 @@ body.dark .friends-search-input { background: #111827; border-color: #374151; }
 }
 
 /* ── Reader panel. Opening rises the reader up out of the bottom bar as a
-   rounded card that settles into the full screen (the same family as the
-   Lessons and Home tools motion); closing drops it back down while the page
-   underneath and the bottom bar come back together. Transform + opacity only
-   (no blur, no clip-path) so it stays smooth on phones. ── */
+   rounded card that settles into the full screen; closing drops it back down
+   while the page underneath and the bottom bar come back together.
+   Kept consistent on phones:
+   - Only transform and opacity animate (the rounded corners and shadow are
+     fixed while it moves), so iOS runs it on the graphics chip and other work
+     in the app can't make it stutter.
+   - It plays only on the transient .rhema-opening / .rhema-closing classes,
+     which the script removes when the animation really ends (not on a timer). ── */
 #rhemaSlide {
   position: absolute;
   inset: 0;
@@ -12878,50 +12882,56 @@ body.dark .friends-search-input { background: #111827; border-color: #374151; }
   overflow: hidden;
   overscroll-behavior: none;
   transform-origin: var(--rhema-ox, 50%) 100%;
-  will-change: transform, opacity;
   /* allow both axes so .rsx-diagram can scroll horizontally */
   touch-action: pan-x pan-y;
 }
-#rhemaModal.open #rhemaSlide {
-  animation: rhemaRiseIn 0.62s cubic-bezier(0.2, 1.04, 0.3, 1) both, rhemaFadeIn 0.1s ease-out both;
+#rhemaModal.rhema-opening #rhemaSlide,
+#rhemaModal.rhema-closing #rhemaSlide {
+  will-change: transform, opacity;
+  border-radius: 34px;
+  box-shadow: 0 -10px 50px rgba(15, 23, 42, 0.22);
+}
+#rhemaModal.rhema-opening #rhemaSlide {
+  animation: rhemaRiseIn 0.62s cubic-bezier(0.2, 1.04, 0.3, 1) backwards, rhemaFadeIn 0.1s ease-out backwards;
 }
 #rhemaModal.rhema-closing #rhemaSlide {
-  animation: rhemaDropOut 0.4s cubic-bezier(0.4, 0, 0.2, 1) both, rhemaFadeOut 0.4s ease-in both;
+  animation: rhemaDropOut 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards, rhemaFadeOut 0.4s ease-in forwards;
 }
-/* The card stays solid while it moves (only the first/last moment fades), so
-   it reads as one sheet of paper rising and settling, not a cross-fade. */
 @keyframes rhemaRiseIn {
-  from { transform: translateY(72px) scale(0.88); border-radius: 40px; box-shadow: 0 -12px 60px rgba(15, 23, 42, 0.26); }
-  to   { transform: none; border-radius: 0; box-shadow: 0 0 0 rgba(15, 23, 42, 0); }
+  from { transform: translateY(72px) scale(0.88); }
+  to   { transform: none; }
 }
 @keyframes rhemaFadeIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes rhemaDropOut {
-  from { transform: none; border-radius: 0; box-shadow: 0 0 0 rgba(15, 23, 42, 0); }
-  to   { transform: translateY(96px) scale(0.86); border-radius: 40px; box-shadow: 0 -12px 60px rgba(15, 23, 42, 0.24); }
+  from { transform: none; }
+  to   { transform: translateY(96px) scale(0.86); }
 }
 @keyframes rhemaFadeOut { 0%, 45% { opacity: 1; } 100% { opacity: 0; } }
 /* The reader's parts ride a little behind the card (no fade, so the text is
    on the card the whole way): the header settles down, the text rises in. */
-#rhemaModal.rhema-entering .rhema-header {
+#rhemaModal.rhema-opening .rhema-header {
   animation: rhemaPartDown 0.56s 0.04s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
-#rhemaModal.rhema-entering .rhema-reader {
-  animation: rhemaPartUp 0.64s 0.04s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+#rhemaModal.rhema-opening .rhema-reader {
+  animation: rhemaPartUp 0.56s 0.04s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 @keyframes rhemaPartDown { from { transform: translateY(-8px); } }
 @keyframes rhemaPartUp { from { transform: translateY(26px); } }
-/* The page underneath steps back as the reader rises and comes forward as it
-   leaves — the same depth move the Home tools and Lessons use. */
-.screen.rhema-under-open { animation: rhemaUnderBack 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; transform-origin: 50% 70%; }
-.screen.rhema-under-close { animation: rhemaUnderReturn 0.42s cubic-bezier(0.16, 1, 0.3, 1) both; transform-origin: 50% 70%; }
-@keyframes rhemaUnderBack {
-  from { transform: none; opacity: 1; }
-  to { transform: translateY(-14px) scale(0.95); opacity: 0.7; }
+/* The page underneath dims back while the reader is over it, with a veil
+   (one cheap layer) instead of animating the whole page. */
+#rhemaModal::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--primary-light, #eff6ff);
+  opacity: 0;
+  pointer-events: none;
 }
-@keyframes rhemaUnderReturn {
-  from { transform: translateY(-14px) scale(0.95); opacity: 0.7; }
-  to { transform: none; opacity: 1; }
-}
+#rhemaModal.rhema-opening::before { animation: rhemaVeilIn 0.4s ease-out forwards; }
+#rhemaModal.rhema-closing::before { animation: rhemaVeilOut 0.4s ease-out forwards; }
+@keyframes rhemaVeilIn { from { opacity: 0; } to { opacity: 0.35; } }
+@keyframes rhemaVeilOut { from { opacity: 0.35; } to { opacity: 0; } }
+@media (min-width: 960px) and (pointer: fine) { #rhemaModal::before { display: none; } }
 /* The bottom bar rises back with the page, not after it. */
 .bottom-nav.bn-rise:not(.hidden) {
   animation: bnRise 0.5s 0.04s cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -12935,12 +12945,12 @@ body.dark .friends-search-input { background: #111827; border-color: #374151; }
 #rhemaModal.rhema-preview .rhema-english-display,
 #rhemaModal.rhema-preview .rhema-verse-display { pointer-events: none; }
 @media (prefers-reduced-motion: reduce) {
-  #rhemaModal.open #rhemaSlide,
+  #rhemaModal.rhema-opening #rhemaSlide,
   #rhemaModal.rhema-closing #rhemaSlide,
-  #rhemaModal.rhema-entering .rhema-header,
-  #rhemaModal.rhema-entering .rhema-reader,
-  .screen.rhema-under-open,
-  .screen.rhema-under-close,
+  #rhemaModal.rhema-opening .rhema-header,
+  #rhemaModal.rhema-opening .rhema-reader,
+  #rhemaModal.rhema-opening::before,
+  #rhemaModal.rhema-closing::before,
   .bottom-nav.bn-rise { animation: none; }
 }
 
@@ -29837,8 +29847,8 @@ body.screen-transitioning .screen.screen-leaving { z-index: 20; pointer-events: 
   100% { transform: scale(1); }
 }
 
-/* Opening the reader: the panel rises via #rhemaModal.open #rhemaSlide
-   (rhemaRiseIn); rhema-nav-enter only pops the header buttons in. */
+/* Opening the reader: the panel rises via .rhema-opening (rhemaRiseIn);
+   rhema-nav-enter only pops the header buttons in. */
 
 @media (prefers-reduced-motion: reduce) {
   body.screen-transitioning .screen.screen-entering,
@@ -33088,7 +33098,6 @@ html.mv-embed .rhema-header { padding-top: 6px !important; }
    the animation ends the reader now goes back to plain (no filter, no
    transform), which looks identical. */
 #rhemaSlide { will-change: auto; }
-#rhemaModal.open #rhemaSlide { animation-fill-mode: backwards; }
 
 /* ── Installed app (Home Screen): no frosted glass at all ─────────────────────
    On iPhone, in the installed app only, iOS can mirror any frosted-glass
