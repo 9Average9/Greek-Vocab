@@ -65,43 +65,50 @@ const NT_BOOKS = [
 
 // ── Parse RP2018 CSV ──────────────────────────────────────────────────────────
 // Format per line: chapter,verse,word1 strongs1 {MORPH1} word2 strongs2 {MORPH2} ...
+// A word can carry more than one Strong's/parsing pair when the form is
+// ambiguous, e.g. "παντα 3956 {A-APN} 3956 {A-NPN}" (Romans 8:28). The first
+// pair is kept. (Reading fixed word/number/parsing triples here used to shift
+// out of step at such a word and silently drop the rest of the verse: 21 verses
+// such as Romans 8:28 and John 5:39 were cut short until v3.0.679.)
+
+const GREEK_WORD = /\p{Script=Greek}/u;
+
+function parseRpLine(text) {
+  const tokens = text.split(/\s+/).filter(Boolean);
+  const words = [];
+  for (let i = 0; i < tokens.length;) {
+    const surface = tokens[i];
+    if (!GREEK_WORD.test(surface)) { i++; continue; }
+    let j = i + 1, first = null;
+    while (j < tokens.length && /^\d+$/.test(tokens[j])) {
+      const morph = /^\{[^}]+\}$/.test(tokens[j + 1] || '') ? tokens[j + 1].slice(1, -1) : '';
+      if (!first) first = [parseInt(tokens[j], 10), morph];
+      j += morph ? 2 : 1;
+    }
+    if (first) words.push([surface, first[0], first[1]]);
+    i = j;
+  }
+  return words;
+}
 
 function parseRpCsv(csvText) {
   const result = {};
-  const lines = csvText.split('\n');
-
-  for (const line of lines) {
+  for (const line of csvText.split('\n')) {
     const trimmed = line.trim();
     if (!trimmed) continue;
-
     const firstComma = trimmed.indexOf(',');
     const secondComma = trimmed.indexOf(',', firstComma + 1);
     if (firstComma < 0 || secondComma < 0) continue;
-
     const chapter = trimmed.substring(0, firstComma).trim();
     const verse   = trimmed.substring(firstComma + 1, secondComma).trim();
-    const text    = trimmed.substring(secondComma + 1).trim();
-
-    if (!chapter || !verse || !text) continue;
-
-    const tokens = text.split(' ');
-    const words = [];
-
-    for (let i = 0; i + 2 < tokens.length; i += 3) {
-      const surface  = tokens[i];
-      const strongs  = parseInt(tokens[i + 1], 10);
-      const morph    = tokens[i + 2].replace(/[{}]/g, '');
-      if (surface && !isNaN(strongs)) {
-        words.push([surface, strongs, morph]);
-      }
-    }
-
+    const text    = trimmed.substring(secondComma + 1).trim().replace(/^"|"$/g, '');
+    if (!/^\d+$/.test(chapter) || !/^\d+$/.test(verse) || !text) continue;
+    const words = parseRpLine(text);
     if (words.length) {
       if (!result[chapter]) result[chapter] = {};
       result[chapter][verse] = words;
     }
   }
-
   return result;
 }
 
@@ -273,7 +280,8 @@ async function main() {
   // 1. RP2018 NT text
   console.log('Downloading Robinson-Pierpont 2018 (27 books)...');
   const ntText = {};
-  const RP_BASE = 'https://raw.githubusercontent.com/byztxt/byzantine-majority-text/master/csv-unicode/strongs/with-parsing/';
+  // The source repository moved its files in Nov 2026 (v4.0.0); these are the same texts.
+  const RP_BASE = 'https://raw.githubusercontent.com/byztxt/byzantine-majority-text/master/editions/rp2018-2023/csv/strongs/with-parsing/';
 
   for (const book of NT_BOOKS) {
     process.stdout.write(`  ${book.code}... `);
@@ -289,7 +297,7 @@ async function main() {
 
   // 2. Apply accents from CCAT files (same repo, same word order, full Unicode)
   console.log('\nDownloading accented text (CCAT/RP2018)...');
-  const CCAT_BASE = 'https://raw.githubusercontent.com/byztxt/byzantine-majority-text/master/csv-unicode/ccat/no-variants/';
+  const CCAT_BASE = 'https://raw.githubusercontent.com/byztxt/byzantine-majority-text/master/editions/rp2018/csv/accented/no-variants/';
   let accentMismatches = 0;
 
   for (const book of NT_BOOKS) {

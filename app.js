@@ -539,12 +539,12 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.678";
+const APP_VERSION = "3.0.679";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
 const RHEMA_DATA_VERSIONS = {
-  'rhema-nt.js':        '3.0.65',
+  'rhema-nt.js':        '3.0.679',
   'rhema-critical.js':  '3.0.578',
   'rhema-critical-fallbacks.js': '3.0.177',
   'rhema-critical-extra.js': '3.0.573',
@@ -552,7 +552,7 @@ const RHEMA_DATA_VERSIONS = {
   'rhema-hebrew-lexicon.js': '3.0.592',
   'rhema-hebrew-bdb.js':    '3.0.379',
   'rhema-lxx.js':       '3.0.573',
-  'rhema-lexicon.js':   '3.0.580',
+  'rhema-lexicon.js':   '3.0.679',
   'rhema-mm.js':        '3.0.65',
   'rhema-msb.js':       '3.0.65',
   'rhema-bsb.js':       '3.0.65',
@@ -562,6 +562,11 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.679 — Full Greek verses</div>
+<ul>
+<li><strong>21 Greek verses restored</strong> &mdash; A bug in how the Greek New Testament was built cut 21 verses short, among them Romans 8:28 and John 5:39, which stopped partway. They're now complete, with every word tappable. Matthew 4:15 also showed the wrong dictionary entries for its first words; that's fixed too.</li>
+<li><strong>Word counts and studies updated</strong> &mdash; The 107 Greek words in those verses now show their correct New Testament counts, and their word studies were updated to match (for example, ἐλεεινός, &ldquo;pitiable,&rdquo; appears twice, not once).</li>
+</ul>
 <div class="un-version-label">v3.0.678 — Lighter and leaner</div>
 <ul>
 <li><strong>Faster to load</strong> &mdash; The tool icons and pictures on Home and in Studies are now about 6 MB lighter, with no change in how they look, and the app no longer downloads three pictures it never shows. Updates and first installs are quicker, especially on mobile data.</li>
