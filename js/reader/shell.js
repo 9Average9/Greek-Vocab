@@ -14,10 +14,29 @@ function _rhemaCaptureLaunchRect() {
   if (rect && rect.width > 0 && rect.height > 0) _rhemaLaunchRect = rect;
 }
 
+// Opening motion: the reader rises out of the bottom bar (from the Read button
+// when the bar was showing) while the page underneath steps back, then the
+// header and text land a beat later. The classes come off when it's done so
+// nothing stays transformed.
+function _rhemaPlayOpenMotion(modal, fromNav) {
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  const r = fromNav ? _rhemaLaunchRect : null;
+  const w = window.innerWidth || 1;
+  modal.style.setProperty('--rhema-ox', r ? `${Math.round(((r.left + r.width / 2) / w) * 100)}%` : '50%');
+  void modal.offsetWidth;
+  modal.classList.add('rhema-nav-enter', 'rhema-entering');
+  const under = document.querySelector('.screen.active');
+  under?.classList.remove('rhema-under-close');
+  under?.classList.add('rhema-under-open');
+  setTimeout(() => under?.classList.remove('rhema-under-open'), 520);
+  setTimeout(() => modal.classList.remove('rhema-nav-enter', 'rhema-entering'), 720);
+}
+
 async function showRhema() {
   _rhemaViewKnown = true;
   closeHomeSearch();
   _desktopCollapseNav();
+  const fromNav = !document.getElementById('bottomNav')?.classList.contains('hidden');
   _rhemaCaptureLaunchRect();
   hideBottomNav();
   setNavActive('rhema');
@@ -29,10 +48,8 @@ async function showRhema() {
   _applyRhemaReaderFontPrefs();
   const alreadyOpen = modal.classList.contains('open');
   if (!alreadyOpen) {
-    modal.classList.remove('rhema-nav-enter');
-    void modal.offsetWidth;
-    modal.classList.add('rhema-nav-enter');
-    setTimeout(() => modal.classList.remove('rhema-nav-enter'), 540);
+    modal.classList.remove('rhema-nav-enter', 'rhema-entering');
+    _rhemaPlayOpenMotion(modal, fromNav);
   }
   modal.classList.add('open');
   _rhemaSetChromeHidden?.(false);
