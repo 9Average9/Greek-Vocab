@@ -215,8 +215,8 @@ html.kb-open .wl-page { height: var(--app-vh, 100%); }
 @supports (-webkit-touch-callout: none) {
   .wl-overlay:has(.wl-page) { min-height: 100lvh; }
 }
-html:has(.wl-overlay.open .wl-page), html:has(.wl-overlay.open .wl-page) body { background: #081a33; }
-html:has(.wl-overlay.open .wl-page[data-lang="hebrew"]), html:has(.wl-overlay.open .wl-page[data-lang="hebrew"]) body { background: #1f150e; }
+html.wl-open, html.wl-open body { background: #081a33; }
+html.wl-open.wl-heb, html.wl-open.wl-heb body { background: #1f150e; }
 .wl-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 28px); }
 
 /* Hero: scenery, top bar, language tabs, title */

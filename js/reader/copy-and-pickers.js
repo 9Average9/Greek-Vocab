@@ -196,20 +196,22 @@ function closeRhema(keepSandbox = false) {
   }
   _rhemaActivateCompareScope();
 
-  // Closing to a normal page plays the reverse of the open motion — a focus-out
-  // (scale-down + fade + blur), matching rhemaReaderIn run backwards. Sandbox
-  // and reduced-motion flows still close instantly.
+  // Closing to a normal page plays the reverse of the open motion: the reader
+  // drops back down as a card (rhemaDropOut) while the page underneath comes
+  // forward and the bottom bar rises. Sandbox and reduced-motion flows still
+  // close instantly.
   const _rhemaModalEl = document.getElementById('rhemaModal');
   const _rhemaReduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const _animatingClose = !!(_rhemaModalEl && _rhemaModalEl.classList.contains('open') &&
     !keepSandbox && !_studySandboxId && !_rhemaReduce);
 
   // Visual teardown that reverts the reader from its study look (hamburger, pill,
-  // hidden swap/wheel) back to the base chrome and restores the bottom nav. When
-  // we animate the close this MUST wait until #rhemaSlide has fully faded out —
-  // otherwise the header visibly flips to the old Greek/English swap toggle and
-  // the bottom nav pops in *during* the fade (the reported "old version" flash).
-  // On instant closes (sandbox / reduced motion) it runs right away.
+  // hidden swap/wheel) back to the base chrome. When we animate the close this
+  // MUST wait until #rhemaSlide has fully faded out — otherwise the header
+  // visibly flips to the old Greek/English swap toggle during the fade (the
+  // reported "old version" flash). The bottom bar is different: it sits under
+  // the reader, so it rises at the start, together with the page.
+  // On instant closes (sandbox / reduced motion) it all runs right away.
   const _settleClosedVisuals = () => {
     _rhemaSetChromeHidden?.(false);
     _rhemaModalEl?.classList.remove('rhema-read-mode');
@@ -220,8 +222,14 @@ function closeRhema(keepSandbox = false) {
     document.getElementById('rhemaHighlightBar')?.classList.add('hidden');
     document.getElementById('rhemaHighlightToggleBtn')?.classList.remove('active');
     updateRhemaBreadcrumb();
-    // Restore nav — determine active page from which screen is visible. Only
-    // restore the bottom nav if not staying inside a sandbox session.
+    if (!navRestored) _restoreNav(false);
+  };
+  // Restore nav — determine active page from which screen is visible. Only
+  // restore the bottom nav if not staying inside a sandbox session. On an
+  // animated close this runs at the start, so the bar rises with the page.
+  let navRestored = false;
+  const _restoreNav = (rise) => {
+    navRestored = true;
     if (!_studySandboxId) {
       // Lessons (Classes, a class, a lesson, practice) stays Lessons: the reader
       // was opened on top of it, so closing goes back there, not Home.
@@ -236,19 +244,36 @@ function closeRhema(keepSandbox = false) {
       setNavActive(activePage);
       // The bar shows on the Classes page; a class, a lesson or a practice
       // round is full screen and keeps it hidden.
-      if (!inLessons || activeId === 'greekClassesPage') showBottomNav();
+      if (!inLessons || activeId === 'greekClassesPage') {
+        const nav = document.getElementById('bottomNav');
+        const wasHidden = nav?.classList.contains('hidden');
+        showBottomNav();
+        if (rise && wasHidden && nav && !/collapsed/.test(nav.className)) {
+          nav.classList.remove('bn-rise');
+          void nav.offsetWidth;
+          nav.classList.add('bn-rise');
+          setTimeout(() => nav.classList.remove('bn-rise'), 600);
+        }
+      }
       _updateHomeContinueCard();
     }
   };
 
   if (_animatingClose) {
     document.body?.classList.add('app-screen-motion');
+    _rhemaModalEl.classList.remove('rhema-entering', 'rhema-nav-enter');
     _rhemaModalEl.classList.add('rhema-closing');
+    // The page underneath comes forward and the bottom bar rises with it.
+    const under = document.querySelector('.screen.active');
+    under?.classList.remove('rhema-under-open');
+    under?.classList.add('rhema-under-close');
+    setTimeout(() => under?.classList.remove('rhema-under-close'), 460);
+    _restoreNav(true);
     setTimeout(() => {
       _rhemaModalEl.classList.remove('open', 'rhema-closing', 'rhema-preview');
       document.body?.classList.remove('app-screen-motion');
       _settleClosedVisuals();
-    }, 340);
+    }, 400);
   } else {
     _rhemaModalEl?.classList.remove('open', 'rhema-closing', 'rhema-preview', 'rhema-nav-leave', 'rhema-collapse-leave');
     _settleClosedVisuals();

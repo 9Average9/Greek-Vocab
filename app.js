@@ -6,7 +6,7 @@
 (function syncPageStateClasses() {
   const root = document.documentElement;
   const LESSONS = { newLearnMenu: '.learn-lesson.active', advancedLearnMenu: '.adv-learn-lesson.active', basicVerbsLearnMenu: '.basic-verb-lesson.active', advVerbsLearnMenu: '.adv-verb-lesson.active' };
-  const OURS = /^(scr-|les-)|^(app-launching|rhema-open|rcoach-on)$/;
+  const OURS = /^(scr-|les-)|^(app-launching|app-splash|rhema-open|rcoach-on)$/;
   const sync = () => {
     const want = new Set();
     document.querySelectorAll('.screen.active').forEach(s => { if (s.id) want.add('scr-' + s.id); });
@@ -19,6 +19,8 @@
     }
     const launch = document.getElementById('appLaunchScreen');
     if (launch && !launch.classList.contains('hidden')) want.add('app-launching');
+    // The splash is still showing (not yet fading out): the bottom bar waits.
+    if (launch && !launch.classList.contains('hidden') && !launch.classList.contains('dismissed')) want.add('app-splash');
     if (document.getElementById('rhemaModal')?.classList.contains('open')) want.add('rhema-open');
     const rc = document.getElementById('rhemaCoachOverlay');
     if (rc && !rc.classList.contains('hidden')) want.add('rcoach-on');
@@ -539,7 +541,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.685";
+const APP_VERSION = "3.0.686";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -562,6 +564,10 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.686 — Rhēma opens and closes as one smooth card</div>
+<ul>
+<li><strong>Smoother reader</strong> &mdash; Rhēma now rises up from the bottom bar as a card and drops back down when you close it, with Home and the bottom bar coming back together. The bar also arrives with Home when the app starts, and the Word Library no longer shows a strip at the bottom on iPhone.</li>
+</ul>
 <div class="un-version-label">v3.0.685 — Centered icons</div>
 <ul>
 <li><strong>Word Library</strong> &mdash; the star and the other tool icons now sit in the middle of their circles, in Greek and Hebrew.</li>

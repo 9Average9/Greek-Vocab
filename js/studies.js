@@ -1523,6 +1523,7 @@ function _wlRenderLayerUi() {
   const look = WL_LAYER_LOOK[_wlLibraryLayer] || WL_LAYER_LOOK['nt-greek'];
   const page = document.getElementById('wlPage');
   if (page) page.dataset.lang = look.lang;
+  document.documentElement.classList.toggle('wl-heb', look.lang === 'hebrew');
   const pills = document.getElementById('wlLayerPills');
   if (pills) pills.innerHTML = WL_LAYERS.map(([k, label]) =>
     `<button type="button" class="${k === _wlLibraryLayer ? 'on' : ''}" aria-pressed="${k === _wlLibraryLayer}" onclick="wlSetLayer('${k}')">${WL_TAB_ICON[k]}<span>${label}</span></button>`).join('');
@@ -1777,6 +1778,7 @@ function openWordLibrary() {
   if (!overlay) return;
   overlay.classList.remove('hidden');
   requestAnimationFrame(() => overlay.classList.add('open'));
+  document.documentElement.classList.add('wl-open');
   const input = document.getElementById('wlSearchInput');
   if (input) {
     input.value = _wlSavedQuery || '';
@@ -1797,6 +1799,7 @@ function closeWordLibrary() {
   const overlay = document.getElementById('wordLibraryOverlay');
   if (!overlay) return;
   overlay.classList.remove('open');
+  document.documentElement.classList.remove('wl-open');
   setTimeout(() => overlay.classList.add('hidden'), 400);
 }
 
