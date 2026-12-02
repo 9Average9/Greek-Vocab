@@ -425,6 +425,10 @@ function _renderVerseWords(words, verse, ochapter) {
     const ntEnglish = !isHebrew && layer === 'nt-greek' && window.RhemaBSBAlign
       ? (() => { try { return _rhemaBsbEnglishForTokens(words, _rhemaBook, ochapter || _rhemaChapter, verse || _rhemaVerse); } catch (e) { return null; } })()
       : null;
+    // While the tables are on their way, each line stays blank (keeping its
+    // height) rather than flashing the general meaning; _rhemaEnsureGreekIL
+    // fills it in, or falls back to the general meaning if they can't load.
+    const ntPending = !isHebrew && layer === 'nt-greek' && !window.RhemaBSBAlign && _rhemaGreekILWanted();
     return words.map((w, i) => {
       const word = _rhemaResolveWord(w, _rhemaBook, _rhemaChapter);
       const isXref = _rhemaHighlightStrongs !== null && String(word[1]) === String(_rhemaHighlightStrongs);
@@ -439,7 +443,9 @@ function _renderVerseWords(words, verse, ochapter) {
       const he = isHebrew ? _rhemaHebEnglish(_rhemaBook, ochapter || _rhemaChapter, verse || _rhemaVerse, i) : null;
       const ntText = ntEnglish ? _rhemaHebPlain(ntEnglish[i]) : '';
       const gloss = (he && he.text) ? _escapeRhemaAttr(he.text) : ntText ? _escapeRhemaAttr(ntText) : decision.gloss;
-      const glossHtml = gloss ? `<span class="rhema-gloss">${gloss}</span>` : '';
+      const glossHtml = ntPending
+        ? `<span class="rhema-gloss rhema-gloss-pending" data-fallback="${_escapeRhemaAttr(decision.gloss || '')}">&nbsp;</span>`
+        : gloss ? `<span class="rhema-gloss">${gloss}</span>` : '';
       const variantTag = variant
         ? `<button class="rhema-variant-tag" onclick="event.stopPropagation();showRhemaVariant('${variant.label}', '${_escapeRhemaAttr(variant.text)}')" title="Text variant">var</button>`
         : '';
