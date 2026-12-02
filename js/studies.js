@@ -1483,9 +1483,9 @@ function _rhemaExactFormOccurrences(surface) {
 // Hebrew switches to Hebrew, Greek letters switch back to Greek.
 const WL_LAYERS = [['nt-greek', 'Greek NT'], ['hebrew', 'Hebrew OT'], ['lxx', 'Septuagint']];
 const WL_LAYER_TEXT = {
-  'nt-greek': ['Search Greek or English…', 'Search by Greek (ἀγαπ…), transliteration (agap…), or English meaning.'],
-  hebrew: ['Search Hebrew or English…', 'Type or paste Hebrew (with or without vowel marks: בָּרָא or ברא), how it sounds (bara), or an English meaning (create).'],
-  lxx: ['Search Septuagint or English…', 'Search the Greek Old Testament by Greek (κτίζω), transliteration (ktizo), or English meaning.'],
+  'nt-greek': ['Greek or English…', 'Search by Greek (ἀγαπ…), transliteration (agap…), or English meaning.'],
+  hebrew: ['Hebrew or English…', 'Type or paste Hebrew (with or without vowel marks: בָּרָא or ברא), how it sounds (bara), or an English meaning (create).'],
+  lxx: ['Greek or English…', 'Search the Greek Old Testament by Greek (κτίζω), transliteration (ktizo), or English meaning.'],
 };
 // The page's look per language: Greek NT and the Septuagint share the blue
 // Greek page, Hebrew has its own brown one (data-lang on #wlPage).

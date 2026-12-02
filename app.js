@@ -539,7 +539,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.682";
+const APP_VERSION = "3.0.683";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -562,6 +562,11 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.683 — New Word Library + Hebrew meanings</div>
+<ul>
+<li><strong>Word Library redesign</strong> &mdash; Greek and Hebrew each get their own look, with Browse by letter, Saved Words, Recent Searches and a Random Word. Hebrew search now finds words written with combined letter forms.</li>
+<li><strong>Hebrew word studies</strong> &mdash; each meaning now shows its verses and an example, and the one this verse uses is marked. A new How we know section says where each number comes from.</li>
+</ul>
 <div class="un-version-label">v3.0.682 — Old Testament words in context</div>
 <ul>
 <li><strong>Hebrew words, explained in their verse</strong> &mdash; Tap a Hebrew word and the card now starts with its English in that verse (&ldquo;In Isaiah 53:5 <em>was pierced</em>&rdquo;). <strong>Meaning here</strong> picks which of the word&rsquo;s meanings the verse uses, so words with several unrelated meanings (like חָלַל: begin, profane, pierce) no longer show the wrong one. It appears only when the verse&rsquo;s English makes it clear.</li>
