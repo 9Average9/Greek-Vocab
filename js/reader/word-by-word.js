@@ -1114,6 +1114,30 @@ function _ensureRhemaBsbAlign() {
   });
   return _rhemaBsbAlignPromise;
 }
+// The Greek reading view paints first and fills in each word's in-context
+// English once the Berean tables arrive (in place, so the scroll never jumps).
+function _rhemaEnsureGreekIL() {
+  if (window.RhemaBSBAlign || !isRhemaNTBook(_rhemaBook) || _rhemaGreekOnly) return;
+  const book = _rhemaBook;
+  _ensureRhemaBsbAlign().then(a => {
+    if (!a || _rhemaBook !== book || _rhemaGreekOnly) return;
+    const T = _rhemaText()[book] || {};
+    document.querySelectorAll('#rhemaVerseDisplay .rhema-chapter-block[data-ochapter]').forEach(block => {
+      const oc = block.dataset.ochapter, ov = block.dataset.overse;
+      const words = (T[oc] || {})[ov];
+      if (!words) return;
+      let eng = null;
+      try { eng = _rhemaBsbEnglishForTokens(words, book, oc, ov); } catch (e) { return; }
+      block.querySelectorAll('.rhema-word[data-idx]').forEach(el => {
+        const text = _rhemaHebPlain((eng || [])[Number(el.dataset.idx)]);
+        if (!text) return;
+        let g = el.querySelector('.rhema-gloss');
+        if (!g) { g = document.createElement('span'); g.className = 'rhema-gloss'; el.appendChild(g); }
+        g.textContent = text;
+      });
+    });
+  });
+}
 function _rhemaBsbAlignVerse(book, chapter, verse) {
   const a = window.RhemaBSBAlign;
   if (!a) return null;

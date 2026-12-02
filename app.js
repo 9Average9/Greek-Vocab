@@ -539,7 +539,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.679";
+const APP_VERSION = "3.0.680";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -562,6 +562,10 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.680 — Greek in context</div>
+<ul>
+<li><strong>Better word-by-word Greek</strong> &mdash; In the Greek reading view, the English under each word now shows what that word means in that verse, like the Hebrew view already did. For example, in Romans 8:28 κατά now reads &ldquo;according to&rdquo; (not &ldquo;down from&rdquo;) and πρόθεσις reads &ldquo;purpose&rdquo; (not &ldquo;show-bread&rdquo;).</li>
+</ul>
 <div class="un-version-label">v3.0.679 — Full Greek verses</div>
 <ul>
 <li><strong>21 Greek verses restored</strong> &mdash; A bug in how the Greek New Testament was built cut 21 verses short, among them Romans 8:28 and John 5:39, which stopped partway. They're now complete, with every word tappable. Matthew 4:15 also showed the wrong dictionary entries for its first words; that's fixed too.</li>

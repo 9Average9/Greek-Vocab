@@ -3,7 +3,7 @@
 `npm test` runs everything; `npm run test:fast` runs only the quick checks (no browser).
 
 - `static.test.js`: offline-cache entries exist and match the page's asset versions; app, cache and update-note versions agree; the feature stylesheets in `css/` are linked after `style.css` and cached; the `js/` files load before `app.js`, are cached, and only define things (each runs cleanly in an empty sandbox); every script parses; no duplicate element IDs; every lesson link resolves; every knowledge check matches its answer data; 30 well-formed practice questions per lesson.
-- `app.test.js`: launch, Home fitting above the bottom bar at three phone sizes, Home keeping its size on return, bottom-bar navigation, the reader (opening with its bar, closing back to where it was opened, never hiding the bar on its own scrolls), All Tools.
+- `app.test.js`: launch, Home fitting above the bottom bar at three phone sizes, Home keeping its size on return, bottom-bar navigation, the reader (opening with its bar, closing back to where it was opened, never hiding the bar on its own scrolls), the Greek reading view showing in-context English, All Tools.
 - `lessons.test.js`: the Classes page, all 80 lessons paging through, correct-answer highlighting after shuffling, finishing a lesson in each class.
 - `practice.test.js`: practice locked until a lesson is finished, a full round with scoring and saved progress.
 
