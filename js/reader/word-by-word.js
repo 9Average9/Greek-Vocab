@@ -1116,24 +1116,28 @@ function _ensureRhemaBsbAlign() {
 }
 // The Greek reading view paints first and fills in each word's in-context
 // English once the Berean tables arrive (in place, so the scroll never jumps).
+// Only while the Greek is on screen: English readers never load the tables.
+function _rhemaGreekILWanted() {
+  return isRhemaNTBook(_rhemaBook) && !_rhemaGreekOnly && !_rhemaShowEnglish && !_rhemaSyntaxMode;
+}
 function _rhemaEnsureGreekIL() {
-  if (window.RhemaBSBAlign || !isRhemaNTBook(_rhemaBook) || _rhemaGreekOnly) return;
+  if (window.RhemaBSBAlign || !_rhemaGreekILWanted()) return;
   const book = _rhemaBook;
   _ensureRhemaBsbAlign().then(a => {
-    if (!a || _rhemaBook !== book || _rhemaGreekOnly) return;
     const T = _rhemaText()[book] || {};
     document.querySelectorAll('#rhemaVerseDisplay .rhema-chapter-block[data-ochapter]').forEach(block => {
       const oc = block.dataset.ochapter, ov = block.dataset.overse;
-      const words = (T[oc] || {})[ov];
-      if (!words) return;
       let eng = null;
-      try { eng = _rhemaBsbEnglishForTokens(words, book, oc, ov); } catch (e) { return; }
+      if (a && _rhemaBook === book) {
+        const words = (T[oc] || {})[ov];
+        try { eng = words ? _rhemaBsbEnglishForTokens(words, book, oc, ov) : null; } catch (e) { eng = null; }
+      }
       block.querySelectorAll('.rhema-word[data-idx]').forEach(el => {
-        const text = _rhemaHebPlain((eng || [])[Number(el.dataset.idx)]);
-        if (!text) return;
-        let g = el.querySelector('.rhema-gloss');
-        if (!g) { g = document.createElement('span'); g.className = 'rhema-gloss'; el.appendChild(g); }
-        g.textContent = text;
+        const g = el.querySelector('.rhema-gloss.rhema-gloss-pending');
+        if (!g) return;
+        const text = _rhemaHebPlain((eng || [])[Number(el.dataset.idx)]) || g.dataset.fallback || '';
+        g.classList.remove('rhema-gloss-pending');
+        if (text) g.textContent = text; else g.remove();
       });
     });
   });
