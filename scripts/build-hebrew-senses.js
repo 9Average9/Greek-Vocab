@@ -19,7 +19,7 @@ const DRY = process.argv.includes('--dry');
 const D = path.join(ROOT, 'data', 'deep-hebrew-lexicon');
 const sb = {};
 vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'js/reader/hebrew-senses.js'), 'utf8'), sb);
-const { hebSenseFor, _hebSenseStem } = sb;
+const { hebSenseFor, hebSenseAround, _hebSenseStem } = sb;
 
 const keys = {};
 for (const line of fs.readFileSync(path.join(ROOT, 'data', 'hebrew-sense-keys.jsonl'), 'utf8').split('\n')) {
@@ -45,15 +45,37 @@ global.window = global;
 require(path.join(ROOT, 'rhema-ot-hebrew.js'));
 const T = window.RhemaHebrewOT.text;
 const stats = {}; // s → [assigned, total]
-for (const book of Object.keys(T)) {
+// s → per meaning: verses (Hebrew numbering, each once, in Bible order) and
+// how often each English rendering was used for it.
+const uses = {};
+const REF_CAP = 60;
+for (const book of window.RhemaHebrewOT.books || Object.keys(T)) {
   const IL = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'hebrew-interlinear', `${book}.json`), 'utf8'));
-  for (const [c, vs] of Object.entries(T[book])) for (const [v, ws] of Object.entries(vs)) ws.forEach((w, i) => {
+  for (const [c, vs] of Object.entries(T[book] || {})) for (const [v, ws] of Object.entries(vs)) ws.forEach((w, i) => {
     const s = String(w[1]); if (!keys[s]) return;
     const en = String(IL[c]?.[v]?.[i]?.[0] || '').replace(/\[[^\]]*\]\s*/g, '').replace(/[{}]/g, '').trim();
     const st = (stats[s] = stats[s] || [0, 0]);
     st[1]++;
-    if (en && hebSenseFor(keys[s], en) >= 0) st[0]++;
+    const k = en ? hebSenseFor(keys[s], en, hebSenseAround(IL[c]?.[v], i)) : -1;
+    const u = (uses[s] = uses[s] || { n: keys[s].map(() => 0), u: 0, refs: keys[s].map(() => []), seen: keys[s].map(() => new Set()), ren: keys[s].map(() => new Map()) });
+    if (k < 0) { u.u++; return; }
+    st[0]++;
+    u.n[k]++;
+    const ref = `${book} ${c}:${v}`;
+    if (!u.seen[k].has(ref)) { u.seen[k].add(ref); if (u.refs[k].length < REF_CAP) u.refs[k].push(ref); }
+    const r = en.toLowerCase();
+    const m = u.ren[k];
+    if (!m.has(r)) m.set(r, { n: 0, ref, en });
+    m.get(r).n++;
   });
+}
+// The compact form stored on each study: counts, unsorted count, verses, and
+// one example per meaning: the first verse with its most common English.
+function senseUse(s) {
+  const u = uses[s];
+  if (!u) return null;
+  const ex = u.ren.map(m => { const top = [...m.values()].sort((a, b) => b.n - a.n)[0]; return top ? [top.ref, top.en] : null; });
+  return { n: u.n, u: u.u, refs: u.refs, ex };
 }
 
 // Merge into the study shards (only the senseKeys field changes).
@@ -65,10 +87,12 @@ for (const f of fs.readdirSync(D).filter(f => /^shard/.test(f))) {
   for (const [s, e] of Object.entries(data)) {
     const k = keys[s];
     const labels = e.prose?.senseLabels || [];
-    if (!k) { if (e.senseKeys) { delete e.senseKeys; changed = true; } continue; }
+    if (!k) { if (e.senseKeys || e.senseUse) { delete e.senseKeys; delete e.senseUse; changed = true; } continue; }
     if (k.length !== labels.length) { mismatched++; continue; }
-    if (k.every(l => !l.length)) { if (e.senseKeys) { delete e.senseKeys; changed = true; } continue; }
+    if (k.every(l => !l.length)) { if (e.senseKeys || e.senseUse) { delete e.senseKeys; delete e.senseUse; changed = true; } continue; }
     e.senseKeys = k; merged++; changed = true;
+    const use = senseUse(s);
+    if (use) e.senseUse = use; else delete e.senseUse;
   }
   if (changed && !DRY) fs.writeFileSync(file, JSON.stringify(data));
 }

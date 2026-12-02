@@ -455,3 +455,8 @@ html.dark .ws-approx, body.dark .ws-approx { color: #fbbf24; }
 .rhd-range { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
 .rhd-range-p { font-size: .76rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--ws-line); background: color-mix(in srgb, var(--card-color, #fff) 70%, transparent); }
 .rhd-range-p.on { background: var(--ws-accent); border-color: var(--ws-accent); color: #fff; }
+.rhd-unsorted { margin: 8px 2px 4px; }
+.rhd-how-list { margin: 0; padding-left: 18px; }
+.rhd-how-list li { margin: 0 0 7px; font-size: .86rem; line-height: 1.45; }
+.rhd-greek { font-weight: 700; }
+.ws-mx-card .ws-bar span { background: var(--c); }

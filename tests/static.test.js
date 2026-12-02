@@ -236,6 +236,9 @@ test('Hebrew "Meaning here": keyword lists line up with each word\'s meanings', 
       n++;
       const labels = e.prose?.senseLabels || [];
       if (e.senseKeys.length !== labels.length) problems.push(`H${s}: ${e.senseKeys.length} keyword lists for ${labels.length} meanings`);
+      const u = e.senseUse;
+      if (u && (u.n.length !== labels.length || u.refs.length !== labels.length || u.ex.length !== labels.length)) problems.push(`H${s}: senseUse doesn't match its ${labels.length} meanings`);
+      if (u && u.n.some((c, i) => c > 0 && !u.ex[i])) problems.push(`H${s}: a meaning with uses but no example`);
     }
   }
   assert.ok(n > 3000, `expected 3,000+ words with keyword lists, found ${n}`);
@@ -247,4 +250,13 @@ test('Hebrew "Meaning here": keyword lists line up with each word\'s meanings', 
   assert.equal(e.prose.senseLabels[sb.hebSenseFor(e.senseKeys, 'they began')], 'Begin / initiate');
   assert.equal(e.prose.senseLabels[sb.hebSenseFor(e.senseKeys, 'and they profaned')], 'Profane / defile');
   assert.equal(sb.hebSenseFor(e.senseKeys, 'enjoy its fruit'), -1, 'unclear English must give no answer');
+  // Neighboring words: a phrase may run into them, but only if it also covers
+  // the word's own English; single keywords never look at them.
+  const k = [['face', 'faces'], ['face of the earth', 'surface']];
+  assert.equal(sb.hebSenseFor(k, 'the face', { before: 'over', after: 'of the earth' }), 1);
+  assert.equal(sb.hebSenseFor(k, 'the face', { before: 'over', after: 'of the' }), 0);
+  assert.equal(sb.hebSenseFor([['a'], ['surface']], 'the face', { after: 'surface' }), -1, 'a single keyword in a neighbor must not count');
+  assert.equal(sb.hebSenseFor([['x'], ['of the earth']], 'the face', { after: 'of the earth' }), -1, 'a phrase wholly inside a neighbor must not count');
+  const row = [['In the beginning'], ['God'], ['created'], ['-'], ['the heavens']];
+  assert.deepEqual({ ...sb.hebSenseAround(row, 2) }, { before: 'In the beginning God', after: 'the heavens' });
 });

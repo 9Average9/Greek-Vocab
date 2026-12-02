@@ -170,6 +170,19 @@ test('Hebrew word sheet: this verse first, the Septuagint word, one count', asyn
   assert.match(m.answer, /In Isaiah 53:5\s*was pierced/);
   assert.match(m.lxx, /ἐτραυματίσθη.*τραυματίζω.*to wound/);
   assert.match(m.glance, /^143× in the Hebrew OT/, 'the count matches the Hebrew text (and the Occurrences tab)');
+  // Meanings card: each meaning with its verses; this verse's meaning opens first.
+  await page.waitForFunction(() => document.querySelector('.rhd .ws-mx-card.on'), null, { timeout: 15000 });
+  const mx = await page.evaluate(() => {
+    const on = document.querySelector('.rhd .ws-mx-card.on');
+    return {
+      label: on.querySelector('.ws-mx-label')?.textContent.trim(),
+      here: !!on.querySelector('.ws-mx-herebadge'),
+      uses: on.querySelector('.ws-mx-def')?.textContent.trim(),
+      example: !!on.querySelector('.ws-mx-ex b'),
+      how: !!document.querySelector('.rhd .rhd-how')
+    };
+  });
+  assert.deepEqual(mx, { label: 'Wound / violate', here: true, uses: '6 of its 143 uses', example: true, how: true });
   assert.deepEqual(errors, []);
   await ctx.close();
 });

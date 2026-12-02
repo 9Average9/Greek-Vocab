@@ -1312,7 +1312,9 @@ function _wlHebSound(s) {
     .replace(/([a-z])\1+/g, '$1');
 }
 function _rhemaHebConsonants(s) {
-  return String(s || '').replace(/[^א-ת]/g, '').replace(/[ךםןףץ]/g, c => ({ 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' })[c]);
+  // NFD first: the dictionary spells some letters as one precomposed character
+  // (בּ U+FB31, שׁ U+FB2A); decomposed, they are the plain letter plus a mark.
+  return String(s || '').normalize('NFD').replace(/[^א-ת]/g, '').replace(/[ךםןףץ]/g, c => ({ 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' })[c]);
 }
 // "Exact form" key: Hebrew keeps its letters and vowels but drops accents,
 // meteg and verse marks; Greek drops accents and case (as before).
@@ -1481,14 +1483,29 @@ function _rhemaExactFormOccurrences(surface) {
 // Hebrew switches to Hebrew, Greek letters switch back to Greek.
 const WL_LAYERS = [['nt-greek', 'Greek NT'], ['hebrew', 'Hebrew OT'], ['lxx', 'Septuagint']];
 const WL_LAYER_TEXT = {
-  'nt-greek': ['Search Greek or transliteration…', 'Search by Greek (ἀγαπ…), transliteration (agap…), or English meaning.'],
-  hebrew: ['Search Hebrew, sound, or meaning…', 'Type or paste Hebrew (with or without vowel marks: בָּרָא or ברא), how it sounds (bara), or an English meaning (create).'],
-  lxx: ['Search Septuagint Greek…', 'Search the Greek Old Testament by Greek (κτίζω), transliteration (ktizo), or English meaning.'],
+  'nt-greek': ['Greek or English…', 'Search by Greek (ἀγαπ…), transliteration (agap…), or English meaning.'],
+  hebrew: ['Hebrew or English…', 'Type or paste Hebrew (with or without vowel marks: בָּרָא or ברא), how it sounds (bara), or an English meaning (create).'],
+  lxx: ['Greek or English…', 'Search the Greek Old Testament by Greek (κτίζω), transliteration (ktizo), or English meaning.'],
 };
+// The page's look per language: Greek NT and the Septuagint share the blue
+// Greek page, Hebrew has its own brown one (data-lang on #wlPage).
+const WL_LAYER_LOOK = {
+  'nt-greek': { lang: 'greek', kicker: 'New Testament', title: 'Ἑλληνικόν', titleClass: 'wl-hero-greek', sub: 'Word Library', what: 'Greek' },
+  hebrew: { lang: 'hebrew', kicker: 'Old Testament', title: 'Hebrew', titleClass: 'wl-hero-heb', sub: 'Word Library', what: 'Hebrew' },
+  lxx: { lang: 'greek', kicker: 'The Septuagint', title: 'Ἑβδομήκοντα', titleClass: 'wl-hero-greek', sub: 'Word Library', what: 'Septuagint Greek' },
+};
+const WL_TAB_ICON = { 'nt-greek': '<span class="wl-tab-glyph">α</span>', hebrew: '<span class="wl-tab-glyph wl-tab-heb">א</span>', lxx: '<span class="material-symbols-outlined">menu_book</span>' };
 function _wlRenderLayerUi() {
+  const look = WL_LAYER_LOOK[_wlLibraryLayer] || WL_LAYER_LOOK['nt-greek'];
+  const page = document.getElementById('wlPage');
+  if (page) page.dataset.lang = look.lang;
   const pills = document.getElementById('wlLayerPills');
   if (pills) pills.innerHTML = WL_LAYERS.map(([k, label]) =>
-    `<button type="button" class="${k === _wlLibraryLayer ? 'on' : ''}" aria-pressed="${k === _wlLibraryLayer}" onclick="wlSetLayer('${k}')">${label}</button>`).join('');
+    `<button type="button" class="${k === _wlLibraryLayer ? 'on' : ''}" aria-pressed="${k === _wlLibraryLayer}" onclick="wlSetLayer('${k}')">${WL_TAB_ICON[k]}<span>${label}</span></button>`).join('');
+  const hero = document.getElementById('wlHeroTitle');
+  if (hero) hero.innerHTML = `<div class="wl-hero-kicker"><span>${look.kicker}</span></div>
+    <div class="wl-hero-big ${look.titleClass}" lang="${look.lang === 'hebrew' ? 'en' : 'grc'}">${look.title}</div>
+    <div class="wl-hero-sub"><span>${look.sub}</span></div>`;
   const t = WL_LAYER_TEXT[_wlLibraryLayer] || WL_LAYER_TEXT['nt-greek'];
   const input = document.getElementById('wlSearchInput');
   if (input) input.placeholder = t[0];
@@ -1496,7 +1513,167 @@ function _wlRenderLayerUi() {
   const kbdBtn = document.getElementById('wlKbdToggleBtn');
   if (kbdBtn) kbdBtn.classList.toggle('hidden', _wlLibraryLayer === 'hebrew');
   if (_wlLibraryLayer === 'hebrew' && _wlKbdVisible) toggleWlKeyboard();
+  _wlRenderHome();
   return t[1];
+}
+
+// ── Library home: tools and Random Word ──────────────────────────────────────
+function _wlRenderHome() {
+  const home = document.getElementById('wlHome');
+  if (!home) return;
+  const heb = _wlLibraryLayer === 'hebrew';
+  const look = WL_LAYER_LOOK[_wlLibraryLayer] || WL_LAYER_LOOK['nt-greek'];
+  const icon = k => { const u = `url('assets/word-library/icon-${heb ? '' : 'g-'}${k}.webp')`; return `<span class="wl-tool-ic"><span class="wl-tool-mask" style="-webkit-mask-image:${u};mask-image:${u}"></span></span>`; };
+  const tools = [
+    ['wlShowBrowse()', icon('browse'), heb ? 'Browse<br>א–ת' : 'Browse<br>Α–Ω'],
+    ['wlOpenSaved()', icon('saved'), 'Saved<br>Words'],
+    ['wlShowRecent()', icon('recent'), 'Recent<br>Searches'],
+  ];
+  if (!heb) tools.push(['wlShowOptions()', '<span class="wl-tool-ic"><span class="material-symbols-outlined">tune</span></span>', 'Search<br>Options']);
+  home.innerHTML = `<div class="wl-tools" style="--n:${tools.length}">${tools.map(([fn, ic, label]) =>
+    `<button type="button" class="wl-tool" onclick="${fn}">${ic}<span class="wl-tool-l">${label}</span></button>`).join('')}</div>
+  <button type="button" class="wl-random" onclick="wlRandomWord()">
+    <img class="wl-random-art" src="assets/word-library/${heb ? 'hebrew' : 'greek'}-book.webp" alt="" aria-hidden="true">
+    <span class="wl-random-text"><b>Random Word</b><small>Discover a ${look.what} word to study</small></span>
+    <span class="wl-random-go"><span class="material-symbols-outlined">shuffle</span></span>
+  </button>
+  <p class="wl-home-hint">${_escapeRhemaAttr((WL_LAYER_TEXT[_wlLibraryLayer] || WL_LAYER_TEXT['nt-greek'])[1])}</p>`;
+}
+// Show the home (empty search) or the results area.
+function _wlShowView(results) {
+  document.getElementById('wlHome')?.classList.toggle('hidden', !!results);
+  document.getElementById('wlResults')?.classList.toggle('hidden', !results);
+}
+function _wlSubviewHead(title) {
+  return `<div class="wl-subhead"><button type="button" class="wl-subback" onclick="wlGoHome()"><span class="material-symbols-outlined">arrow_back_ios_new</span>Library</button><h3>${title}</h3></div>`;
+}
+function wlGoHome() {
+  const input = document.getElementById('wlSearchInput');
+  if (input) input.value = '';
+  _wlSavedQuery = '';
+  _wlShowView(false);
+  document.getElementById('wlScroll')?.scrollTo({ top: 0 });
+}
+function wlSearchNow() {
+  const input = document.getElementById('wlSearchInput');
+  if (!input) return;
+  clearTimeout(_wlSearchTimer);
+  _wlSavedQuery = input.value;
+  _wlDoSearch(input.value);
+  input.blur();
+}
+function wlOpenSaved() {
+  closeWordLibrary();
+  setTimeout(() => openStudyTool('wordlog'), 220);
+}
+async function _wlReady() {
+  if (_wlLexiconReady(_wlLibraryLayer)) return true;
+  await wlSetLayer(_wlLibraryLayer, { search: false });
+  return _wlLexiconReady(_wlLibraryLayer);
+}
+
+// Browse: every word in the dictionary by its first letter, in alphabet order.
+const WL_GREEK_LETTERS = 'αβγδεζηθικλμνξοπρστυφχψω'.split('');
+const WL_HEB_LETTERS = 'אבגדהוזחטיכלמנסעפצקרשת'.split('');
+let _wlBrowseLetter = {};
+function _wlFirstLetter(e) {
+  return _wlLibraryLayer === 'hebrew' ? e.lemmaHeb.charAt(0) : e.lemmaStripped.replace(/[^α-ω]/g, '').charAt(0);
+}
+async function wlShowBrowse(letter) {
+  if (!(await _wlReady())) return;
+  _buildWlIndex();
+  const heb = _wlLibraryLayer === 'hebrew';
+  const letters = heb ? WL_HEB_LETTERS : WL_GREEK_LETTERS;
+  const cur = letter || _wlBrowseLetter[_wlLibraryLayer] || letters[0];
+  _wlBrowseLetter[_wlLibraryLayer] = cur;
+  const counts = {};
+  for (const e of _wlIndex) { const l = _wlFirstLetter(e); counts[l] = (counts[l] || 0) + 1; }
+  const key = e => heb ? e.lemmaHeb : e.lemmaStripped;
+  const words = _wlIndex.filter(e => _wlFirstLetter(e) === cur)
+    .sort((a, b) => key(a).localeCompare(key(b), heb ? 'he' : 'el') || (b.occ || 0) - (a.occ || 0));
+  const results = document.getElementById('wlResults');
+  if (!results) return;
+  results.innerHTML = _wlSubviewHead(heb ? 'Browse א–ת' : 'Browse Α–Ω') +
+    `<div class="wl-letters${heb ? ' wl-letters-heb' : ''}" role="group" aria-label="First letter">${letters.map(l =>
+      `<button type="button" class="${l === cur ? 'on' : ''}" ${counts[l] ? '' : 'disabled'} onclick="wlShowBrowse('${l}')">${heb ? l : l.toUpperCase()}</button>`).join('')}</div>
+    <div class="wl-section-label">${words.length.toLocaleString()} word${words.length === 1 ? '' : 's'} starting with ${heb ? cur : cur.toUpperCase()}</div>` +
+    words.map((e, i) => _wlLexRow(e, i)).join('');
+  _wlShowView(true);
+}
+function _wlLexRow(e, i) {
+  return `<div class="wl-result-item" style="--i:${Math.min(i, 14)}" onclick="openWlWordDetail(${e.strongs},null)">
+    <span class="wl-result-lemma${_wlLibraryLayer === 'hebrew' ? ' rhema-hebrew-text' : ''}">${e.lemma}</span>
+    <span class="wl-result-translit">${e.translit}</span>
+    <span class="wl-result-brief">${e.brief}</span>
+    ${e.occ ? `<span class="wl-result-count">${e.occ}×</span>` : ''}
+  </div>`;
+}
+
+// Recent searches: kept on this device, per language.
+const WL_RECENT_KEY = 'wlRecentSearches';
+function _wlRecentAll() { try { return JSON.parse(localStorage.getItem(WL_RECENT_KEY) || '{}') || {}; } catch { return {}; } }
+function _wlRecentRemember(q) {
+  q = String(q || '').trim().slice(0, 60);
+  if (!q) return;
+  const all = _wlRecentAll();
+  const list = (all[_wlLibraryLayer] || []).filter(x => x !== q);
+  all[_wlLibraryLayer] = [q, ...list].slice(0, 15);
+  try { localStorage.setItem(WL_RECENT_KEY, JSON.stringify(all)); } catch {}
+}
+function wlShowRecent() {
+  const list = _wlRecentAll()[_wlLibraryLayer] || [];
+  const results = document.getElementById('wlResults');
+  if (!results) return;
+  const e = _escapeRhemaAttr;
+  results.innerHTML = _wlSubviewHead('Recent Searches') + (list.length
+    ? list.map((q, i) => `<button type="button" class="wl-recent-row" style="--i:${Math.min(i, 14)}" onclick="wlUseRecent(${i})"><span class="material-symbols-outlined">history</span><span class="wl-recent-q" dir="auto">${e(q)}</span><span class="material-symbols-outlined wl-recent-go">north_west</span></button>`).join('') +
+      `<button type="button" class="wl-recent-clear" onclick="wlClearRecent()">Clear recent searches</button>`
+    : `<p class="wl-hint">Words you search for and open show up here, so you can find them again.</p>`);
+  _wlShowView(true);
+}
+function wlUseRecent(i) {
+  const q = (_wlRecentAll()[_wlLibraryLayer] || [])[i];
+  const input = document.getElementById('wlSearchInput');
+  if (!q || !input) return;
+  input.value = q;
+  _wlSavedQuery = q;
+  _wlDoSearch(q);
+}
+function wlClearRecent() {
+  const all = _wlRecentAll();
+  delete all[_wlLibraryLayer];
+  try { localStorage.setItem(WL_RECENT_KEY, JSON.stringify(all)); } catch {}
+  wlShowRecent();
+}
+
+// Search options (Greek pages): the Greek keyboard and how searching works.
+function wlShowOptions() {
+  const results = document.getElementById('wlResults');
+  if (!results) return;
+  results.innerHTML = _wlSubviewHead('Search Options') + `
+    <button type="button" class="wl-opt-row" onclick="toggleWlKeyboard();wlShowOptions()">
+      <span class="wl-opt-ic wl-kbd-icon">α</span>
+      <span class="wl-opt-t"><b>Greek letter keyboard</b><small>Type an exact form, like ἀγαπῶμεν, without changing your phone’s settings.</small></span>
+      <span class="wl-switch${_wlKbdVisible ? ' on' : ''}" aria-hidden="true"></span>
+    </button>
+    <button type="button" class="wl-opt-row" onclick="wlPaste()">
+      <span class="wl-opt-ic material-symbols-outlined">content_paste</span>
+      <span class="wl-opt-t"><b>Paste a word</b><small>Search a word copied from somewhere else.</small></span>
+    </button>
+    <button type="button" class="wl-opt-row" onclick="openWlInfoModal()">
+      <span class="wl-opt-ic material-symbols-outlined">help</span>
+      <span class="wl-opt-t"><b>How searching works</b><small>Greek, transliteration, English meanings and exact forms.</small></span>
+    </button>`;
+  _wlShowView(true);
+}
+
+// Random Word: any word used at least five times, so it's one worth studying.
+async function wlRandomWord() {
+  if (!(await _wlReady())) return;
+  _buildWlIndex();
+  const pool = _wlIndex.filter(e => (e.occ || 0) >= 5);
+  const pick = (pool.length ? pool : _wlIndex)[Math.floor(Math.random() * (pool.length || _wlIndex.length))];
+  if (pick) openWlWordDetail(pick.strongs, null);
 }
 let _wlLayerLoading = null;
 function _wlLexiconReady(layer) {
@@ -1516,14 +1693,14 @@ async function wlSetLayer(layer, { search = true } = {}) {
   const results = document.getElementById('wlResults');
   const missing = files.filter(f => !_rhemaDataFileLoaded(f));
   if (missing.length) {
-    if (results) results.innerHTML = '<p class="wl-hint">Loading words…</p>';
+    if (results) { results.innerHTML = '<p class="wl-hint">Loading words…</p>'; _wlShowView(true); }
     const token = _wlLayerLoading = Symbol(layer);
     try { await Promise.all(missing.map(f => _rhemaLoadDataFile(f))); } catch (e) {}
     if (_wlLayerLoading !== token) return;
   }
   const q = document.getElementById('wlSearchInput')?.value || '';
   if (search && q.trim()) _wlDoSearch(q);
-  else if (results && (changed || missing.length)) results.innerHTML = `<p class="wl-hint">${_escapeRhemaAttr(hint)}</p>`;
+  else if (changed || missing.length) _wlShowView(false);
 }
 async function wlPaste() {
   const input = document.getElementById('wlSearchInput');
@@ -1554,9 +1731,10 @@ function openWordLibrary() {
   if (input) {
     input.value = _wlSavedQuery || '';
     input.readOnly = _wlKbdVisible;
-    setTimeout(() => { if (!_wlKbdVisible) input.focus(); }, 180);
+    // No automatic focus: the page opens on its tools, not the phone keyboard.
   }
-  document.getElementById('wlResults').innerHTML = `<p class="wl-hint">${_escapeRhemaAttr(_wlRenderLayerUi())}</p>`;
+  _wlRenderLayerUi();
+  _wlShowView(false);
   // Build keyboard if needed
   _buildWlKeyboard();
   // Make sure this language's words are loaded (e.g. Hebrew opened from the NT).
@@ -1698,10 +1876,8 @@ function _wlDoSearch(q) {
   const results = document.getElementById('wlResults');
   if (!results) return;
   const query = q.trim();
-  if (!query) {
-    results.innerHTML = `<p class="wl-hint">${_escapeRhemaAttr((WL_LAYER_TEXT[_wlLibraryLayer] || WL_LAYER_TEXT['nt-greek'])[1])}</p>`;
-    return;
-  }
+  if (!query) { _wlShowView(false); return; }
+  _wlShowView(true);
   // Hebrew letters → Hebrew library; Greek letters while on Hebrew → Greek.
   if (/[\u05D0-\u05EA]/.test(query) && _wlLibraryLayer !== 'hebrew') { wlSetLayer('hebrew'); return; }
   if (/[\u0370-\u03ff\u1f00-\u1fff]/.test(query) && _wlLibraryLayer === 'hebrew') { wlSetLayer('nt-greek'); return; }
@@ -1719,7 +1895,7 @@ function _wlDoSearch(q) {
       const lex = getCurrentRhemaLexicon(_wlLibraryLayer)[f.strongs] || {};
       const formLabel = _wlFormLabel(f.strongs, f.surface);
       const isHeb = _wlLibraryLayer === 'hebrew';
-      return `<div class="wl-result-item wl-result-form" style="--i:${_i++}" onclick="openWlWordDetail(${f.strongs},'${f.surface.replace(/'/g,"\\'")}')">
+      return `<div class="wl-result-item wl-result-form" style="--i:${Math.min(_i++, 14)}" onclick="openWlWordDetail(${f.strongs},'${f.surface.replace(/'/g,"\\'")}')">
         <span class="wl-result-lemma${isHeb ? ' rhema-hebrew-text' : ''}">${isHeb ? _rhemaDisplaySurface(f.surface) : f.surface}</span>
         <span class="wl-result-translit">${isHeb ? (lex.lemma ? `from ${lex.lemma}` : '') : (lex.translit || '')}</span>
         <span class="wl-result-brief">${(lex.brief||'').split(',')[0].trim()}</span>
@@ -1730,14 +1906,7 @@ function _wlDoSearch(q) {
   }
   if (lexEntries.length) {
     html += `<div class="wl-section-label">Lexical Forms</div>`;
-    html += lexEntries.map(e =>
-      `<div class="wl-result-item" style="--i:${_i++}" onclick="openWlWordDetail(${e.strongs},null)">
-        <span class="wl-result-lemma${_wlLibraryLayer === 'hebrew' ? ' rhema-hebrew-text' : ''}">${e.lemma}</span>
-        <span class="wl-result-translit">${e.translit}</span>
-        <span class="wl-result-brief">${e.brief}</span>
-        <span class="wl-result-count">${e.occ || ''}${e.occ ? '×' : ''}</span>
-      </div>`
-    ).join('');
+    html += lexEntries.map(e => _wlLexRow(e, _i++)).join('');
   }
   if (!html) html = `<p class="wl-hint">No results for "${query.replace(/</g,'&lt;')}".<br>Try a different spelling or search in Greek.</p>`;
   results.innerHTML = html;
@@ -1745,6 +1914,7 @@ function _wlDoSearch(q) {
 
 function openWlWordDetail(strongs, formSurface) {
   _wlSavedQuery = document.getElementById('wlSearchInput')?.value || _wlSavedQuery || '';
+  _wlRecentRemember(_wlSavedQuery);
   _wlOpenedDetail = true;
   _wlSelectedForm = formSurface || null;
   window._rhemaWordCtx = null; // opened from the library, not from a verse
