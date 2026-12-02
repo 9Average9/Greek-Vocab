@@ -541,7 +541,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.688";
+const APP_VERSION = "3.0.689";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -564,6 +564,10 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.689 — Word Library in the app's colors</div>
+<ul>
+<li><strong>Word Library</strong> &mdash; The Greek, Hebrew and Septuagint word search now uses the same theme colors, buttons and fonts as the rest of the app (and follows the theme you pick), keeping its pictures and layout.</li>
+</ul>
 <div class="un-version-label">v3.0.688 — Rhēma opens and closes the same way every time</div>
 <ul>
 <li><strong>Steadier reader motion</strong> &mdash; Opening and closing Rhēma no longer flashes or stutters now and then. The card rise and drop look the same, but they now run smoothly every time, even while the app is busy.</li>
