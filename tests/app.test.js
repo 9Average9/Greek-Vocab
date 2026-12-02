@@ -144,3 +144,32 @@ test('Greek reading view shows each word in its in-context English', async () =>
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test('Hebrew word sheet: this verse first, the Septuagint word, one count', async () => {
+  const { page, ctx, errors } = await openApp(env, { storage: { rhemaWsTourDone: '1' } });
+  await page.evaluate(() => window.showNavPage('rhema'));
+  await page.waitForTimeout(2500);
+  await page.evaluate(() => _rhemaJumpToVerse('ISA', 53, 5, { noReturn: true }));
+  await page.waitForTimeout(600);
+  await page.evaluate(() => { if (_rhemaShowEnglish) toggleRhemaEnglish(); });
+  await page.waitForTimeout(3000);
+  // tap מְחֹלָל ("was pierced"), the second word of Isaiah 53:5
+  await page.evaluate(() => document.querySelector('#rhemaVerseDisplay .rhema-chapter-block[data-overse="5"] .rhema-word[data-idx="1"]').click());
+  await page.waitForTimeout(1500);
+  // Hebrew words open on Parsing; switch to Definition
+  await page.evaluate(() => [...document.querySelectorAll('button, [role="tab"], .rhema-tab')].find(b => /^definition$/i.test(b.textContent.trim()))?.click());
+  await page.waitForFunction(() => /Septuagint here/.test(document.querySelector('.rhd')?.textContent || ''), null, { timeout: 15000 });
+  const m = await page.evaluate(() => {
+    const r = document.querySelector('.rhd');
+    return {
+      answer: r.querySelector('.ws-answer')?.textContent.replace(/\s+/g, ' ').trim(),
+      lxx: r.querySelector('.rhd-lxxhere-b')?.textContent.replace(/\s+/g, ' ').trim(),
+      glance: r.querySelector('.rhd-glance')?.textContent.trim()
+    };
+  });
+  assert.match(m.answer, /In Isaiah 53:5\s*was pierced/);
+  assert.match(m.lxx, /ἐτραυματίσθη.*τραυματίζω.*to wound/);
+  assert.match(m.glance, /^143× in the Hebrew OT/, 'the count matches the Hebrew text (and the Occurrences tab)');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

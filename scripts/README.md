@@ -27,7 +27,8 @@ Repeat `--note` for more than one bullet.
 - brings the branch up to date with main;
 - waits until the new version is live on GitHub Pages.
 
-Both halves stop at the first problem.
+Both halves stop at the first problem. If `ship` is interrupted, run it again: it
+skips the commit when there is nothing new and picks up where it left off.
 
 ## Release helpers
 
@@ -35,3 +36,13 @@ Both halves stop at the first problem.
   each data file that the app asks for. `release.js prepare` runs it.
 - `americanize-spelling.py`: American spelling across the app text
   (`--dry` to only report). `release.js prepare` runs it with `--dry`.
+
+## Hebrew word sheet data
+
+- `build-lxx-here.js`: "Septuagint here", the Greek Old Testament's word for
+  each Hebrew word in the same verse (`data/lxx-here/`). Runs the app's own
+  verse pairing in a headless browser.
+- `build-hebrew-senses.js`: merges the per-meaning English keyword lists
+  (`data/hebrew-sense-keys.jsonl`) into the Hebrew word studies for "Meaning
+  here", and reports how many verses get a confident answer. Bump
+  `DEEP_HEBREW_LEXICON_VERSION` in `js/reader/lexicon.js` after running it.

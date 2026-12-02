@@ -81,9 +81,11 @@ async function ship(o) {
   const branch = sh('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { quiet: true });
   if (branch === 'main') fail('ship from a feature branch, not main');
 
-  step(`committing v${version} on ${branch}`);
   sh('git', ['add', '-A']);
-  sh('git', ['commit', '-q', '-F', path.resolve(o.message)]);
+  if (sh('git', ['status', '--porcelain'], { quiet: true })) {
+    step(`committing v${version} on ${branch}`);
+    sh('git', ['commit', '-q', '-F', path.resolve(o.message)]);
+  } else step('nothing new to commit; continuing with the last commit');
   for (let i = 0, wait = 2000; ; i++, wait *= 2) {
     try { sh('git', ['push', '-q', '-u', 'origin', branch]); break; } catch (e) { if (i >= 3) fail('push failed'); step(`push failed, retrying in ${wait / 1000}s`); await sleep(wait); }
   }
@@ -96,7 +98,9 @@ async function ship(o) {
   step('waiting for the tests on GitHub');
   let checks = '';
   for (let i = 0; i < 80; i++) {
-    const runs = JSON.parse(sh('gh', ['api', `repos/${repo}/commits/${sha}/check-runs`], { quiet: true })).check_runs || [];
+    let runs = [];
+    try { runs = JSON.parse(sh('gh', ['api', `repos/${repo}/commits/${sha}/check-runs`], { quiet: true })).check_runs || []; }
+    catch { await sleep(15000); continue; } // a network blip: just ask again
     checks = runs.map(r => `${r.name}=${r.status}/${r.conclusion}`).join(' ');
     if (runs.length && runs.every(r => r.status === 'completed')) break;
     await sleep(15000);

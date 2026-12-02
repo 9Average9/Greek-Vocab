@@ -951,7 +951,7 @@ function _rhwRender(strongs) {
     const counted = stats.renderings.reduce((x, r) => x + r.count, 0);
     const withText = Math.max(1, stats.total - stats.noText);
     const top = stats.renderings[0];
-    body = `<p class="ws-note"><b>${esc(sel === 'BSB' ? 'The BSB (and MSB)' : sel)}</b> renders it <b>${stats.renderings.length}</b> way${stats.renderings.length === 1 ? '' : 's'} across ${counted.toLocaleString()} Old Testament use${counted === 1 ? '' : 's'}${top ? `, most often “${esc(top.text)}” (${Math.round(100 * top.count / Math.max(1, counted))}%)` : ''}.</p>
+    body = `<p class="ws-note"><b>${esc(sel === 'BSB' ? 'The BSB (and MSB)' : sel)}</b> renders it <b>${stats.renderings.length}</b> way${stats.renderings.length === 1 ? '' : 's'} across ${counted.toLocaleString()}${(() => { const t = window.RhemaHebrewOcc?.[strongs]?.total; return t && t > counted ? ` of its ${t.toLocaleString()}` : ''; })()} Old Testament use${counted === 1 ? '' : 's'}${top ? `, most often “${esc(top.text)}” (${Math.round(100 * top.count / Math.max(1, counted))}%)` : ''}.</p>
       <div class="xlv-host" id="${_rhwHost.get(String(strongs))}-xlv"></div>
       <div class="xlv-acc"><span class="material-symbols-outlined">verified</span><span>${sel === 'BSB' ? `From the Berean translators’ word-by-word tables: ${counted.toLocaleString()} of ${withText.toLocaleString()} uses have an English word of their own.` : `Matched word for word in ${esc(sel)}’s own text: ${counted.toLocaleString()} of ${withText.toLocaleString()} uses (${Math.round(100 * counted / withText)}%). Only these are in the chart.`}</span></div>
       <p class="ws-fine">${[
@@ -1059,9 +1059,13 @@ function _rhemaFillHebrewStudy(elId, strongs, uid) {
     if (uid && document.getElementById(uid)) {
       // The answer card's one-line glance, then each card's own content.
       const glance = document.getElementById(`${uid}-glance`);
-      if (glance && st) {
-        const topBook = Object.entries(st.b || {})[0];
-        glance.innerHTML = [`${st.n.toLocaleString()}× in the Hebrew OT`, topBook ? `most in ${esc(_rhemaBookName(topBook[0]))}` : '']
+      // The count of the Hebrew text itself (as on the Occurrences tab and in
+      // the word study), not the Berean tables' (which can differ by a few).
+      const occ = window.RhemaHebrewOcc?.[strongs];
+      const total = occ?.total ?? st?.n;
+      if (glance && total) {
+        const topBook = Object.entries(occ?.books || st?.b || {}).sort((a, b) => b[1] - a[1])[0];
+        glance.innerHTML = [`${total.toLocaleString()}× in the Hebrew OT`, topBook ? `most in ${esc(_rhemaBookName(topBook[0]))}` : '']
           .filter(Boolean).map(x => `<span>${x}</span>`).join('');
       }
       const put = (id, items) => {
@@ -1152,6 +1156,93 @@ const RHD_CARDS = [
   { id: 'forms', label: 'Forms', icon: 'category' },
   { id: 'where', label: 'Where it’s used', icon: 'travel_explore' },
 ];
+// ── Hebrew word sheet: this verse ─────────────────────────────────────────────
+// The tapped word in its verse: its English here (Berean tables), which of its
+// meanings this verse uses (js/reader/hebrew-senses.js), how the reader's own
+// Bible words it, and the Septuagint's Greek word for it in the same verse
+// (data/lxx-here, from MACULA Hebrew's word links; scripts/build-lxx-here.js).
+const RHEMA_LXX_HERE_VERSION = '3.0.682';
+const _rhemaLxxHereData = new Map();
+const _rhemaLxxHereLoading = new Map();
+function _rhemaLoadLxxHere(book) {
+  if (_rhemaLxxHereData.has(book)) return Promise.resolve(_rhemaLxxHereData.get(book));
+  let p = _rhemaLxxHereLoading.get(book);
+  if (!p) {
+    p = fetch(`data/lxx-here/${encodeURIComponent(book)}.json?v=${RHEMA_LXX_HERE_VERSION}`)
+      .then(r => (r.ok ? r.json() : null)).catch(() => null)
+      .then(d => { _rhemaLxxHereLoading.delete(book); if (d) _rhemaLxxHereData.set(book, d); return d; });
+    _rhemaLxxHereLoading.set(book, p);
+  }
+  return p;
+}
+// The word-sheet context for this Hebrew word, if it was tapped in a verse.
+function _rhemaHebWordCtx(strongs) {
+  const c = window._rhemaWordCtx;
+  return c && String(c.strongs) === String(strongs) && isRhemaOTBook(c.book) && c.chapter != null ? c : null;
+}
+// "Isaiah 53:5" for the Hebrew numbering oc:ov (the English address).
+function _rhemaHebEngRefLabel(book, oc, ov) {
+  const m = _rhemaVersificationFor(book, 'hebrew');
+  const e = m?.o2e?.get(`${Number(oc)}:${Number(ov)}`) || `${Number(oc)}:${Number(ov)}`;
+  const [c, v] = e.split(':');
+  return `${_rhemaBookName(book) || book} ${c}${v === 'title' ? ' (title)' : `:${v}`}`;
+}
+// The Berean (BSB) English for the tapped word, without its bracketed helpers.
+function _rhemaHebCtxBsb(ctx) {
+  const il = ctx ? _rhemaHebILWord(ctx.book, ctx.chapter, ctx.verse, ctx.idx) : null;
+  return _rhemaHebPlain(il?.en);
+}
+// Which of the study's meanings (prose.senseLabels) this verse uses, or -1.
+function _rhemaHebSenseHere(entry, ctx) {
+  const labels = entry?.prose?.senseLabels || [];
+  if (!ctx || !entry?.senseKeys || labels.length < 2 || typeof hebSenseFor !== 'function') return -1;
+  const i = hebSenseFor(entry.senseKeys, _rhemaHebCtxBsb(ctx));
+  return i >= 0 && i < labels.length ? i : -1;
+}
+function _rhemaHebMarkRange(root, si) {
+  root?.querySelectorAll('.rhd-range-p').forEach((el, i) => el.classList.toggle('on', i === si));
+}
+async function _rhdFillHere(uid, strongs, ctx) {
+  if (!ctx) return;
+  const esc = _escapeRhemaAttr;
+  const [entry, , here] = await Promise.all([
+    loadDeepHebrewLexiconEntry(strongs).catch(() => null),
+    _rhemaLoadHebIL(ctx.book).catch(() => null),
+    _rhemaLoadLxxHere(ctx.book),
+  ]);
+  const root = document.getElementById(uid);
+  if (!root) return;
+  const where = _rhemaHebEngRefLabel(ctx.book, ctx.chapter, ctx.verse);
+  const bsb = _rhemaHebCtxBsb(ctx);
+  const ans = document.getElementById(`${uid}-answer`);
+  if (ans && bsb) ans.innerHTML = `<span class="ws-answer-k">In ${esc(where)}</span><strong>${esc(bsb)}</strong>`;
+  // Meaning here: only when this verse's English clearly points to one meaning.
+  const labels = entry?.prose?.senseLabels || [];
+  const si = _rhemaHebSenseHere(entry, ctx);
+  const hs = document.getElementById(`${uid}-hsense`);
+  if (hs && si >= 0) {
+    const others = labels.filter((_, i) => i !== si);
+    hs.innerHTML = `<span class="ws-answer-k">Meaning here</span><div class="ws-hsense-b rhd-hsense-b"><b>${esc(labels[si])}</b> — picked from how this verse is translated. Elsewhere this word can mean: ${esc(others.join(' · '))}.</div>`;
+  }
+  _rhemaHebMarkRange(root, si);
+  // How the reader's own Bible words it.
+  const he = _rhemaHebEnglish(ctx.book, ctx.chapter, ctx.verse, ctx.idx);
+  const yours = document.getElementById(`${uid}-yours`);
+  if (yours && he?.text) yours.innerHTML = `<span class="ws-answer-k">Your ${esc(he.ver || 'BSB')}</span><span>“<b>${esc(he.text)}</b>”</span>`;
+  // The Septuagint's word for it in this verse.
+  const g = here?.[`${Number(ctx.chapter)}:${Number(ctx.verse)}`]?.[String(ctx.idx)];
+  const G = window.RhemaLexicon || {};
+  const lx = document.getElementById(`${uid}-lxxhere`);
+  if (lx && g && G[g[1]]) {
+    // Greek verbs are glossed in the first person ("I wound"): read as "to wound".
+    const gl = String(G[g[1]].gloss || G[g[1]].brief || '').split(/[,;]/)[0].trim()
+      .replace(/^I am\b/, 'to be').replace(/^I (?=[a-z])/, 'to ');
+    lx.innerHTML = `<span class="ws-answer-k">Septuagint here</span><button type="button" class="rhd-lxxhere-b" onclick="rhemaOpenGreekFromHebrew(${Number(g[1])})">` +
+      `<span class="rhd-lxxhere-g">${esc(g[0])}</span><span class="rhd-lxxhere-d">The Greek Old Testament’s word in this verse: from <b>${esc(G[g[1]].lemma || '')}</b>${gl ? `, “${esc(gl)}”` : ''}</span>` +
+      `<span class="material-symbols-outlined">chevron_right</span></button>`;
+  }
+}
+
 function renderHebrewDefinition(strongs) {
   const lex = (window.RhemaHebrewLexicon || {})[strongs];
   if (!lex) return `<p style="opacity:.5;font-size:.85rem">No Hebrew lexicon entry loaded yet.</p>`;
@@ -1160,8 +1251,10 @@ function renderHebrewDefinition(strongs) {
   const answerId = `rhemaDeepAnswer-${strongs}-${_deepAnswerSeq}`;
   const studyId = `rhemaHebStudy-${strongs}-${_deepAnswerSeq}`;
   setTimeout(() => _populateDeepAnswer(answerId, strongs, 'hebrew'), 0);
-  setTimeout(() => { _rhdRefresh(uid); _rhemaFillHebrewStudy(studyId, strongs, uid); }, 0);
+  const ctx = _rhemaHebWordCtx(strongs);
+  setTimeout(() => { _rhdRefresh(uid); _rhemaFillHebrewStudy(studyId, strongs, uid); _rhdFillHere(uid, strongs, ctx); }, 0);
   const quick = getRhemaQuickDefinition(lex);
+  const hereEn = ctx ? _rhemaHebCtxBsb(ctx) : '';
 
   // Meanings: BDB's senses (every homonym), else Strong's.
   const bdbEntry = (window.RhemaHebrewBDB || {})[parseInt(strongs, 10)];
@@ -1197,7 +1290,12 @@ function renderHebrewDefinition(strongs) {
         <span class="ws-translit">${esc(lex.pronounce || lex.translit || '')}</span>
         <span class="ws-hero-r"><span class="ws-g">H${esc(strongs)}</span></span>
       </div>
-      ${quick ? `<div class="ws-answer"><span class="ws-answer-k">Quick definition</span><strong>${esc(quick)}</strong></div>` : ''}
+      <div class="ws-answer" id="${uid}-answer">${hereEn
+        ? `<span class="ws-answer-k">In ${esc(_rhemaHebEngRefLabel(ctx.book, ctx.chapter, ctx.verse))}</span><strong>${esc(hereEn)}</strong>`
+        : quick ? `<span class="ws-answer-k">Quick definition</span><strong>${esc(quick)}</strong>` : ''}</div>
+      <div class="ws-hsense" id="${uid}-hsense"></div>
+      <div class="ws-yours" id="${uid}-yours"></div>
+      <div class="rhd-lxxhere" id="${uid}-lxxhere"></div>
       <div class="rhema-deep-answer hidden" id="${answerId}"></div>
       <div class="ws-glance rhd-glance" id="${uid}-glance"></div>
     </div>

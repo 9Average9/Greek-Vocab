@@ -583,7 +583,8 @@ const DEEP_LEXICON_VERSION = '3.0.679';
 const _deepLexiconShards = new Map(); // shard lo-number → Promise<object|null>
 const _deepLexiconData = new Map();   // shard lo-number → resolved shard (sync access)
 
-const DEEP_HEBREW_LEXICON_VERSION = '3.0.592';
+// Bump when data/deep-hebrew-lexicon changes: the files are cached for good under this version.
+const DEEP_HEBREW_LEXICON_VERSION = '3.0.682';
 const _deepHebrewShards = new Map();  // shardFile → Promise<object|null>
 const _deepHebrewData = new Map();    // shardFile → resolved shard (sync access)
 let _deepHebrewShardIndex = null;     // [{file, from, to}] loaded from index.json
@@ -1147,7 +1148,10 @@ function _populateDeepAnswer(elId, strongs, layer) {
         lines.push(`<div class="rhema-deep-answer-main">${esc(prose.def)}</div>`);
       }
       if (prose.senseLabels && prose.senseLabels.length) {
-        lines.push(`<div class="rhema-deep-answer-sub">Range of meaning: ${esc(prose.senseLabels.join(' · '))}</div>`);
+        // The meaning this verse uses is highlighted (when the verse's English
+        // clearly points to one; see _rhemaHebSenseHere).
+        const si = typeof _rhemaHebSenseHere === 'function' ? _rhemaHebSenseHere(entry, _rhemaHebWordCtx(strongs)) : -1;
+        lines.push(`<div class="rhd-range">${prose.senseLabels.map((l, i) => `<span class="rhd-range-p${i === si ? ' on' : ''}">${esc(l)}</span>`).join('')}</div>`);
       }
       // Usage counts and the Septuagint's Greek now come from the Hebrew Word
       // Study below (counted from the Berean tables). The old "why" lines

@@ -37,6 +37,8 @@ Code that does something when the app starts (listeners, start-up calls,
   word, interpretations, the English dictionary, morphology, data loading, the
   reader shell and panels, the side menu, copy mode and pickers, the top bar
   and scrolling, verse rendering, syntax, the word sheet, Hebrew, and the lexicon.
+  `reader/hebrew-senses.js` is new code, not moved: the "Meaning here" matcher
+  for Hebrew words, shared with `scripts/build-hebrew-senses.js`.
 - `navigation.js`, `home.js`, `launch.js`, `account.js`, `startup.js`,
   `tours.js`, `sermons.js`, `desktop.js`, `multi-view.js`: the app's frame
   and the remaining tools.

@@ -306,10 +306,31 @@
   // One card that answers "what does this word mean here?" before anything
   // else: the meaning in this verse, how the reader's own Bible words it, the
   // one-sentence summary, and — only when it matters — that it's debated.
+  // The English the Berean word tables give this word in this verse
+  // ("purpose"), or '' when the tables aren't loaded or give it no word.
+  function _ctxEnglish(ctx) {
+    if (!ctx || !window.RhemaBSBAlign || !isRhemaNTBook(ctx.book) || typeof _rhemaBsbEnglishForTokens !== 'function') return '';
+    const words = ((_rhemaText()?.[ctx.book] || {})[ctx.chapter] || {})[ctx.verse];
+    if (!words || !words[ctx.idx]) return '';
+    try { return _rhemaHebPlain((_rhemaBsbEnglishForTokens(words, ctx.book, ctx.chapter, ctx.verse) || [])[ctx.idx]); } catch (e) { return ''; }
+  }
+  // Headline "In Romans 8:28: purpose" — the in-context English, not the
+  // word's first dictionary gloss ("show-bread"). Filled in once the tables
+  // arrive when the sheet opened before them.
+  function _fillHeroGloss(uid, ctx) {
+    if (!ctx || window.RhemaBSBAlign || !isRhemaNTBook(ctx.book) || typeof _ensureRhemaBsbAlign !== 'function') return;
+    _ensureRhemaBsbAlign().then(() => {
+      const text = _ctxEnglish(ctx);
+      const el = document.getElementById(`${uid}-hgloss`);
+      if (text && el) el.textContent = text;
+    });
+  }
   function heroHtml(strongs, lex, decision, ctx, occ, uid) {
     const where = ctx ? `${_rhemaBookName(ctx.book) || ctx.book} ${ctx.chapter}:${ctx.verse}` : '';
-    const gloss = decision.gloss || decision.definition || '';
-    const form = decision.inflectedGloss && decision.inflectedGloss !== gloss ? decision.inflectedGloss : '';
+    const ctxEng = where ? _ctxEnglish(ctx) : '';
+    const gloss = ctxEng || decision.gloss || decision.definition || '';
+    if (where) setTimeout(() => _fillHeroGloss(uid, ctx), 0);
+    const form = !ctxEng && decision.inflectedGloss && decision.inflectedGloss !== gloss ? decision.inflectedGloss : '';
     const stats = [];
     if (occ?.total) stats.push(`${occ.total.toLocaleString()}× in the NT`);
     return `<div class="ws-hero">
@@ -318,7 +339,7 @@
         <span class="ws-translit">${esc(lex.translit || '')}</span>
         <span class="ws-hero-r"><button type="button" class="ws-help" onclick="rhemaWordStudyTour('${uid}',true)" title="How this works" aria-label="How this works">?</button><span class="ws-g">${esc(typeof _rhemaGreekNumLabel === 'function' ? _rhemaGreekNumLabel(strongs) : `G${strongs}`)}</span></span>
       </div>
-      ${gloss ? `<div class="ws-answer"><span class="ws-answer-k">${where ? `In ${esc(where)}` : 'Core meaning'}</span><strong>${esc(gloss)}</strong>${form ? `<span class="ws-form">this form: ${esc(form)}</span>` : ''}</div>` : ''}
+      ${gloss ? `<div class="ws-answer"><span class="ws-answer-k">${where ? `In ${esc(where)}` : 'Core meaning'}</span><strong id="${uid}-hgloss">${esc(gloss)}</strong>${form ? `<span class="ws-form">this form: ${esc(form)}</span>` : ''}</div>` : ''}
       <div class="ws-hsense" id="${uid}-hsense"></div>
       <div class="ws-yours" id="${uid}-yours"></div>
       <div class="ws-def" id="${uid}-def"><span class="ws-shimmer"></span></div>
