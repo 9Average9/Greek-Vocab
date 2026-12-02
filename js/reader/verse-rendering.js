@@ -622,7 +622,7 @@ function renderRhemaVerse() {
     // Psalm 151 — the English pane explains instead).
     const englishNums = isOT
       ? Object.keys((_rhemaEnglishData()?.[_rhemaBook] || {})[String(_rhemaChapter)] || {}).map(Number).filter(n => n > 0).sort((a, b) => a - b)
-      : verseNums;
+      : _rhemaNTEnglishVerseNums(_rhemaBook, _rhemaChapter, verseNums);
     const origNote = isOT ? _rhemaOrigNoteHtml(_rhemaBook, _rhemaChapter, origList, vmap) : '';
     const engNote = isOT ? _rhemaEngNoteHtml(_rhemaBook, _rhemaChapter, englishNums.length > 0, origList.length > 0) : '';
     const T = _rhemaText()[_rhemaBook] || {};

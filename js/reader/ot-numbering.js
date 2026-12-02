@@ -173,7 +173,23 @@ function _rhemaVerseList(book, chapter) {
     const eng = Object.keys((_rhemaEnglishData()?.[book] || {})[String(chapter)] || {}).map(Number).filter(n => n > 0);
     if (eng.length) return eng.sort((a, b) => a - b).map(String);
   }
-  return Object.keys((_rhemaText()[book] || {})[chapter] || {}).map(Number).sort((a, b) => a - b).map(String);
+  const greek = Object.keys((_rhemaText()[book] || {})[chapter] || {}).map(Number);
+  return _rhemaNTEnglishVerseNums(book, chapter, greek).map(String);
+}
+
+// New Testament verses for the English pane and the verse pickers: the Greek
+// text's verses plus any the English has that this Greek text numbers
+// differently or leaves out (the Berean's Romans 16:25-27 against the Majority
+// text's 14:24-26; Acts 19:41, 2 Corinthians 13:14 and John 7:53-8:11 against
+// the critical text), so no English verse is ever left off the page.
+function _rhemaNTEnglishVerseNums(book, chapter, greekNums) {
+  const set = new Set((greekNums || []).map(Number).filter(n => n > 0));
+  const addKeys = (chap) => Object.keys(chap || {}).forEach(k => { const n = Number(k); if (n > 0) set.add(n); });
+  addKeys((_rhemaEnglishData()?.[book] || {})[String(Number(chapter))]);
+  if (typeof _rhemaReaderVersionIsApi === 'function' && _rhemaReaderVersionIsApi() && typeof _vsChapterFromMemory === 'function') {
+    addKeys(_vsChapterFromMemory(_rhemaReaderVersion(), book, chapter));
+  }
+  return [...set].sort((a, b) => a - b);
 }
 
 // Every chapter of every book, fixed (English numbering). Used until the
