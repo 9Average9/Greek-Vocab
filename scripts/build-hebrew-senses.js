@@ -19,7 +19,7 @@ const DRY = process.argv.includes('--dry');
 const D = path.join(ROOT, 'data', 'deep-hebrew-lexicon');
 const sb = {};
 vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'js/reader/hebrew-senses.js'), 'utf8'), sb);
-const { hebSenseFor, _hebSenseStem } = sb;
+const { hebSenseFor, hebSenseAround, _hebSenseStem } = sb;
 
 const keys = {};
 for (const line of fs.readFileSync(path.join(ROOT, 'data', 'hebrew-sense-keys.jsonl'), 'utf8').split('\n')) {
@@ -56,7 +56,7 @@ for (const book of window.RhemaHebrewOT.books || Object.keys(T)) {
     const en = String(IL[c]?.[v]?.[i]?.[0] || '').replace(/\[[^\]]*\]\s*/g, '').replace(/[{}]/g, '').trim();
     const st = (stats[s] = stats[s] || [0, 0]);
     st[1]++;
-    const k = en ? hebSenseFor(keys[s], en) : -1;
+    const k = en ? hebSenseFor(keys[s], en, hebSenseAround(IL[c]?.[v], i)) : -1;
     const u = (uses[s] = uses[s] || { n: keys[s].map(() => 0), u: 0, refs: keys[s].map(() => []), seen: keys[s].map(() => new Set()), ren: keys[s].map(() => new Map()) });
     if (k < 0) { u.u++; return; }
     st[0]++;

@@ -1196,7 +1196,8 @@ function _rhemaHebCtxBsb(ctx) {
 function _rhemaHebSenseHere(entry, ctx) {
   const labels = entry?.prose?.senseLabels || [];
   if (!ctx || !entry?.senseKeys || labels.length < 2 || typeof hebSenseFor !== 'function') return -1;
-  const i = hebSenseFor(entry.senseKeys, _rhemaHebCtxBsb(ctx));
+  const row = _rhemaHebILData(ctx.book)?.[String(ctx.chapter)]?.[String(ctx.verse)];
+  const i = hebSenseFor(entry.senseKeys, _rhemaHebCtxBsb(ctx), typeof hebSenseAround === 'function' ? hebSenseAround(row, Number(ctx.idx)) : null);
   return i >= 0 && i < labels.length ? i : -1;
 }
 function _rhemaHebMarkRange(root, si) {
