@@ -27,7 +27,8 @@ Repeat `--note` for more than one bullet.
 - brings the branch up to date with main;
 - waits until the new version is live on GitHub Pages.
 
-Both halves stop at the first problem.
+Both halves stop at the first problem. If `ship` is interrupted, run it again: it
+skips the commit when there is nothing new and picks up where it left off.
 
 ## Release helpers
 
