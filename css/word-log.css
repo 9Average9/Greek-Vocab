@@ -208,6 +208,15 @@ html.kb-open .wl-page { height: var(--app-vh, 100%); }
 }
 .wl-overlay:has(.wl-page) { background: #081a33; }
 .wl-overlay:has(.wl-page[data-lang="hebrew"]) { background: #1f150e; }
+/* iPhone: a full-screen fixed page can stop short of the home-indicator strip,
+   which then shows the app's own background (a blue bar under the Hebrew page).
+   Reach the whole screen there, and while the library is open paint the page
+   behind it in the library's color so no gap can show a different color. */
+@supports (-webkit-touch-callout: none) {
+  .wl-overlay:has(.wl-page) { min-height: 100lvh; }
+}
+html:has(.wl-overlay.open .wl-page), html:has(.wl-overlay.open .wl-page) body { background: #081a33; }
+html:has(.wl-overlay.open .wl-page[data-lang="hebrew"]), html:has(.wl-overlay.open .wl-page[data-lang="hebrew"]) body { background: #1f150e; }
 .wl-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 28px); }
 
 /* Hero: scenery, top bar, language tabs, title */
