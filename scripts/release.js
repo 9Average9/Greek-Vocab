@@ -98,7 +98,9 @@ async function ship(o) {
   step('waiting for the tests on GitHub');
   let checks = '';
   for (let i = 0; i < 80; i++) {
-    const runs = JSON.parse(sh('gh', ['api', `repos/${repo}/commits/${sha}/check-runs`], { quiet: true })).check_runs || [];
+    let runs = [];
+    try { runs = JSON.parse(sh('gh', ['api', `repos/${repo}/commits/${sha}/check-runs`], { quiet: true })).check_runs || []; }
+    catch { await sleep(15000); continue; } // a network blip: just ask again
     checks = runs.map(r => `${r.name}=${r.status}/${r.conclusion}`).join(' ');
     if (runs.length && runs.every(r => r.status === 'completed')) break;
     await sleep(15000);
