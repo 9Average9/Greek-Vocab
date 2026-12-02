@@ -148,6 +148,7 @@ const FILES_TO_CACHE = [
   "./js/sermons.js?v=3.0.681",
   "./js/desktop.js?v=3.0.681",
   "./js/multi-view.js?v=3.0.681",
+  "./js/reader/hebrew-senses.js?v=3.0.681",
   "./rhema-word-study.js?v=3.0.681",
   "./rhema-grammar-search.js?v=3.0.681",
   "./rhema-xl-views.js?v=3.0.681",
