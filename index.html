@@ -4511,6 +4511,7 @@ Verb Endings
 <script src="js/data/bible-journeys.js?v=3.0.683"></script>
 <script src="js/data/greek-advanced-checks.js?v=3.0.683"></script>
 <script src="js/studies.js?v=3.0.683"></script>
+<script src="js/word-library-search.js?v=3.0.683"></script>
 <script src="js/study-community.js?v=3.0.683"></script>
 <script src="js/maps.js?v=3.0.683"></script>
 <script src="js/reading-plan.js?v=3.0.683"></script>
@@ -4988,7 +4989,7 @@ Save
 <div class="wl-search-row">
 <div class="wl-search-pill">
 <span class="material-symbols-outlined wl-search-icon">search</span>
-<input autocomplete="off" autocorrect="off" class="wl-search-input" dir="auto" id="wlSearchInput" onfocus="if(isWlGreekKeyboardActive())this.blur()" oninput="wlOnSearch(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();wlOnSearch(this.value);this.blur();}" placeholder="Search Greek or transliteration…" spellcheck="false" type="text"/>
+<input autocomplete="off" autocorrect="off" class="wl-search-input" dir="auto" id="wlSearchInput" onfocus="if(isWlGreekKeyboardActive())this.blur()" ontouchend="wlFocusStill(event)" oninput="wlOnSearch(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();wlOnSearch(this.value);this.blur();}" placeholder="Search Greek or transliteration…" spellcheck="false" type="text"/>
 <button class="wl-paste-btn" id="wlPasteBtn" onclick="wlPaste()" title="Paste" aria-label="Paste"><span class="material-symbols-outlined">content_paste</span></button>
 <button class="wl-kbd-toggle" id="wlKbdToggleBtn" onclick="toggleWlKeyboard()" title="Greek keyboard" aria-label="Greek keyboard"><span class="wl-kbd-icon">α</span></button>
 <button class="wl-search-go" id="wlSearchGo" onclick="wlSearchNow()">Search</button>

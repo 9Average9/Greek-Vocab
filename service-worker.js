@@ -105,6 +105,7 @@ const FILES_TO_CACHE = [
   "./js/data/bible-journeys.js?v=3.0.683",
   "./js/data/greek-advanced-checks.js?v=3.0.683",
   "./js/studies.js?v=3.0.683",
+  "./js/word-library-search.js?v=3.0.683",
   "./js/study-community.js?v=3.0.683",
   "./js/maps.js?v=3.0.683",
   "./js/reading-plan.js?v=3.0.683",
