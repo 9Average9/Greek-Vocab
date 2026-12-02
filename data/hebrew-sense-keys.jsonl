@@ -549,6 +549,557 @@
 {"s":1760,"keys":[["pushed","push","thrust","stumble"],["exiles","dispersed","outcasts","driven away","drives them away","banished"],["thrown down","tottering","overthrown","toppled","fall"]]}
 {"s":1763,"keys":[["fear","afraid","feared","frightened","tremble"],["terrifying","awesome","dreadful","terrible"]]}
 {"s":1765,"keys":[["hurried","rushed","hasten","haste"],["spurred on","pressed on","driven","pressed","urged"]]}
+{"s":1766,"keys":[["press","pressed","thrust","jostle","push","pushed","urge","hasten"],["oppress","oppressed","afflict","afflicted","vex","vexed","harass"]]}
+{"s":1767,"keys":[["enough","sufficient","sufficiency","need","adequate","best"],["plenty","abundance","abundant","much","swarm","overflow"],["measure","due","proportion","whenever","every time","often","lashes"]]}
+{"s":1777,"keys":[["judge","judges","judged","judgment","justice","execute","sentence"],["plead","cause","defend","contend","argue","arguing","took up","vindicate","vindicated","advocate"],["govern","governs","governed","rule","rules","ruled","administer"]]}
+{"s":1779,"keys":[["judgment","justice","sentence","verdict","judge","fair","fair treatment"],["cause","case","lawsuit","lawsuits","plea","suit"],["quarrel","quarreling","strife","dispute","contention"]]}
+{"s":1790,"keys":[["crush","crushes","crushed","broken","broken down"],["oppressed","oppress","afflicted","afflict","downtrodden"]]}
+{"s":1792,"keys":[["crush","crushed","crushing","break","broken","bruise","bruised","beat"],["dejected","oppress","oppressed","downcast","depressed"],["contrite","humbled","humble","humbles","lowly"]]}
+{"s":1793,"keys":[["dust","crushed","crush","ground","oppressed"],["contrite","humble","penitent"]]}
+{"s":1794,"keys":[["crushed","crush","collapse"],["contrite","broken","brokenhearted"]]}
+{"s":1800,"keys":[["poor","poorest","destitute","needy","pauper"],["weak","weakest","weaker","feeble","frail","thin"],["helpless","humble","lowly","depressed","disadvantaged","downtrodden"]]}
+{"s":1802,"keys":[["draw","drew","drawn","draws","water","bucket"],["lifted","lift","rescue","deliver","raised"]]}
+{"s":1803,"keys":[["hair","loom","locks","thread"],["poorest","poor","poverty","destitute","lowly"]]}
+{"s":1804,"keys":[["churning","churn","stir","stirring","disturb","trouble"],["muddy","muddied","foul","fouled","murky"]]}
+{"s":1805,"keys":[["bucket","buckets","pail"],[]]}
+{"s":1809,"keys":[["weak","helpless","limp","feeble","dangle","dangles","hanging","languish"],["fade","trickle","dry","dried","drained","depleted","dwindle"],["impoverished","brought","brought low","low","poor","oppressed"]]}
+{"s":1811,"keys":[["leak","leaks","leaking","drip","drips","dripping"],["melt","melts","melted","weep","weeps","tears","pour","pour out","sorrow"]]}
+{"s":1812,"keys":[["dripping","drip","leak","leaking","rain"],[]]}
+{"s":1814,"keys":[["pursue","pursued","pursuit","chase","chased","hotly"],["burn","burning","fire","inflamed","inflame","kindle","kindled","ablaze"]]}
+{"s":1817,"keys":[["door","doors","doorway","panels","panel","jaws"],["gate","gates"],["lid","cover","column","columns"]]}
+{"s":1818,"keys":[["blood","bleeding","bled","bloody"],["bloodshed","bloodguilt","guilt","guilty","murder","bloodthirsty","bloodstained","slaughter"],["grape","grapes","wine","juice"]]}
+{"s":1819,"keys":[["compare","compared","liken","parable","parables","equal","comparable"],["like","alike","resemble","resembled","resembles","similar"],["think","thought","planned","plan","intended","intend","intention","plotted","plot","imagine","contemplate","devise","devised","consider"]]}
+{"s":1820,"keys":[["silenced","silent","silence","dumb","cease","still","speechless"],["destroy","destroyed","perish","cut off","carried off","annihilated"],["ruined","ruin","undone","doomed"]]}
+{"s":1823,"keys":[["likeness","image","resemblance"],["model","pattern","form","figure","figures","sketch","design"],["like","looked like","similar","resembling"]]}
+{"s":1824,"keys":[["silent","silence","still","stillness","quiet"],["rest","prime","midst","cease","cut off"]]}
+{"s":1826,"keys":[["silent","silenced","silence","silently","quieted","quietly","quiet","hush","speechless","dumb"],["still","rest","cease","ceasing","stand still","stood still","stop","stopped","lie"],["wait","waiting","stunned","astonished","dismayed","motionless","stone"],["perish","destroyed","doomed","cut off","destroy","die","died"]]}
+{"s":1827,"keys":[["still","stillness","calm","calmed","quiet"],["whisper","whispering","silence","murmur","hushed","hush"]]}
+{"s":1828,"keys":[["dung","manure","refuse","garbage","excrement"],["disgrace","shame","contempt"]]}
+{"s":1835,"keys":[[],["tribe","danites","danite"],["far","laish","city"]]}
+{"s":1843,"keys":[["knowledge","understanding"],["opinion","know","think","view"]]}
+{"s":1844,"keys":[["knowledge","know","knows"],["understanding","understand","insight","discernment"]]}
+{"s":1846,"keys":[["extinguished","extinguish","goes out","put out","quenched","snuffed"],["vanishing","vanish","perish","expire","expired"]]}
+{"s":1847,"keys":[["knowledge"],["know","knew","perceive","perception","aware","awareness","notice","realize"],["counsel","wisdom","skill","prudence","discretion","insight","understanding"],["ignorance","ignorant","devoid","unknowingly","unintentionally","no knowledge","lack"]]}
+{"s":1849,"keys":[["knock","knocking","knocks","pound","pounding","beat","beating","strike"],["driven","drive","driven hard","overdrive","hard"]]}
+{"s":1851,"keys":[["thin","lean","gaunt","scrawny","withered"],["fine","finely","small","dwarf","dust","ground","little"]]}
+{"s":1854,"keys":[["crush","crushed","break","pieces","break to pieces","shatter"],["ground","grind","fine","finely","beaten"],["powder","dust","pulverize","pulverized"]]}
+{"s":1855,"keys":[["crush","crushed","crushing","powder","trample"],["shatter","shattered","shatters","pieces","break","broke","broken"]]}
+{"s":1856,"keys":[["pierce","pierced","stab","stabbed","wounded","wound","kill","killed","slain"],["run through","ran through","drove through","thrust","thrust through","run","ran","drove"]]}
+{"s":1860,"keys":[["horror","abhorrence","abhorrent","loathsome","disgust","repulsive"],["contempt","scorn","derision","disdain"]]}
+{"s":1864,"keys":[["south","southward","southern","side"],["wind","south wind"]]}
+{"s":1865,"keys":[["liberty","freedom","release","free","liberation"],["liquid","flowing","pure","myrrh"]]}
+{"s":1869,"keys":[["tread","treads","trod","trodden","treading","walk","walked","set foot","step","steps","foot","guide","guides","lead","led"],["bend","bent","bends","draw","drew","drawing","aim","archers","bow","string"],["trample","trampled","tramples","march","overtook","conquer","subdue"]]}
+{"s":1870,"keys":[["road","roads","path","paths","highway","street","route"],["journey","journeys","travel","traveling","trip","expedition"],["ways","conduct","behavior","deeds","doings","life","practice","practices"],["toward","towards","direction","manner","custom","facing"]]}
+{"s":1875,"keys":[["seek","sought","seeking","search","searched","look","cares","care"],["inquire","inquires","inquired","consult","consulted","consulting","investigate","ask","asked"],["require","required","demand","demanded","account","accounting","accountable","avenge","avenged","exact"],["worship","devotion","devoted","resort"]]}
+{"s":1877,"keys":[["grass","tender"],["sprouts","sprouting","sprout","shoots","green shoots","sprouting grass","growth","new growth"],["vegetation","green","plants","herbs","greenery","verdure"]]}
+{"s":1878,"keys":[["prosper","prospers","fat","fattened","grow fat","thrive","soaked","favorably","look favorably"],["satisfied","satisfy","nourishes","nourish","anoint","anointed","enrich","refresh","drips"],["remove","removing","ashes","ash"]]}
+{"s":1879,"keys":[["fat","healthy","flourishing","thriving","vigorous","nourished"],["rich","fertile","richness"]]}
+{"s":1880,"keys":[["ashes","ash","grease"],["richness","abundance","plenty","richest","foods","abundantly","oil","rich","fatness"]]}
+{"s":1881,"keys":[["edict","edicts","decree","decrees","order","command"],["law","laws","statute","regulation","required","legal"]]}
+{"s":1882,"keys":[["decree","edict","order"],["law","laws","statute"]]}
+{"s":1889,"keys":[["fervor","ah","hurrah","triumph"],["aha","mock","mocking"]]}
+{"s":1891,"keys":[["worthless","vain","futile","useless"],["false hope","false hopes","false","delude","mislead"]]}
+{"s":1892,"keys":[["futile","futility","futilities","vain","vanity","empty","meaningless","emptiness"],["breath","vapor","mist","fleeting","transient","brief","puff"],["worthless","idols","dishonest","false","falsehood","lies","nonsense"]]}
+{"s":1897,"keys":[["mutter","mutters","murmur","utter","utters","uttering","speak","proclaim","whisper"],["meditate","meditates","ponder","ponders","reflect","think","muse","plot","plotting","devise","study"],["moan","moans","roaring","roar","growl","mourn","coo","lament","groan"]]}
+{"s":1898,"keys":[["remove","removed","separate"],["drive","drive away","driven","drove","expel","blow"]]}
+{"s":1899,"keys":[["sigh","mourning","groan","groaning","moan"],["rumbling","rumble","thunder","roar"],["utterance","word","speech","tale","saying"]]}
+{"s":1901,"keys":[["groaning","sighing","murmuring","groan","sigh"],["mused","muse","musing","meditation","complaint"]]}
+{"s":1902,"keys":[["higgaion","melody","music","resounding","sound","harp"],["meditation","murmuring","musing","murmur"],["scheme","schemes","scheming","plot","plots","device"]]}
+{"s":1905,"keys":[["hagrites","hagrite"],["hagri"]]}
+{"s":1908,"keys":[[],[]]}
+{"s":1913,"keys":[[],[]]}
+{"s":1915,"keys":[["trample","trampled","tread","trod","tread down"],["crush","crushed","underfoot"]]}
+{"s":1920,"keys":[["drive","driving","driven","drive out","remove","expel","thrust","thrust down","depose","denies","cast out"],["push","pushes","pushed","shove","shoved","jostle","knock"]]}
+{"s":1921,"keys":[["honor","honored","respect","defer","deference","splendor","glorious"],["favoritism","favor","partiality","partial","show favoritism"],["exalt","exalt yourself","boast","pride","proud"]]}
+{"s":1925,"keys":[["glory","honor","splendor"],[]]}
+{"s":1926,"keys":[["majesty","majestic","royal","nobles","grandeur"],["splendor","beauty","beautiful","radiance","adornment","splendid","lovely"],["honor","glory","glorious","blessing","dignity"]]}
+{"s":1927,"keys":[["splendor","beauty","majesty","holiness"],["attire","adornment","array","garments","robes","adorned"]]}
+{"s":1931,"keys":[["he","she","it","they","himself","herself","itself","themselves","who","and he","but he","while he","then he","and she","and it"],["is","am","are","that is","is he","am he","it is"],["that","this","same","very","on that","at that","in that","and that","that same","of that","that day","those"]]}
+{"s":1932,"keys":[["he","she","it","himself"],["that","this"],["the"]]}
+{"s":1934,"keys":[["happen","exist","became","become","remained","remain","stay","come to pass"],["continued","kept","would"]]}
+{"s":1935,"keys":[["majesty","majestic","royal","authority","grandeur"],["splendor","glory","splendid","glorious","radiance","beauty"],["honor","honors","excellence","vigor","dignity","proud"]]}
+{"s":1942,"keys":[["craving","desire","desires","lust","greed"],["destruction","calamity","ruin","danger","deadly","destructive","disaster","catastrophe"],["malice","corrupt","evil","wickedness","wicked","mischief","perverse"]]}
+{"s":1945,"keys":[["alas","ah","lament","awful","oh"],["woe"],["get up","come","ho","hey"]]}
+{"s":1947,"keys":[["madness","insanity","mad"],["folly","foolishness","reckless","recklessness"]]}
+{"s":1949,"keys":[["noisy","rings","rings out","shook","roar","uproar","tumult","resound","distraught"],["stirred","commotion","stir","astir","town","city"]]}
+{"s":1952,"keys":[["wealth","riches","rich","treasure","fortune","profit"],["goods","possession","possessions","substance","property"],["enough","sufficient","plenty"]]}
+{"s":1959,"keys":[["joy","cheering","harvest","treading","treaders","vintage","grape","grapes"],["triumphant","battle","battle cry","war","war cry","victory"]]}
+{"s":1961,"keys":[["exist","existed","exists","lived","live","remain","remained","be","is","are","am","was","were"],["become","became","becomes","turn","turned","turned into"],["came","happen","happened","occurred","came to pass","took place"]]}
+{"s":1964,"keys":[["temple","sanctuary","hall","main hall","outer sanctuary","inner sanctuary","nave"],["palace","palaces","royal"]]}
+{"s":1965,"keys":[["temple","sanctuary","hall"],["palace","palaces","royal"]]}
+{"s":1973,"keys":[["beyond","far","away","far away","outside","yonder","further"],["on","onward","forward","continuing","henceforth","thereafter","then"]]}
+{"s":1974,"keys":[["festival","rejoicing","celebration","feast"],["praise","praise offering","thanksgiving","offering"]]}
+{"s":1979,"keys":[["walking","movement","steps","advance","affairs","ways","going","goings"],["procession","processions","march"],["travelers","caravan","caravans","company","traders"]]}
+{"s":1980,"keys":[["go","went","gone","goes","going","travel","traveled","journey","depart","departed","marched","flow","flowed"],["walk","walks","walked","walking","follow","followed","follows","live","lived","conduct"],["continue","continued","continues","kept","grew","increasingly","more and more","hold","greater"]]}
+{"s":1982,"keys":[["traveler","wayfarer","visitor","traveller"],["flowing","flow","passing"]]}
+{"s":1984,"keys":[["praise","praised","praises","praising","hallelujah","commended","commend","cheering"],["boast","boasts","boasting","glory","proud","pride","arrogant"],["shine","shines","shining","flash","light","renown","renowned","famous","celebrated"],["madness","mad","feigned","rave","raving","fool","fools","foolish","insane","madmen"]]}
+{"s":1986,"keys":[["strike","struck","strikes","smite","smote","hit"],["hammer","beat","smashing","smash","thundered","pound","pounded","trampled","broke","broken"],["overcome","conquer","conquered","overpowered","subdue","defeated"]]}
+{"s":1988,"keys":[["here","here and now"],["closer","far","hither","this place","near","approach","you here","come here"]]}
+{"s":1993,"keys":[["roar","roars","roaring","loud","snarling","growl","pounded","pounds","howl"],["laments","lament","unease","groaned","groan","cry out","yearns","moaning","moan","troubled","distressed","anguish","disturbed"],["uproar","concourse","bustles","brawler","commotion","tumult","crowd","rage","busy"]]}
+{"s":1995,"keys":[["army","multitude","multitudes","crowds","crowd","many","troops","population","masses","horde","hordes"],["commotion","tumult","roar","noise","sound","din","heavy"],["wealth","abundance","riches","plenty"]]}
+{"s":1999,"keys":[["roar","roaring","sound","noise"],["tumult","commotion"]]}
+{"s":2000,"keys":[["rout","routed","panic","stampede"],["confusion","into confusion","confused","disorder"],["eliminate","crush","crushed","destroy","destroyed","afflicted","roll","roll over"]]}
+{"s":2005,"keys":[["behold","look","see","surely","indeed","lo","here","here i am","here is","here we are","see how"],["if","though","since","what if","but if","even if","whether"]]}
+{"s":2006,"keys":[["if","perhaps","but if","even if","see if"],["whether","or","or whether","either"]]}
+{"s":2008,"keys":[["here","there","hither","right","left","direction","side","this place","toward","opposite","down here","this side"],["since","thus","thus far","all along","that time","until"]]}
+{"s":2010,"keys":[["rest","relief","respite"],["tax","holiday","tax holiday","release","remission","amnesty"]]}
+{"s":2013,"keys":[["silent","silence"],["hush","quieted","still","quiet","peace"]]}
+{"s":2015,"keys":[["turn","turned","turns","turning","turn around","turned around","whirling","tumbling","got down","overtook","turned back"],["overthrew","overthrow","overturn","overturned","demolish","destroyed","destroy","ruin"],["changed","change","transformed","transform","turned into","became"],["opposite","reversed","reverse","perverse","perverted"]]}
+{"s":2016,"keys":[["reversal","reverse","perversity"],["opposite","contrary","different"]]}
+{"s":2022,"keys":[["mountain","mountains","mount","hill","hills","mountaintop"],["country","hill country","range","highlands"],["height","heights","elevation","lofty","exalted"]]}
+{"s":2026,"keys":[["slaughtered","slaughter","slain","slew","slays","battle"],["execute","executed","put to death","death"],["murder","murdered","murderer","assassinate","plot","plotting"]]}
+{"s":2027,"keys":[["slaughter","massacre","carnage"],["killing","slayed","slay","slain","killed","kill"]]}
+{"s":2028,"keys":[["slaughter"],["carnage","massacre","killing"]]}
+{"s":2029,"keys":[["pregnant","with child","child","expecting"],["conceive","conceived","conceives","conceiving","birth","gave birth"],["plot","devise","schemes","trouble","mischief","hatch","hatched","evil"]]}
+{"s":2030,"keys":[["pregnant","expectant","enlarged","conceive","conceived"],["with child","child","mothers"]]}
+{"s":2040,"keys":[["demolish","demolished","demolishes","break through","broken down","broke","shatter"],["overthrow","overthrew","overthrown","ousted","destroyers","destroy","destroyed"],["tear down","torn down","tears down","tear","torn","tears","raze","razed"]]}
+{"s":2048,"keys":[["mock","mocked","mocking","taunt","deride","derided","ridicule","trifle"],["cheat","cheated","deceive","deceitfully","deceived","deluded","delude","betray","betrays","trick"]]}
+{"s":2061,"keys":[["wolf","wolves"],["ravenous","ravenous wolf","fierce","savage","predator","prey"]]}
+{"s":2063,"keys":[["this","these","that","such","same","matter","this matter","this thing"],["thus","so","how","this is how","in this way","follows","as follows","like this"]]}
+{"s":2073,"keys":[["exalted","lofty","lofty abode","abode","places","place","dwelling"],["habitation","holy","heaven","heavens"]]}
+{"s":2074,"keys":[[],["tribe","territory","land","far"]]}
+{"s":2076,"keys":[["sacrifice","sacrificed","sacrifices","sacrificing","offer","offered","offering","offerings"],["slaughter","slaughtered","butcher","kill","killed","slay"]]}
+{"s":2077,"keys":[["sacrifice","sacrifices","offering","offerings","victim"],[]]}
+{"s":2084,"keys":[["buy","bought","purchase","acquire"],["stalling","stall","gain time","delay"]]}
+{"s":2086,"keys":[["arrogant","insolent","defiant"],["proud","presumptuous","willful","willful sins"]]}
+{"s":2087,"keys":[["arrogance","pride","arrogant","proud","insolence"],["presumptuously","presumption","presumptuous","defiance","defiant","willfully","insolently"]]}
+{"s":2088,"keys":[["this","these","that","here","such","same","following","very","both","sides","this very"],["one","another","other","it","he","this one","the other"]]}
+{"s":2091,"keys":[["gold","pure gold","hammered gold"],["golden","yellow","gleaming"]]}
+{"s":2094,"keys":[["warn","warned","warning","warns","heed","heeded","dissuade","admonish","admonished","caution"],["teach","taught","instruct","instructed","enlighten"],["shine","shines","shone","bright","brightness","radiance"]]}
+{"s":2098,"keys":[["this","that"],["who","which","whom","whose","against whom"]]}
+{"s":2100,"keys":[["discharge","gushed","gushed out","gush","bodily"],["land flowing","fruitful","milk","honey","flowing","overflowing"],["waste","waste away","pining","pine","wasting"]]}
+{"s":2102,"keys":[["arrogance","arrogant","arrogantly","proud","insolent","insolently"],["presumptuously","presumptuous","willfully","dares","dare","presume"],["defied","defy","defiance","rebel","rebelled","defiant"]]}
+{"s":2107,"keys":[["pour","pour out","lavish","lavishly","squander","spend"],["despise","despised","worthless","lightly","scorn"]]}
+{"s":2108,"keys":[["except","besides","but","apart","other than","but you","but me","but this one"],["only","alone","sole"]]}
+{"s":2111,"keys":[["tremble","trembled","trembling","shake","quake"],["disturb","disturbed","alarm","alarmed","fear","agitate","agitated","troubled","vex"]]}
+{"s":2113,"keys":[["terror","dread","fear"],["agitation","trembling","shaking","turmoil"],["horror","horrifying","object of horror","abhorrent"]]}
+{"s":2114,"keys":[["foreigner","foreigners","foreign","stranger","strangers","alien","aliens"],["unauthorized","outsider","outsiders","outside","layman","illegitimate"],["strange","repulsive","estranged","abandoned","unholy"],["adulteress","adulterous","adultery","forbidden","forbidden woman","immoral","wayward"]]}
+{"s":2115,"keys":[["squeezed","squeeze","press","pressed","wring","wrung","cleansed"],["crush","crushed","force","bound","closed"]]}
+{"s":2119,"keys":[["slither","slithering","crawl","crawling","creep","creeping","reptiles","vipers","serpents"],["timid","afraid","fear","dread","shy"]]}
+{"s":2122,"keys":[["dazzling","splendor","brightness","radiant","brilliance","bright"],["face","countenance","appearance","color","complexion"]]}
+{"s":2123,"keys":[["creatures","beasts","animals","wild"],["abundance","fullness","bounty","plenty"]]}
+{"s":2131,"keys":[["chains","fetters","shackles","bonds"],["firebrands","sparks","flaming","arrows","torches"]]}
+{"s":2132,"keys":[["tree","trees","olive tree","olive trees"],["fruit","berries","berry"],["grove","groves","olive grove","olive groves","yards","orchard","orchards"]]}
+{"s":2134,"keys":[["pure","clean","clear"],["innocent","sound","blameless","upright"]]}
+{"s":2135,"keys":[["pure","blameless","innocent","excuse","righteous","acquit"],["cleanse","cleansed","clean","wash"]]}
+{"s":2141,"keys":[["cleanse","clean","brighter","bright","clear"],["pure","purity"]]}
+{"s":2142,"keys":[["remember","remembered","remembers","remembering","recall","consider","think"],["invoke","invoked","mention","mentioning","mentioned","proclaim","praise","name"],["recorder","remind","reminded","reminder","record","bring to mind"]]}
+{"s":2143,"keys":[["memorial","commemoration","remembered","commemorate"],["memory","recollection","mention"],["name","renown","fame","legacy","endures","famous"]]}
+{"s":2145,"keys":[["men","man","son","sons","boys","boy"],["animal","animals","acceptable","ram","lamb","flock","herd"]]}
+{"s":2146,"keys":[["memorial","monument","sign","announced"],["records","record","chronicles","book","maxims","claim","written"],["remembrance","reminder","remembered"]]}
+{"s":2151,"keys":[["glutton","gluttons","gorge","gluttonous","drunkard","riotous"],["worthless","despised","vile","cheap"],["quake","quaked","trembled","tremble","shake","shook"]]}
+{"s":2152,"keys":[["scorching","heat","fever","burning","hot"],["rage","horror","dread","indignation","terror"]]}
+{"s":2154,"keys":[["indecency","lewd","lewdness","depravity","depraved","shameless","shameful","promiscuity","obscene","behavior"],["plans","plan","scheme","schemes","wicked schemes","plots","plot","intent","ill intent","devise"],["heinous","crime","heinous crime","atrocities","atrocity","wickedness","wickedly","outrage"]]}
+{"s":2158,"keys":[["song","songs","melody","singing","tune"],["psalmist","psalm","psalms","praise","hymn"]]}
+{"s":2161,"keys":[["plot","plotted","plotting","conspire","plotted evil"],["devise","devised","scheme","schemed","planned","planning","appraises","considers"],["intended","intend","resolved","resolve","purposed","purpose","determined"]]}
+{"s":2165,"keys":[["time","appointed","appointed time","set time"],["season","occasion","fixed"]]}
+{"s":2166,"keys":[["time","times","appointed","appointed times","set time"],["season","seasons","period","while"]]}
+{"s":2167,"keys":[["sing","praise","praises","sing praise","sing praises","psalm","singing","sang"],["play","playing","harp","lyre","strings","instrument","pluck"],["music","make music","celebrate","celebration","melody"]]}
+{"s":2173,"keys":[["fruit","choice"],["products","produce","best"]]}
+{"s":2174,"keys":[[],[]]}
+{"s":2176,"keys":[["praise","music","melody"],["song","songs","hymn"]]}
+{"s":2180,"keys":[["tail","tails","stubs","stub","foxes"],["last","bottom","lowest"]]}
+{"s":2181,"keys":[["prostitute","harlot","prostitution","sexual immorality","promiscuous","immorality"],["prostituted themselves","prostitute themselves","prostituted yourself","prostitute yourselves","prostituting themselves","prostituted herself","themselves","yourself","yourselves","herself","himself","unfaithful","unfaithfulness","idolatry","idols"]]}
+{"s":2183,"keys":[["prostitute","prostitution","harlotries","promiscuity","promiscuous"],["idolatry","idolatries","unfaithfulness","adultery","infidelity"]]}
+{"s":2184,"keys":[["prostitution","promiscuity","immorality","sexual immorality","harlotry"],["unfaithfulness","infidelity","idolatry","faithless"]]}
+{"s":2185,"keys":[["prostitutes","harlots","prostitute"],["armor","weapons","gear"]]}
+{"s":2186,"keys":[["reject","rejected","rejects","spurn","spurned","abandon","abandoned","deprived"],["cast","cast off","cast aside","cast away","throw away","discard"]]}
+{"s":2189,"keys":[["horror","object of horror","terror","dread","object of terror"],["expelled","expulsion","tossed","banished","driven out"]]}
+{"s":2194,"keys":[["indignation","indignant","angry","rage","enraged","furious"],["denounce","denounced","curse","cursed","accursed","defy","defied"],["wrath","under the wrath"]]}
+{"s":2195,"keys":[["wrath"],["indignation","fierce anger","fierce","anger"],["fury","rage","burning","cursing"]]}
+{"s":2196,"keys":[["enraged","raged","rages","rage","angry","furious"],["distraught","sullen","thinner","dejected","sad","vexed","displeased","displeasure","troubled"]]}
+{"s":2197,"keys":[["rage","enraged","raging","fury","furious"],["wrath","anger"]]}
+{"s":2199,"keys":[["cry","cried","cries","crying","cry out","cried out","wailing","wail","beg","appealing","appeal","aloud","shout","shouted"],["summon","summoned","rallied","rally","mobilized","mobilize","assembled","assemble","called","calling","gathered","muster","mustered"]]}
+{"s":2204,"keys":[["grew","grow","grow old","grew old","aging","older"],["old","aged","elderly","advanced"]]}
+{"s":2205,"keys":[["old","aged","elderly","old age","old man","old men","gray"],["elders","elder","leading","chief","leaders","officials"]]}
+{"s":2210,"keys":[[],["lifts","lift","lifted","raise","raises","restore","restores","bowed"]]}
+{"s":2212,"keys":[["refined","refine","purified","purify","finely","smelted","gold","silver","refining"],["distill","distills","strain","strained","filtered","filter","drops"]]}
+{"s":2219,"keys":[["scatter","scattered","scatters","scattering","disperse","dispersed","throw","throw away"],["winnow","winnowing","winnowed","sifts","sift","separates","fan","chaff"],["spread","spreads","rains","rains down","search out","strew","strewn","abroad"]]}
+{"s":2220,"keys":[["arm","arms","shoulder","shoulders","foreleg","forearm"],["strength","power","strong","strong arms"],["mighty","mighty arm","outstretched","outstretched arm"]]}
+{"s":2224,"keys":[["rise","rises","rose","rising","sunrise","dawned","dawns","dawn"],["shine","shining","shone","broke out","broke","appear","appeared","go forth","radiant"]]}
+{"s":2230,"keys":[["storm","rainstorm","tempest","hail"],["rain","rains","torrents","downpour","flood","driving rain","deluge"],["force","overwhelming","onslaught","blast"]]}
+{"s":2232,"keys":[["sow","sowed","sown","sows","sowing","plant","planted","planting","crops","cuttings"],["pregnant","conceive","bearing","seed bearing","contains","yielding"],["shines","scatter","scattered","disseminate","spread","dispersed","light"]]}
+{"s":2233,"keys":[["seed","seeds","grain","semen"],["descendants","offspring","children","family","line","posterity","heirs","lineage","race","son","sons"],["sowing","season","seedtime","sowing season","planting"]]}
+{"s":2236,"keys":[["splatter","splattered","sprinkle","sprinkled","sprinkles","dash","dashed","blood"],["scatter","scattered","toss","tossed","threw","throw","sow","strewn","streaked"]]}
+{"s":2244,"keys":[["hid","hidden","conceal","concealed"],["into hiding","hid themselves","hid himself","hid myself","hide themselves","hidden themselves","themselves","himself","myself","withdrew","hushed"],["secretly","secret","covert","imprisoned"]]}
+{"s":2250,"keys":[["stripe","stripes","welts","welt","bruise","bruises","lashes"],["wounds","wound","striking","blow","blows","injury"]]}
+{"s":2251,"keys":[["threshing","thresh","threshed","beat out","beaten out","grain"],["beat","beats","olive","olives","branches","shake"]]}
+{"s":2254,"keys":[["security","collateral","pledge","debt","seized","demanded","retain","taken in pledge"],["destroy","destroyed","destruction","corruptly","corrupt","broken","ruin","havoc","offend","penalty","wreak"],["travails","travailed","travail","conceived","labor","birth","writhe","pangs"]]}
+{"s":2255,"keys":[["destroyed","destroy","ruin","ruined","destruction"],["hurt","harm","harmed","injure","injured","damage","damaged"]]}
+{"s":2256,"keys":[["cords","cord","ropes","rope","tackle","rigging"],["region","portion","allotted","allotment","shares","share","territory","lines","lengths","length","district","inheritance"],["noose","snare","snares","trap","entangle","entangled","entangles"],["anguish","pain","pains","pangs","labor","newborn","sorrows","travail"]]}
+{"s":2259,"keys":[["sailors","pilot","pilots","navigator","seamen"],["captains","captain","shipmaster","master"]]}
+{"s":2263,"keys":[["embrace","embraced","embraces","embracing","hold","huddle","cling","hug"],["folds","fold","folding","folded","idle","sluggard"]]}
+{"s":2266,"keys":[["joined","join","attached","attach","fastened","fasten","together","touching","united","coupled","heap","heap up"],["allies","ally","alliance","allied","agreed","among","league","companion","form an alliance"],["spells","spell","casts spells","charmer","charm","charming","enchanter"]]}
+{"s":2267,"keys":[["share","band","company","fellowship"],["spells","spell","enchantments","sorcery"]]}
+{"s":2275,"keys":[["near hebron","city"],[]]}
+{"s":2279,"keys":[[],[]]}
+{"s":2280,"keys":[["wrapped","wrap","tie","tied","twisted","tightly","stops","stops up"],["saddled","saddle","saddles"],["bandaged","bandage","healer","wounds","bind up","binds up","bound up","binds","bind","dress"],["govern","imprison","restrain","rule","ruler"]]}
+{"s":2282,"keys":[["feast","feasts","festival","festivals","festal","holiday"],["assembly","solemn","gathering","pilgrimage"],["festal sacrifice","sacrifice","victim","offering"]]}
+{"s":2287,"keys":[["celebrate","celebrating","observe","keep","hold","feast","hold a feast"],["procession","reeled","dance","danced","dancing","festive","throng","reel"]]}
+{"s":2290,"keys":[["belt","belts","girdle","sash"],["warrior","sword","weapon","armed"],["coverings","covering","loincloth","loins","aprons"]]}
+{"s":2291,"keys":[["haggi"],["haggite","haggites"]]}
+{"s":2296,"keys":[["armed","strapped","strap","strap on","bear arms","sword","armor","belt","girded","gird","put on","wearing","wear","girds"],["tuck","tuck your cloak","tie up","ready","prepare","gird up"],["sash","sashes","tie","tied","robed","priests","dressed"]]}
+{"s":2298,"keys":[["one"],["certain","single","a certain"],["first"]]}
+{"s":2300,"keys":[["sharpens","sharpen","sharpened","sharp","whet"],["fiercer","fierce","swift","swifter","intense"],["keen","eager"]]}
+{"s":2308,"keys":[["cease","ceased","ceasing","stop","stopped","ended","end","passed","no more","rest"],["refrain","refrained","refuse","declined","decline","withdraw","leave alone","alone","hold back","forbear","quit"],["deserted","fails","fail","absent","lacking","abandoned","forgotten","forsake"]]}
+{"s":2310,"keys":[["fleeting","frail","failing","transient"],["rejected","forsaken","refuse","ceasing","ceased"]]}
+{"s":2314,"keys":[["enter","enters","press","penetrate"],["closing","closing in","surround","surrounds","enclose","besiege","every side"]]}
+{"s":2315,"keys":[["room","rooms","inner","inner room","private room","inside","shrine","chamber","chambers"],["bedroom","bedrooms","bed","bedchamber"],["inmost","inmost being","inmost parts","innermost","constellations","recesses","depths","heart"]]}
+{"s":2318,"keys":[["renew","renewed","renews","produce new","new"],["repair","repairing","repaired","rebuild","rebuilt","restore","restored"],["covenant","kingship","reaffirm","reconfirm"]]}
+{"s":2319,"keys":[["new","new thing","new things","something new"],["fresh","unused","newly","new every morning"],["renewed","transformed","new heart","new spirit"]]}
+{"s":2320,"keys":[["month","months","monthly","day"],["new moon","new moons","moon","festival"]]}
+{"s":2325,"keys":[["guilt","guilty","debt","forfeit"],["endanger","danger","risk","jeopardize"]]}
+{"s":2329,"keys":[["circle","arc","horizon","compass"],["vault","dome","sky","heavens"]]}
+{"s":2336,"keys":[["thistle","thistles","briers","brier","bramble","brambles","thornbush","thorn","thorns"],["hook","point","spike","barb"]]}
+{"s":2339,"keys":[["thread","threads","string","ribbon","strand"],["circumference","measuring","line","measure","cord"]]}
+{"s":2342,"keys":[["writhe","writhes","labor","birth","brought forth","bear","fawn","anguish","pain","agony","gave birth","brings forth","calve"],["tremble","trembles","trembled","shakes","shake","quake","distress","overcome"],["waited","wait","wait patiently","endure","patiently","hope","secure"],["dancers","dance","dancing","whirl","swirling","swirled","twists","swirl","perform","pounds"]]}
+{"s":2343,"keys":[[],[]]}
+{"s":2344,"keys":[["sand","grains"],["like the sand","as the sand","than the sand","like sand","innumerable","countless","numerous","multitude"]]}
+{"s":2346,"keys":[["wall","city wall","ramparts"],["barrier","protection","defense","is a wall","am a wall","as its walls"]]}
+{"s":2347,"keys":[["pity","compassion","pitied"],["spare","spared","spares"],["mercy","merciful","cared","care","regard","concern"]]}
+{"s":2348,"keys":[["seashore","coast","shore","coastline","beach","along"],["harbor","haven","port"]]}
+{"s":2351,"keys":[["outside","out","outer","outdoors","open","out in the open"],["street","streets","marketplaces","marketplace","squares","bazaars"],["elsewhere","fields","field","land","clan","outside his clan","beyond","abroad"]]}
+{"s":2352,"keys":[["den","hole","holes","crevice"],["caves","cave","prison","trapped","pit"]]}
+{"s":2356,"keys":[["holes","hole","latch","sockets","socket","opening","cavity"],["dens","den","cave","caves","lair"]]}
+{"s":2363,"keys":[["haste","make haste","hasten","rushed","rush","turmoil"],["hurry","hurried","come quickly","eagerly","enjoyment"],["ready","be ready","swift","swiftly","suddenly","quickly","swooping","shaken"]]}
+{"s":2368,"keys":[["signet","ring","signet ring"],["seal","sealed","stamp"]]}
+{"s":2370,"keys":[["usual","allow","look","looked","see"],["watched","watching","watch","saw","vision","visions","dream"]]}
+{"s":2372,"keys":[["prophesy","prophesied","vision","visions","revealed","received","oracle","seer"],["gaze","gazing","behold","look","looks","watching","observed","observe","watching closely","see","sees","saw","seen"],["select","perceive","understand","discern","consider"]]}
+{"s":2374,"keys":[["seer","seers","prophets","prophet","observe","see","saw","visionary"],["agreement","compact","pact","visions","vision"]]}
+{"s":2377,"keys":[["vision","visions"],["revelation","revealed"],["oracle","dream","dreams","oracles"]]}
+{"s":2380,"keys":[["vision","visions","revelation"],["prominent","conspicuous","striking","appearance"],["agreement","covenant","pact"]]}
+{"s":2384,"keys":[["visions","vision","night","dream","dreams"],["revelation","revealed"]]}
+{"s":2385,"keys":[["thunderbolt","lightning","flash"],["storm","clouds","storm clouds","thunderstorm"]]}
+{"s":2386,"keys":[["pig","pigs","swine","boar","hog"],["snout","disgrace","unclean"]]}
+{"s":2388,"keys":[["strong","stronger","courageous","courage","prevailed","prevail","severe","hardened","harden","firm","firmly","bravely","overpowered","mighty","powerful"],["strengthen","strengthened","encourage","encouraged","support","supported","reinforce","fortify","fortified","established"],["grabbed","grab","seized","seize","hold","held","took hold","grasp","embraced","retain","caught","clung"],["repair","repaired","repairs","repairing","made repairs","restore","restored","rebuild"]]}
+{"s":2389,"keys":[["mighty","might","strong","stronger","powerful","aggressor"],["hard","hardened","stubborn","obstinate","hardhearted"],["severe","fierce","fiercest","worse","loud","intense","heavy"]]}
+{"s":2393,"keys":[["power","powerful","royal power","became powerful","prevail","established"],["strong","strength","force","forceful"]]}
+{"s":2394,"keys":[["earnestly","intensity","intense","fervently","loudly"],["harshly","harsh","severity","severely","cruelly"],["force","violence","forcibly","mighty","by force"]]}
+{"s":2397,"keys":[["brooches","brooch","ring","rings","nose ring","jewelry"],["hook","hooks","fetter","fetters"]]}
+{"s":2398,"keys":[["sin","sinned","sins","sinning","commit","committed","offended","offend","transgress","wrong","wronged"],["miss","missed","miss the mark","fall short","forfeit","fail"],["guilt","bear the guilt","loss","bore the loss","blame","penalty"],["purify","purified","purifies","cleanse","cleansed","purification","unclean"]]}
+{"s":2399,"keys":[["sin","sins","sinful","sinfully","offense","offenses","failures","sinned"],["guilt","guilty","guilty of sin","fault","blame"],["consequences","penalty","punishment","punished","consequences of his sin"]]}
+{"s":2400,"keys":[["sinners","sinning","sinful","sinned"],["criminals","criminal","guilty","offender","offenders","culprits"]]}
+{"s":2401,"keys":[["sin","sins","guilt","offense"],["sin offering","sin offerings","offering","offerings","sacrifice"]]}
+{"s":2402,"keys":[["sin","offense"],["sin offering","offering","atonement","sacrifice"]]}
+{"s":2403,"keys":[["sin","sins","sinned","transgression","sinful"],["guilt","punishment","punished","penalty","consequences"],["sin offering","sin offerings","offering","offerings","sacrifice"],["purification","purifying","cleansing","water of purification","purify","ashes"]]}
+{"s":2404,"keys":[["cut","chop","chopped","hew","hewed","carved"],["woodcutters","woodcutter","woodsmen","hewers","woodsman"]]}
+{"s":2406,"keys":[["grain","kernels","fine wheat","flour"],["harvest","wheat harvest","crop","crops","field","fields"]]}
+{"s":2414,"keys":[["catch","catches","seize","snatch","grab"],["captive","carry off","abduct","kidnap"]]}
+{"s":2416,"keys":[["alive","raw","fresh","running","flowing"],["life","lifetime","lifespan","lifelong"],["beast","beasts","animal","animals","creature","creatures","living creatures","living thing","wild animal","wildlife"],["as the lord lives","surely as","as i live","as you live","as he lives","as surely as"]]}
+{"s":2418,"keys":[["live","long live","may you live"],["kept alive","keep alive","spared","preserve"]]}
+{"s":2420,"keys":[["riddle","riddles","puzzle","puzzles"],["difficult","difficult questions","questions","hidden","things hidden","intrigue","dark","enigma","dark sayings"],["proverb","proverbs","maxim","saying","parable","derision","taunt"]]}
+{"s":2421,"keys":[["live","alive","long live"],["spared","survive","survived","preserve","preserved","kept alive","keep alive","save","saved","let live","let you live","spare"],["revive","revived","restore","restored","recover","recovered","back to life","give me life","heal","healed","raise"]]}
+{"s":2425,"keys":[["live","flourish"],["save","save his life","save his own life","life","preserve","spare","let her live"]]}
+{"s":2426,"keys":[["army","armies","host","troops","forces"],["wall","walls","fortification","fortress","defenses","bulwark"],["rampart","ramparts","outer rampart","trench","moat"]]}
+{"s":2427,"keys":[["pain","pains","labor","birth","pangs","childbirth"],["anguish","agony","terror","trembling"]]}
+{"s":2428,"keys":[["army","armies","forces","troops","host","military","soldiers","chariots"],["valor","valiant","strength","mighty","strong","brave","warriors","power"],["wealth","possessions","riches","goods","caravan","substance","property"],["noble","noble character","capable","worthy","virtuous","talented","able","excellent","character"]]}
+{"s":2429,"keys":[["army","armies","forces"],["valor","strength","strong","mighty","power"],["loud","loudly","loud voice","aloud"]]}
+{"s":2435,"keys":[["outer","exterior","outer sanctuaries","outermost"],["outside","secular","duties","affairs","external","work"]]}
+{"s":2436,"keys":[["laps","lap","bosom","cloak","floor","fold"],["arms","embrace","embraces","side","close","close to his heart"],["within","within me","heart","midst","gutter","covert","space","base"]]}
+{"s":2438,"keys":[[],[]]}
+{"s":2441,"keys":[["mouth","mouths","roof","roof of my mouth","palate","roofs"],["taste","tastes","sweet"],["speech","lips","tongue","words","tip"]]}
+{"s":2442,"keys":[["wait","waits","waited","waiting","expect"],["long","longs","longing","yearn","patient","patiently"],["delay","delayed","tarry","linger","ambush","lie in ambush"]]}
+{"s":2449,"keys":[["wise","wiser","wisdom","gain wisdom","become wise","exceedingly"],["shrewdly","shrewd","skillfully","cunning","deal shrewdly","cleverly"],["teach","makes us wiser","make me wiser","making wise","instruct","makes wise"]]}
+{"s":2450,"keys":[["wise","wisest","wisdom","wise men","advisers","sage","sages","counselors"],["skilled","craftsmen","craftsman","skillful","skilled craftsmen","artisan","artisans","expert"],["shrewd","cunning","crafty","clever"]]}
+{"s":2451,"keys":[["skill","skillful","craftsmanship","ability","workmanship"],["wisdom"],["counsel","wise counsel","govern","rule","justice","judgment","administer","leadership"]]}
+{"s":2455,"keys":[["common","ordinary","common use"],["profane","unholy","unclean","secular"]]}
+{"s":2457,"keys":[["rust","rusted","corrosion","corroded"],["scum","filth","residue","deposit"]]}
+{"s":2459,"keys":[["fat","fat portions","suet","callous","insensitive"],["finest","best","best part","best portions","freshest","choicest","richest","prosperity","choice"]]}
+{"s":2461,"keys":[["milk","suckling","cheese","nurse"],["abundance","plenty","flowing","honey"]]}
+{"s":2465,"keys":[["life","lifetime","lifespan","days","duration","briefness","brief"],["world","earth","inhabitants"]]}
+{"s":2470,"keys":[["ill","illness","sick","weak","diseased","wounded","injured","sickness","feigned"],["sought","favor","sought the favor","intercede","interceded","seek","court","entreat","implore","plead","appease"],["grieved","grievous","inflicted","grief","pain","anguish","concern","shown concern"]]}
+{"s":2472,"keys":[["dream","dreams","dreamed","dreamer"],[]]}
+{"s":2479,"keys":[["anguish","writhing","pain","agony","pangs"],["tremble","trembling","terror","convulsions","shuddering","quaking"]]}
+{"s":2483,"keys":[["sickness","sicknesses","illness","disease","diseases","infirmities","injury","wound","ailment"],["grief","grievous","sorrow","sorrows","distress","affliction","suffering"]]}
+{"s":2486,"keys":[["forbid","god forbid","far from it","never","heaven forbid"],["far be it","far be it from me","could not possibly","certainly not","by no means"]]}
+{"s":2487,"keys":[["sets","set","clothes","clothing","garments","changes of clothes","suits"],["shifts","shift","wave","wave after wave","renewal","change","relief","new","alternation"]]}
+{"s":2490,"keys":[["begin","began","begun","beginning","start","started","first","proceed","launch","set out"],["profane","profaned","defile","desecrate","sully","sullied","disgrace","defame","pollute","dishonor"],["pierce","pierced","wound","wounded","slain","violate"],["pipe","piper","pipers","flute","playing"]]}
+{"s":2491,"keys":[["slain","dead","victim","killing","killed","slaughter","wounded","bodies","carcass","death","die","corpse","corpses","fallen","pierced"],["defiled","profaned","polluted","profane","dishonored"]]}
+{"s":2492,"keys":[["dream","dreams","dreamed","dreamer","dreamers","dream dreams"],["thrive","health","healthy","restored","strong","strength","restored me to health"]]}
+{"s":2496,"keys":[["flint","flinty","rock","hard rock"],["like flint","firm","resolute","determined"]]}
+{"s":2498,"keys":[["sweep","sweep by","sweeping","glided","glide","pass","passed","pass on","move","comes along","vanish","pierced","pierce","overstepped"],["changed","change","replace","replaced","exchange","substitute","alter","altered"],["renewed","renew","renews","sprout","sprouts","new","fresh","flourish","spring up"]]}
+{"s":2500,"keys":[["exchange","in exchange for","instead"],["return","in return for","compensation","reward","payment"]]}
+{"s":2502,"keys":[["armed","arm","equipped","armed troops","troops","army","armed men","armed for battle","arm themselves","battle"],["rescued","rescue","rescues","deliver","delivered","delivers","saved"],["remove","removed","pulled out","torn out","pulled","torn","strip","stripped"],["withdraw","withdrawn","withdrew","depart","departed"]]}
+{"s":2504,"keys":[["waist","waists","loins","hips","stomach"],["yourself","brace","strength","like a man"],["from you","offspring","descendant","son","own body"]]}
+{"s":2505,"keys":[["divided","divide","divides","dividing","distributed","distribute","distributing","disperse","parcel out","parcel"],["apportioned","apportion","share","allotted","allot","portion","received","appointed","assigned"],["seductive","flatter","flatters","flattering","smooth","smooth words"]]}
+{"s":2506,"keys":[["portion","portions","allotment","equal portions","part"],["share","plot","inheritance","land","territory"],["lot","throw in your lot","reward","fate","destiny"]]}
+{"s":2509,"keys":[["smooth","smoother","smooth skinned","skinned","slippery"],["flattering","flattery","deceptive"]]}
+{"s":2513,"keys":[["field","fields","plot","portion","part","piece","property","plot of ground","ground","tract"],["flattering","flattery","pleasant words","smooth words"],["slick","slippery","smooth","smooth part","slick ground"]]}
+{"s":2519,"keys":[["slick","slippery"],["intrigue","insincerely","flattery","smooth words","deceit"]]}
+{"s":2522,"keys":[["overwhelmed","destroyer","defeat","defeated","overthrow","overcome"],["weak","weaken","weakened","decay","laid low","waste away","feeble"]]}
+{"s":2526,"keys":[[],["hamites","descendants"],["land of ham","land","tents"]]}
+{"s":2527,"keys":[["heat","hot","hottest","hottest part","day","sun","flushed"],["warm","warmth","season","summer"]]}
+{"s":2530,"keys":[["desire","longing","long","chose","holds dear"],["covet","coveted","covets","lust","greedy","crave"],["delight","delighted","pleasing","pleasant","beautiful","lovely"],["precious","desirable","valuables","treasure","riches","rich","highly precious","valuable","treasured"]]}
+{"s":2531,"keys":[["desirable","fruitful","desire"],["pleasant","lush","beautiful","lovely","handsome","attractive"]]}
+{"s":2532,"keys":[["precious","valuable","value","treasures","treasure","finest","fine","stately"],["desire","desired","the one desired","desirable","regret","longing"],["pleasant","beautiful","delightful","lovely"]]}
+{"s":2534,"keys":[["wrath","anger","angry","hot","heat"],["fury","furious","rage","hot tempered","indignation","enraged"],["venom","poison","poisonous"]]}
+{"s":2535,"keys":[["sun"],["warmth","heat","hot"]]}
+{"s":2541,"keys":[["oppressed","oppressor","victim"],["violently","mistreated","abused"]]}
+{"s":2543,"keys":[["donkey","donkeys","male","jack"],["ride","riding","rode","pack","burden","saddled","load"]]}
+{"s":2549,"keys":[["the fifth","in the fifth","on the fifth","of the fifth","fifth month","fifth day","five sided","sided","was the fifth","his fifth"],["a fifth","fifth part","one fifth"]]}
+{"s":2550,"keys":[["spare","spared","spares","sparing","cannot bear"],["pity","compassion","mercy","concern","merciful","show pity"]]}
+{"s":2551,"keys":[["compassion","pity"],["mercy","merciful","spare","spared"]]}
+{"s":2552,"keys":[["hot","grew hot","heat","burn","lust","burn with lust","became warm","warm"],["warm himself","warms himself","keep warm","lets them warm","warming him","warm them","i am warm"]]}
+{"s":2553,"keys":[["sun pillars","pillars","sun"],["incense","altars","incense altars","idols","images"]]}
+{"s":2554,"keys":[["violence","violent","do violence","laid waste","harms"],["wrong","wronged","mistreat","mistreated","injure"],["stripped","stripped of","strip","exposed","shake off","tear off"]]}
+{"s":2555,"keys":[["violence","violent","vicious","bloodshed","brutal"],["wrong","crime","malicious","false","wrongdoing","evil"],["injustice","oppression","hostile","unjust","wrong done to me"]]}
+{"s":2556,"keys":[["leavened","leaven","rising","fermented","sour"],["ruthless","cruel","harsh"],["grieved","embittered","bitter"]]}
+{"s":2557,"keys":[["yeast","with leaven"],["leavened bread","anything leavened","something leavened","bread","leavened"]]}
+{"s":2558,"keys":[["vinegar","sour wine","sauce","wine"],["bitter","bitterness","like vinegar","gave me vinegar","harm"]]}
+{"s":2559,"keys":[["turned","turned away","turn"],["wander","withdraw","withdrew","gone","slipped away"]]}
+{"s":2560,"keys":[["foam","foaming","ferment","fermenting","bubble"],["churning","red","troubled","flushed","inflamed"],["coated","coat","pitch","tar","smeared","daubed"]]}
+{"s":2563,"keys":[["clay","mud","mortar","mire"],["heaps","heap","piles","countless heaps"],["homer","homers"]]}
+{"s":2565,"keys":[["heaps","heap"],["piled","pile","piles"]]}
+{"s":2571,"keys":[["armed","armed for battle","ready"],["arrayed","arrayed for battle","ranks","formation","rank"]]}
+{"s":2580,"keys":[["favor","favored","goodwill"],["grace","gracious","kindness","graciously"],["charm","charming","graceful","adornment","beauty","seductive","elegant"]]}
+{"s":2583,"keys":[["camped","camp","camps","camping","lie","remain","remained","settle"],["encamped","encamp","encamps","encamping","laid siege","siege","besieged","besiege","army"],["pitched","pitch","tent","tents"]]}
+{"s":2587,"keys":[["gracious"],["compassionate","merciful","mercy","favor"]]}
+{"s":2590,"keys":[["embalm","embalmed","embalming"],["ripens","ripen","ripened","figs"]]}
+{"s":2596,"keys":[["dedicated","dedicate","inaugurate","consecrate"],["train","train up","discipline","teach"]]}
+{"s":2598,"keys":[["dedication","ceremony","dedication offering","offering","celebration"],["consecration","consecrated"]]}
+{"s":2600,"keys":[["nothing","cost","cost me nothing","paying","pay","without pay","freely","free","for nothing","charge"],["without cause","cause","reason","without reason","no reason","needless","needlessly","innocent","undeserved","groundless"],["vain","futile","useless","in vain","no effect"]]}
+{"s":2603,"keys":[["merciful","mercy","have mercy","favor","pity","compassion"],["plead","pleading","pleaded","begged","beg","implore","petition","supplication","entreat","for mercy"],["gracious","graciously","graciously given","dealt graciously","kindly"]]}
+{"s":2604,"keys":[["mercy","showing mercy","merciful","favor"],["imploring","implore","appeal","petition","plead","supplication"]]}
+{"s":2610,"keys":[["defiled","defile","ungodly","godless","profane","completely defiled"],["pollute","pollutes","polluted","land"],["corrupt","covenant","seduce","flatter"]]}
+{"s":2611,"keys":[["godless","ungodly","godless man","hypocrite"],["profane","impious","polluted","defiled","sinful"]]}
+{"s":2612,"keys":[["ungodliness","corruption","godlessness","profaneness"],["wickedness","wicked","evil","villainy"]]}
+{"s":2614,"keys":[["hanged","hanged himself","hanging","hang"],["strangled","strangle","throttle","choke"]]}
+{"s":2616,"keys":[["faithful","kindness","loyal","merciful","show yourself faithful"],["shame","bring shame","disgrace","reproach"]]}
+{"s":2617,"keys":[["loving devotion","devotion","steadfast love","covenant","loyalty","unfailing love","lovingkindness"],["kindness","mercy","merciful","favor","compassion"],["goodness","deeds","good","faithfulness","faithful","kind"]]}
+{"s":2620,"keys":[["refuge","shelter","take refuge","hide"],["trust","trusts","trusted","confide","rely"]]}
+{"s":2621,"keys":[[],[]]}
+{"s":2623,"keys":[["godly","devout","godly ones","pious"],["faithful","faithful ones","loyal","kind","merciful"],["saints","saint","holy one","holy"]]}
+{"s":2629,"keys":[["muzzle","muzzled"],["block","blocked","stop","stopped","obstruct"]]}
+{"s":2631,"keys":[["take possession","receive","inherit"],["hold","occupy","forever"]]}
+{"s":2633,"keys":[["wealth","riches","abundance"],["treasure","treasures","storehouse","reserve","stored"]]}
+{"s":2637,"keys":[["lack","lacked","lacks","lacking","want","without","empty","need"],["gone down","recede","receded","decrease","decreased","diminish","diminished","run dry","subsided","dwindle"],["shortfall","short","fall short","bereave","deprive","deprived","lower","little lower","withhold","withheld"]]}
+{"s":2638,"keys":[["need","in need of","poor","needy","bread","food"],["sense","judgment","wisdom","understanding","heart","senseless","fool","foolish"],["run dry","running short","short","shortage","fail","failing"]]}
+{"s":2640,"keys":[["lack","want","shortage"],["destitution","poverty","need","needy"]]}
+{"s":2645,"keys":[["overlaid","overlay","paneled","panel","plated","gold"],["covered","cover","covers","veil","veiled"],["encase","encased","protect","protected","shelter"]]}
+{"s":2646,"keys":[["chamber","bridal","bridal chamber","bridegroom"],["canopy","covering","shelter","protection"]]}
+{"s":2648,"keys":[["haste","hurrying","hurried","hurried away","fled","flee","hurry","rush"],["alarm","alarmed","fear","afraid","dismay","dismayed","terrified","panic"]]}
+{"s":2649,"keys":[["haste","in haste","urgent","hastily"],["hurry","in a hurry","flight","flee","fled"]]}
+{"s":2651,"keys":[["hands","hollow","cupped"],["handful","handfuls","two handfuls"]]}
+{"s":2654,"keys":[["want","wants","desire","desired","wish","wished","like","intended","intend","willing","would like"],["delight","delights","delighted","pleasure","takes delight","glad"],["pleases","pleased","favors","favor","approve","accept","right","time is right"]]}
+{"s":2655,"keys":[["delights","delight","delights in","favor","pleased"],["wish","willing","desired","desire","eager"]]}
+{"s":2656,"keys":[["pleasure","delight","delightful","please","good pleasure","pleasing"],["desire","desires","desired","wanted","wants","wish","needs","care","eager"],["matter","purpose","activity","precious","business","affair","valuable","unwanted"]]}
+{"s":2657,"keys":[[],[]]}
+{"s":2658,"keys":[["dug","dig","digs","digging","dug up","hollowed","hollowed it out","hole","paws","excavate"],["spy out","spy","spies","search","search out","search for","look around","explore","probe"]]}
+{"s":2659,"keys":[["ashamed","shame","disgrace","disgraced","confounded"],["humiliated","humiliation","embarrassed","exposed"],["disappointment","brings disappointment","reproach","brings shame","dishonor"]]}
+{"s":2660,"keys":[[],[]]}
+{"s":2664,"keys":[["searched","search","searching","examine","track","search out","look around","devise","plan","pondered","grasps","pillaged","probe"],["disguised","disguise","disguising","disguised himself","hide","hide themselves","conceal"]]}
+{"s":2669,"keys":[["isolation","separate","sick"],["confinement","confined","quarantine"]]}
+{"s":2670,"keys":[["free","freed","liberty","freedom","set free"],["exempt","taxation","released","forsaken","release"]]}
+{"s":2671,"keys":[["arrow","arrows","dart","darts","shafts"],["thunderbolt","lightning","bolts","bolt"],["wound","wounds","pierced"]]}
+{"s":2672,"keys":[["stonecutters","quarry","quarried","mined","masons","dig","dug","dug out","stonecutter"],["hewn","hew","carved","carve","carve out","chiseled","chisel","prepare","cut"],["strikes","swings","pieces","split","splits","to pieces"]]}
+{"s":2673,"keys":[["divided","divide","parted","parceled","set apart","split"],["half","live out half","halves"]]}
+{"s":2677,"keys":[["half","halves","half tribe","half district","other half"],["midnight","middle","halfway","midst","midpoint","center"]]}
+{"s":2682,"keys":[["grass","hay","green","vegetation","pasture"],["leeks","leek"],["like grass","are like grass","is like grass","are grass","like the new grass","withers","fades","flesh"]]}
+{"s":2684,"keys":[["folds","fold","robe","folds of my robe","garment"],["arms","arm","lap","bosom"]]}
+{"s":2686,"keys":[["formation","ranks","divide","divided","distribute"],["run out","cut off","cut short","ended"],["archers","singers","shoot","shooting"]]}
+{"s":2687,"keys":[["gravel","grit","stones"],["arrows","arrow"]]}
+{"s":2689,"keys":[["trumpeters","accompanied","sacred","ceremonial"],["alarm","signal","battle","war"]]}
+{"s":2690,"keys":[["blow","blew","sounded trumpets","trumpeters"],["sounding","playing","ceremony","celebration"]]}
+{"s":2691,"keys":[["court","courts","courtyard","courtyards","outer court","enclosure"],["villages","hamlets","hamlet"],["along with their villages","their villages","settlements","encampments","camps"]]}
+{"s":2696,"keys":[[],[]]}
+{"s":2700,"keys":[[],[]]}
+{"s":2706,"keys":[["statute","statutes","ordinance","ordinances","law","laws","requirement"],["portion","portions","rations","quota","share","allowance","daily bread","bread","allotted"],["limit","limits","boundary","boundaries","horizon","bounds","time"],["decree","decrees","custom","customs","tradition","decreed"]]}
+{"s":2707,"keys":[["carvings","carved","engraved","engrave","carving"],["set a limit","limit","portrayed","traced","drawn","outline","marked","mark"]]}
+{"s":2708,"keys":[["statute","statutes","statutory","laws","law","ordinance","ordinances"],["appointed","rite","ritual","ceremony","observance"],["customs","custom","fixed order","order","manner","practices","ways","sets in order"]]}
+{"s":2710,"keys":[["inscribed","inscribe","engraved","engrave","cut","draw","marked","marked out","carved","portray"],["decreed","decree","enact","laws","law","statutes"],["scepter","scepters","staff","ruler","princes","commanders","lawgiver","leader","governor"]]}
+{"s":2711,"keys":[["statutes","decree","decrees","statute"],["indecision","resolution","resolve","resolved","searchings","determination"]]}
+{"s":2713,"keys":[["investigate","investigated","explore","sound out","probes","probe","examined","cross examines","examines","determined","sees through"],["search","searched","searches","searched out","search out","search it out","seek"],["test","tested","try","tried","taste","prove"]]}
+{"s":2714,"keys":[["searching","searching out","search","searched","inquiry","discoveries","investigation","search out"],["unsearchable","deep","deep things","depths","unsearchable things","fathom"],["number","count","counted","reckoning","enumeration","numbered"]]}
+{"s":2715,"keys":[["nobles","noble","freeborn"],["leaders","officials","leader","rulers"]]}
+{"s":2717,"keys":[["dried","dry","dries","parched","dried up","dry up"],["desolate","deserted","appalled","lies in ruins","ruins","ruined","lie desolate"],["laid waste","lay waste","destroyed","devastated","wreckers","destroy","waste"],["kill","slay","slain","clashed swords","swords"]]}
+{"s":2719,"keys":[["sword","swords","swordsmen","blade","dagger"],["knives","knife","flint","chisel","tool","razor"]]}
+{"s":2720,"keys":[["dry","parched","dried"],["desolate","ruined","ruins","in ruins","wasteland","waste"]]}
+{"s":2721,"keys":[["dry","drought","dryness"],["heat","fever","hot","scorching"],["ruined","ruin","wasteland","desolation","desolate","waste"]]}
+{"s":2723,"keys":[["ruins","ruin","ruined","rubble","pile of rubble"],["waste","wasteland","deserts","desert","desolate","desolate places","uninhabited"],["desolation","destruction","devastation"]]}
+{"s":2724,"keys":[["dry ground","ground","dry up"],["dry land","land","exposed"]]}
+{"s":2729,"keys":[["tremble","trembled","trembling","trembles","quaked","quaking","shudder","pounds","tremble violently"],["afraid","fear","terror","startled","trouble","dread"],["scare","scare them away","frighten","routing","rout","panic","throw him into a panic","make him afraid"]]}
+{"s":2730,"keys":[["fear","afraid","fearful"],["awe","reverence","word","words","tremble at","revere"]]}
+{"s":2731,"keys":[["panic","terror","horror","dread","fear"],["trembling","tremble","quaking","shaking"],["care","anxious","anxiety","concern","trouble","bother"]]}
+{"s":2734,"keys":[["burned","burn","burns","burning","kindled","burned with anger","anger"],["angry","furious","displeased","displeasure","distressed","fret","incensed","enraged"],["zeal","zealous","indignant","rage","fury","diligently","jealous"]]}
+{"s":2740,"keys":[["burning","burning wrath","burning anger","wrath"],["fierce","fierce anger","anger"],["fury","hot","heat","displeasure"]]}
+{"s":2742,"keys":[["gold","fine gold"],["sledge","sledges","threshing sledge","sharp","trench","picks","moat"],["decision","decisive","verdict"],["diligent","diligence","eager","industrious"]]}
+{"s":2747,"keys":[["engraving","engraving tool","chisel","tool"],["stylus","pen","writing"]]}
+{"s":2748,"keys":[["magicians","magician","sorcerers","sorcerer"],["enchanters","enchanter","diviners","diviner","astrologers","soothsayers"]]}
+{"s":2749,"keys":[["magicians","magician"],["medium","wise","wise men","sage","sages"]]}
+{"s":2750,"keys":[["hot","burning","outburst","heat"],["fierce","great","fierce anger"]]}
+{"s":2754,"keys":[["bags","bag","pouch","pouches"],["purses","purse","handbags","accessory"]]}
+{"s":2757,"keys":[["picks","sledges","sledge","threshing","harrows"],["portions","slices","cheese","pieces"]]}
+{"s":2758,"keys":[["plowing","plow","ground","plowed"],["season","seasons","seasons of plowing","time"]]}
+{"s":2759,"keys":[["scorching","heat","hot"],["wind","sultry","east wind"]]}
+{"s":2763,"keys":[["devoted","devote","devoting","ban","under the ban","devoted to destruction","devote to destruction"],["utterly destroying","utterly destroyed","destroyed","destroy","destroying","complete destruction","exterminate","annihilate","wipe out"],["set apart","set apart for destruction","forfeit","forfeited","consecrated","consecrate"]]}
+{"s":2764,"keys":[["devoted","devoted thing","devoted things","sets apart","set apart","dedicated","what was set apart"],["devoted to destruction","destruction","doom","destroyed","set apart for destruction","for destruction"],["net","nets","dragnet","fishing"]]}
+{"s":2771,"keys":[[],[]]}
+{"s":2775,"keys":[["sun","heres"],["itch","itching","scab","skin"]]}
+{"s":2778,"keys":[["defy","defied","taunt","taunted","taunts","mocking","mocked","scorner","insults","insult","hurled","rebukes"],["reproach","discredit","accuse","shame","disgrace","reproached"],["promised","betrothed","engaged","pledged"]]}
+{"s":2779,"keys":[["winter","autumn","season","winter alike"],["cold","chill"],["prime","youth","ripe","ripeness"]]}
+{"s":2781,"keys":[["reproach","scorn","scorned","contempt","insults","mocks","object of scorn","offensive"],["shame","shamed","ashamed","exposed"],["disgrace","disgraced","humiliation","humiliated","dishonor"]]}
+{"s":2782,"keys":[["decreed","decree","determined","pronounced","decided","fixed","determine"],["maimed","cut","wound","wounded","mutilated"],["snarl","dared","move quickly","quickly","rouse","stir"]]}
+{"s":2784,"keys":[["chains","fetters","bonds","shackles"],["struggle","pangs","pain","torment","agony"]]}
+{"s":2787,"keys":[["burn","burned","charred","kindling","glows","blow fiercely","scorched","fiercely"],["parched","dried","dry","withered"],["angry","anger","passion","inflamed","burned with anger"]]}
+{"s":2789,"keys":[["vessel","pot","jar","earthen","earthen vessel","clay pot","pots"],["potsherd","potsherds","shard","shards","broken pottery","pieces","fragments"],["clay","pottery","ceramic","earthenware"]]}
+{"s":2790,"keys":[["plow","plowed","plowing","plowman","plows","engraved","engrave","those who plow"],["silent","silence","silently","quiet","nothing","says nothing","said nothing","say nothing","still","stop","deaf","hold peace","remained silent","keep silent"],["plotting","plot","plots","devise","devises","devising","schemes"]]}
+{"s":2791,"keys":[["secretly","secret","stealth"],["craftsmen","craftsman","magician","skilled","artisans","sorcery"]]}
+{"s":2793,"keys":[["forest","forests","woods","woodland","wooded"],["thickets","thicket","horesh","shelter"]]}
+{"s":2795,"keys":[["the deaf","of the deaf","or deaf","mute"],["you deaf","are deaf","like a deaf man","shuts","unresponsive"]]}
+{"s":2796,"keys":[["craftsman","craftsmen","workers","makers","skilled","artisan","artisans"],["carpenters","carpenter","woodworker","woodworkers"],["blacksmith","blacksmiths","smith","smiths","metalworker","ironsmith"],["engravers","engraver","stonemasons","masons","cutter","stonecutter","stonecutters","mason"]]}
+{"s":2799,"keys":[["craft","craftsmanship","work","skill"],["cut","carve","carving","cutting"]]}
+{"s":2803,"keys":[["regarded","regard","considered","consider","thought","think","thinks","esteemed","viewed"],["devise","devised","devises","plot","plots","plan","planned","intended","intend","scheme"],["skillfully","design","designers","designer","skilled craftsman","skilled","invent","invented","artistic","craftsman"],["credited","accounted","account","reckoned","calculate","count","counted","incur","reckoning","impute"]]}
+{"s":2808,"keys":[["explanations","explanation","reason","reckoning","sum"],["planning","plan","calculation","scheme"]]}
+{"s":2810,"keys":[["devices","machines","engines","catapults","towers"],["schemes","scheme","inventions","invented","plans"]]}
+{"s":2814,"keys":[["silent","silence","hushed","calmed","quiet","still"],["do not speak","keep silent","kept silent","remain silent","remained silent","hold your peace"]]}
+{"s":2818,"keys":[["needed","need","no need","necessary"],["urgent","urgency","ready","haste"]]}
+{"s":2820,"keys":[["restrain","restrained","restrains","restraint","hold back","hesitate","kept","keep"],["spared","spare","spares","preserve","relieved","relief","bring relief","reserve","hold in reserve"],["withheld","withhold","withholds","refuse","refused","denied","deny"]]}
+{"s":2821,"keys":[["dark","black","blacker","grow dark","grows dark","became dark","darkened"],["darkness","brings darkness","obscures","obscured","i will darken"],["dim","dimly","grow dim","see dimly"]]}
+{"s":2822,"keys":[["darkness","dark","dusk","night","deep darkness"],["misery","suffering","distress","gloom","obscurity"],["evil","wicked","ignorance","blind"]]}
+{"s":2825,"keys":[["darkness"],[]]}
+{"s":2833,"keys":[["breastpiece","breastplate"],["urim","thummim","lots","pouch"]]}
+{"s":2834,"keys":[["bare","bared","strip","strip off","stripped","stripped off","bark","naked"],["expose","exposed","uncover","uncovered","shame","disgrace"],["skim","draw out","draw","drain","scoop"]]}
+{"s":2835,"keys":[["small","small flocks","flocks","little"],["separated","group","detachment"]]}
+{"s":2836,"keys":[["longs","longs for","desire","desired","loves","love","long"],["affection","set his affection","attached","devoted","delight"],["bands","banded","silver bands","bound","fastened"]]}
+{"s":2837,"keys":[["desired","desire","longing"],["delight","pleasure","pleased"]]}
+{"s":2844,"keys":[["broken","shattered","break"],["dread","fear","terrified","terror","dread of you"]]}
+{"s":2846,"keys":[["scoop","heap","coals","fire","embers","embrace","large enough to scoop"],["snatch","snatch you up","seize","take away"]]}
+{"s":2851,"keys":[["terror","terrors"],[]]}
+{"s":2856,"keys":[["sealed","seal","seals","sealing","sealed copy","sealed up","seal up"],["blocks","block","shut","shut themselves in","stopped","closed","stop up"],["mark","authenticate","signed","signet","with his seal"]]}
+{"s":2859,"keys":[["intermarry","marriage","by marriage","alliance","formed an alliance","marry"],["father in law","son in law","mother in law","law"]]}
+{"s":2860,"keys":[["bridegroom","groom","bridegrooms"],["son in law","sons in law"],["father in law","brother in law","in laws"]]}
+{"s":2864,"keys":[["dig","dug","dig through","dig down","break in","broke in","breaking in"],["rowed","row","rowed hard","oars"]]}
+{"s":2865,"keys":[["dismayed","terrified","panic","dismay","terror","afraid"],["shattered","shatter","broken","broken in pieces","cracked","break","broke"],["discouraged","discourage","fail","intimidated","lose heart","fainthearted"],["frighten","frightened","frighten me","terrified me","i will terrify"]]}
+{"s":2871,"keys":[["dyed","colored","garments"],["turbans","turban","headwear","headbands"]]}
+{"s":2872,"keys":[["center","middle","navel"],["summit","height","high place","top"]]}
+{"s":2873,"keys":[["slaughtered","slaughter","slaughters","prepared","butchered","meat"],["slay","killed","kill","murder","massacre"]]}
+{"s":2874,"keys":[["animal","meat","beef","feast"],["slaughter","slaughtered","butchery"],["scene","place"]]}
+{"s":2876,"keys":[["cook","cooks","chef","butcher"],["guard","bodyguard","guards","executioner","captain of the guard"]]}
+{"s":2878,"keys":[["meat","flesh","butchered"],["slaughter","slaughtered","massacre"]]}
+{"s":2881,"keys":[["dipped","touched","plunge"],["dipped himself","immersed","immerse","bathed","washed"]]}
+{"s":2883,"keys":[["sank","sunk","sink","drowned","fallen","sank down","mire"],["set","settled","fastened","fixed","established"]]}
+{"s":2885,"keys":[["signet","signet ring","signet rings","seal"],["gold rings","jewelry","bracelets","earrings","finger"],["rings","poles","frame","corners"]]}
+{"s":2889,"keys":[["clean","ceremonially","ceremonially clean","unclean","undefiled"],["heart","pure heart","righteous","innocent","purity"],["washed","spotless","clear","bright"],["pure","pure gold","gold","refined","solid"]]}
+{"s":2891,"keys":[["cleansed","cleanse","purified","purify","purify yourselves","ceremonially cleansed","clean"],["wash","washed","scrub","rinse","clear"],["innocent","sin","pure","guiltless","righteous","heart"],["pronounce","pronounce him clean","pronouncing","pronounced","declare","declared"]]}
+{"s":2892,"keys":[["clear","splendor","brightness","radiance","clarity"],["purification","cleansing","purity"]]}
+{"s":2893,"keys":[["purification","purified","purify"],["cleansing","cleansed","period","days"]]}
+{"s":2895,"keys":[["better","better off","well off","prosper","lovely","feel better","good"],["done well","do good","doing them good","skillfully","doing","well","rightly"],["pleases","pleased","seems good","pleasing","seems","right"]]}
+{"s":2896,"keys":[["good","goodness","kind","right","upright","righteous"],["beautiful","lovely","pleasant","fair","handsome","fine","attractive","sweet"],["prosperity","prosper","favorably","benefit","good things","wealth","best","good thing"],["glad","joy","joyful","happy","cheerful","merry","well","festive"]]}
+{"s":2898,"keys":[["best","bounty","prosperity","good things","good thing","thrive","wealth"],["goodness","good","fair","lovely","quality"],["gladness","glad","joy","well being","happiness"]]}
+{"s":2902,"keys":[["replaster","replastered","plaster","plastered","whitewashing","whitewashed","whitewash","covered","cover"],["overlay","overlaid","shut","smeared","coated"]]}
+{"s":2904,"keys":[["hurled","hurl","hurled out","threw","throw","fling","shake","overwhelming","overwhelmed"],["cast","cast me","cast him","overboard","cast away"]]}
+{"s":2906,"keys":[["rock","stone"],["mountain","mountains"]]}
+{"s":2912,"keys":[["grind","grinding","ground","grain","flour","meal"],["powder","crushed","crush","pulverize","ground it"],["another","prison","toil","millstones","slave","concubine"]]}
+{"s":2914,"keys":[["tumors","tumor","boils"],["hemorrhoids","emerods"],["plague","struck","afflicted"]]}
+{"s":2916,"keys":[["mud","muck"],["clay","dirt","potter"],["mire","miry","trouble","pit","bog","depths","slimy pit"]]}
+{"s":2918,"keys":[["walls","wall","enclosure","row","rows"],["tower","towers","fortified","fortress","citadel"],["encampments","encampment","camps","camp","hamlet","hamlets","villages"]]}
+{"s":2919,"keys":[["dew","dews","night"],["like dew","like the dew","is like dew","refreshment","blessing","refresh"]]}
+{"s":2921,"keys":[["spotted","patched","speckled"],["colorful","variegated","colors","colored"]]}
+{"s":2928,"keys":[[],[]]}
+{"s":2930,"keys":[["unclean","become unclean","becomes unclean","will be unclean","ceremonially","impure"],["defile","defiled","defiles","defiling","polluted","pollute","violated","dishonored","defile yourselves","defile themselves"],["pronounce","pronounced","pronounce him unclean","declare","declared","pronounces"]]}
+{"s":2931,"keys":[["unclean","ceremonially unclean","impure","menstrual","impurity","unclean food"],["defiled","infamous","pagan","polluted","corrupt"],["disqualified","excluded","ineligible","unfit"]]}
+{"s":2932,"keys":[["uncleanness","unclean","menstrual","period"],["filthiness","filth","defiled","defile","sins","abominations","lewdness"]]}
+{"s":2933,"keys":[["unclean","impure"],["stupid","vile","contemptible","foolish"]]}
+{"s":2934,"keys":[["buries","buried","bury","grave","laid","laid out","embedded"],["hidden","hide","hid","hiding","reserved","treasures","secret"],["trap","snare","net","pit","hidden trap"]]}
+{"s":2938,"keys":[["taste","tastes","tasted","eat","ate"],["sees","perceives","experience","discern"]]}
+{"s":2940,"keys":[["tasted","flavor","taste"],["behavior","discernment","judgment","discretion","discreetly","insane","sense"],["decree","command","order"]]}
+{"s":2941,"keys":[["order","command","commanded","decree"],["report","accountable","judgment","decision","account"]]}
+{"s":2945,"keys":[["children","little ones","infants","young children","small children","girl","kids"],["families","households","dependents","women and children","household"]]}
+{"s":2946,"keys":[["spread","spread out","stretched","span"],["nurtured","nurture","swaddled","cared","raised"]]}
+{"s":2947,"keys":[["handbreadth","handbreadths","span","width"],["eaves","coping","ledge","corbel"]]}
+{"s":2950,"keys":[["smear","smeared","smeared me","lies","falsehood","forge"],["cover","plaster","patch","whitewash"]]}
+{"s":2956,"keys":[[],[]]}
+{"s":2960,"keys":[["burden","load"],["troubles","trouble","problems"],["weary","wearisome","tiresome"]]}
+{"s":2961,"keys":[["fresh","new"],["festering","moist","raw","oozing","wet"]]}
+{"s":2962,"keys":[["before","even before","but before"],["yet","not yet","had yet","still","did not yet","had not yet"]]}
+{"s":2963,"keys":[["tear","tearing","tears","torn","torn to pieces","shred","maul","mauled","pieces","tears off"],["prey","raged","seize","seized","snatch","catch"],["feed","feed me","provide","fed"]]}
+{"s":2964,"keys":[["prey","game","kill","the kill"],["food","provision","provisions","meat"],["foliage","leaf","torn","fragment","plucked"]]}
+{"s":2966,"keys":[["mauled by wild beasts","torn by wild beasts","torn by wild animals","wild beasts","wild animals","mauled","beasts"],["carcass","torn carcass","unfit","forbidden"]]}
+{"s":2974,"keys":[["willing","please","pleased","content","may it please you"],["ventured","tried","began","determined","undertake","resolved"],["agreed","agree","assent","consented"]]}
+{"s":2975,"keys":[["nile"],["river","rivers","streams","stream","waters"],["canals","canal","channels","channel","ditches"]]}
+{"s":2976,"keys":[["despair","hopeless","no hope"],["desperate","desperation","stop","give up"]]}
+{"s":2981,"keys":[["produce","harvest","crops","fruit","yield"],["increase","possessions","abundance","bounty"]]}
+{"s":2986,"keys":[["led","led in","led forth","lead","procession","escorted"],["bring","brought","carried","carry","delivered","taken","sends","bring me"],["flow","flowing","streams","watercourses"]]}
+{"s":3001,"keys":[["dried","dry","dries","wither","withers","withered","dried up","dry up","drain","empty","parched"],["ashamed","shame","put to shame","disgraced","disgrace","confounded"]]}
+{"s":3003,"keys":[["jabesh gilead","gilead"],[]]}
+{"s":3006,"keys":[["ground","dry ground"],["land","dry land"]]}
+{"s":3013,"keys":[["grieve","grief","sorrow","suffer"],["torment","tormentors","brought her grief","made me suffer","causes grief","afflict","afflicted"]]}
+{"s":3015,"keys":[["sorrow","sorrows"],["grief","anguish","heartache"]]}
+{"s":3018,"keys":[["toil","work","hard work","labor","labors","worked","worked for","toiled"],["fruit","fruits","products","earnings","wages","fruit of their labor","fruits of his labor"],["possessions","property","wealth","goods"]]}
+{"s":3021,"keys":[["weary","wearied","wearies","wear out","worn out","grew weary","grow weary","tired","exhausted"],["toil","toiled","labor","labored","work","worked","strive"]]}
+{"s":3023,"keys":[["tired","weary","exhausted"],["wearisome","tiresome","laborious","toil"]]}
+{"s":3027,"keys":[["hand","arm","fist","palm","wrist"],["power","control","authority","into the hand","into your hand","into the hands","into my hand","into his hand","from the hand","from the hands","from my hand","from your hand","dominion","custody","charge"],["through","by the hand","by means","means","agency"],["side","beside","bank","along","alongside","sides","border","edge"]]}
+{"s":3028,"keys":[["hand","human hands","fingers"],["power","into the hand","into your hand","into his hand","authority","dominion"]]}
+{"s":3029,"keys":[["thanks","give thanks","gave thanks","thank","thanksgiving"],["praise","praised","praising","glorify"]]}
+{"s":3034,"keys":[["praise","thanks","give thanks","thanksgiving","thank","praised","extol"],["confess","confessed","confesses","confession","confessing"],["acknowledge","acknowledged","acknowledges","acknowledging","admit"]]}
+{"s":3039,"keys":[["beloved"],["love","lovely","dear","darling","affection"]]}
+{"s":3045,"keys":[["know","knows","knew","known","knowing","understand","realize","realized","learn","learned","find out","know for sure","aware","sure"],["acquainted","friends","friend","familiar","acquaintances","relatives","kinsman","chosen","cared"],["had relations with","relations","slept with","lain with","lay with","intimate","virgin"],["recognize","recognized","acknowledge","acknowledged","regard","notice","noticed","heed","respect"]]}
+{"s":3046,"keys":[["know","known","aware","verify","understand","discerning","acknowledge"],["inform","tell","told","made known","advised","advise","information","explained","make known","made known to me","made known to us","made known to you"],["teach","taught","instruct"]]}
+{"s":3049,"keys":[["spiritists","spiritist","wizard","wizards","medium","mediums"],["spirits","spirit","ghost","ghosts","familiar spirit"]]}
+{"s":3051,"keys":[["give","give me","grant","bring","put","choose","appoint","provide","present","give me something"],["come","come on","let us","go"],["ascribe","attribute","credit","glory"]]}
+{"s":3052,"keys":[["gave","given","gives","give","granted","bestowed","grant","pronounced"],["delivered","given over","handed","laid","thrown","thrown into","deliver","hand over"],["paid","pay","yield","tribute","taxes","be paid"]]}
+{"s":3053,"keys":[["burden","lot","load","cares"],[]]}
+{"s":3063,"keys":[["son of judah","sons of judah","patriarch","leah"],["tribe","judahites","tribe of judah","men of judah","people of judah"],["king","kingdom","territory","territory of judah","cities","throughout judah","land"]]}
+{"s":3092,"keys":[[],["valley","valley of jehoshaphat"]]}
+{"s":3104,"keys":[["horns","horn","rams","ram","trumpet"],["jubilee","year of jubilee","release"]]}
+{"s":3117,"keys":[["day","daylight","daily","day long","after day","by day","each day","one day","today","tonight"],["time","times","days","season","period","when","while","years","year"],["life","lifetime","my days","your days","his days","their days","long life","age","old","advanced"],["day of the lord","appointed","appointed time","festival","feast","that day","is the day"]]}
+{"s":3118,"keys":[["day","daily","a day"],["days","times","time","period","of days","those days"]]}
+{"s":3120,"keys":[[],["greeks","greek","ionians","greece"],["coastlands","land","territory"]]}
+{"s":3123,"keys":[["pigeons","pigeon","young pigeons","turtledoves","offering"],["dove","doves","like a dove","like doves","my dove"]]}
+{"s":3127,"keys":[["shoots","shoot","tender shoots","sprout"],["growth","branches","twigs","sucker"]]}
+{"s":3148,"keys":[["more","too","excess","surplus","remainder","rest"],["gained","advantage","profit","benefits","benefit","gain"],["further","not only","moreover","furthermore","besides","beyond"]]}
+{"s":3157,"keys":[[],[]]}
+{"s":3161,"keys":[["undivided","one","unite","united"],["join","joined","join them","joining"]]}
+{"s":3162,"keys":[["together","both","alike","all","altogether","each other","completely","as well","simultaneously"],["united","in harmony","harmony","as one","unity","shared"]]}
+{"s":3173,"keys":[["only","only son","only child","sole","one and only"],["precious","precious life","beloved","darling"],["lonely","solitary","alone","desolate"]]}
+{"s":3176,"keys":[["wait","waited","waiting","waits","looked","looking"],["hope","hoped","hopes","expectation","put your hope","hope in"],["trust","endure","endurance","persevere","wait in hope"]]}
+{"s":3179,"keys":[["warm","keep warm","hot","becomes hot","warmth"],["heat","in heat","mated","mate","breed","breeding","conceived","conceive"]]}
+{"s":3187,"keys":[["genealogy","genealogies","genealogical","genealogical record","recorded","listed","record","reckoned"],["enrolled","registered","enrollment","registered by genealogy","by genealogy"]]}
+{"s":3190,"keys":[["good","well","go well","be well","goes well","treated well","treat you well","better","thoroughly","good to me"],["pleased","pleasing","acceptable","satisfied","seemed good","please"],["skillfully","correct","right","rightly","tends","diligently","do good","do what is right"],["prosper","prospered","succeed","succeeded","flourish"]]}
+{"s":3195,"keys":[[],[]]}
+{"s":3196,"keys":[["wine","grapes","raisin","raisin cakes"],["drunkenness","drunk","intoxicated","drunkard","drinking"],["drink offering","libation","feast","banquet","offering"]]}
+{"s":3198,"keys":[["rebuke","rebuked","rebukes","reprove","reproved","complained","directly rebuke"],["argue","argues","argument","argue my case","plead","reason","defend","prove","dispute","contend"],["judge","judgment","rendered judgment","arbitrate","mediator","decide","cleared","appointed"],["discipline","corrects","correct","chastened","chastens","punish"]]}
+{"s":3199,"keys":[[],["pillar","pillars"]]}
+{"s":3201,"keys":[["able","unable","can","could","bear","endure","manage"],["may","must","allowed","permitted","permission"],["prevail","prevailed","overpower","overcome","won","win","defeat","victorious"]]}
+{"s":3202,"keys":[["able","unable","can","could"],["prevailing","prevail","overcome","overpower"]]}
+{"s":3205,"keys":[["gave birth","give birth","bore","borne","bear","labor","born","birth","childbirth","woman in labor","mother","delivered","children","having children"],["father","father of","became the father of","fathered","begot","begotten","sire"],["midwives","midwife"],["descendants","genealogy","registered","declared","ancestry","lineage"]]}
+{"s":3206,"keys":[["child","children","infant","baby","young","its young"],["boy","boys","lad","lads","sons"],["young men","young man","youths","youth"]]}
+{"s":3211,"keys":[["servants born","born into slavery","household","slavery","servants","born in"],["native","native born","born","those born","is born"],["descendants","descendant","children","offspring","sons"]]}
+{"s":3212,"keys":[["go","went","gone","walk","walked","walking","departed","depart","left","leave","set out","follow","followed","moved","came"],["led","lead","leads","carried","carried away","took away","brought","take","bring"],["flowed","flow","flowing","spread","spreading","ran"]]}
+{"s":3213,"keys":[["wail","wails","wailing","howl","howling","howls"],["lament","lamentation","mourn","taunt"]]}
+{"s":3214,"keys":[["cry"],["howling","wasteland","wilderness"]]}
+{"s":3218,"keys":[["young locust","young locusts","larvae","grasshopper"],["swarm","locusts","devour","devouring"]]}
+{"s":3220,"keys":[["sea","seas","salt sea","seashore","coast","ocean","waters"],["west","westward","western","west side","to the west"]]}
+{"s":3225,"keys":[["right","right hand","right side","right arm","hand"],["south","south side","southward","southern"]]}
+{"s":3231,"keys":[["go to the right","to the right","turn"],["using","both the right","hand","right hand","use"]]}
+{"s":3235,"keys":[["exchange","change","changed"],["boast","glory","pride"]]}
+{"s":3238,"keys":[["oppress","oppressed","oppresses","oppressor","oppressors","oppress him"],["crush","wrong","mistreat","violence","violent","exploit"],["take advantage","evicting","evict","suppress","defraud","cheat"]]}
+{"s":3240,"keys":[["placed","place","lay","set","set aside","stationed","store","lay up","set down","deposit","settled","put"],["leave","left","may be left","leave them","kept","remain"],["alone","leave him alone","let","safely","allow","permit","undisturbed"]]}
+{"s":3243,"keys":[["infant","infants","suck","nursing infant","milk","feast","drink","nourished"],["nurse","nursed","nursing mothers","wet nurse","mother","mothers"]]}
+{"s":3245,"keys":[["foundation","foundations","laid","lay","founded","laid the foundation","building"],["established","establish","ordained","ordain","appointed","assigned","destined","set","order","sure"],["conspire","gather","counsel","took counsel","plot"]]}
+{"s":3247,"keys":[["bottom","toe","beneath"],["foundation","foundations","footing","secure","restoration"],["base","altar","base of the altar"]]}
+{"s":3250,"keys":[["faultfinder","reprover","critic"],["corrector","instructor"]]}
+{"s":3254,"keys":[["add","added","adding","adds","increase","increased","multiply","enlarged","grows","more","even more","severely"],["again","once again","continued","continue","another","proceed","did so again"],["longer","any longer","prolong","prolonged","extend","later"]]}
+{"s":3256,"keys":[["scourged","scourge","punish","punished","chastise","chastised","beat"],["admonished","admonishes","rebuke","corrected","corrects","correct","forewarned","warned"],["instructed","instructs","instructing","taught","teach","director","discipline","disciplines","disciplined"]]}
+{"s":3258,"keys":[[],[]]}
+{"s":3259,"keys":[["meet","met","assembled","assemble","gather","gathered","gathered together","joined forces","conspired","agreeing"],["summon","challenge","challenge me","directed","summoned"],["designated","chooses","designated her","allotted","appointed","ordained","placed"]]}
+{"s":3272,"keys":[["counselors","counselor","advisers"],["agreed","consulted","conferred","together"]]}
+{"s":3276,"keys":[["profit","profits","benefit","gain","profit you","benefit at all"],["avail","use","useful","succeed","purpose","help"],["worthless","useless","idols","vain"]]}
+{"s":3280,"keys":[["wife","beloved"],["fawn","doe","deer","ibex"]]}
+{"s":3286,"keys":[["tired","grow tired","weary","weary themselves","exhaust","exhausted","exhaust themselves"],["faint","grows faint","fainting"]]}
+{"s":3287,"keys":[["exhausted","faint","worn"],["weary","tired"]]}
+{"s":3289,"keys":[["counselor","counselors","advise","advised","advice","warn","give you some advice"],["consulted","consult","consulting","conferred","confer","took counsel","seeking advice","agreed"],["determined","decided","drawn up","has drawn up","planned","purposed","resolved"]]}
+{"s":3290,"keys":[["isaac","rebekah","esau","laban"],["o jacob","house of jacob","god of jacob","descendants"]]}
+{"s":3293,"keys":[["forest","forests","woods","wooded","woodland","groves","jaar","densest"],["thickets","thicket","brush","undergrowth"],["honeycomb","honey"]]}
+{"s":3295,"keys":[["honeycomb","honey"],["forest","woods"]]}
+{"s":3302,"keys":[["beautiful","fair","handsome","most handsome","delightful","lovely"],["adorn yourself","yourself"],["adorn it","adorn","decorate","adorned"]]}
+{"s":3303,"keys":[["beautiful","beauty","fairest","fair","lovely"],["handsome","sleek","shapely","well built","built","appearance"],["fitting","pleasing","good","fine","nice","excellent"]]}
+{"s":3308,"keys":[["beauty","beautiful","lovely"],["glory","splendor","radiance","perfection"]]}
+{"s":3313,"keys":[["shine forth","shone forth","shines forth","shine","shone","shines","favor"],["light","flash","blaze","radiance","radiant","blazing"]]}
+{"s":3314,"keys":[["splendor","radiance"],["beauty","beautiful","appearance"]]}
+{"s":3316,"keys":[[],["iphtah"]]}
+{"s":3318,"keys":[["went out","go out","leave","left","departed","depart","marched out","gone out","had left","went","go","exit"],["brought","bring","bring out","brought out","brought you out","led out","lead out","take out","bringing"],["came out","come out","coming out","go forth","came forth","come forth","emerged","appear","spring","sprang"],["flowed","flow","flowing","issued","issue","proceeds","gushed","spread"]]}
+{"s":3320,"keys":[["stand","stood","stand firm","stand up","take his stand","took his stand","stay","existing","withstand"],["present","presented","presented themselves","present yourselves","present himself","present themselves"],["positions","take your positions","stationed","stationed themselves","station","positioned","set","placed"]]}
 {"s":3322,"keys":[["set","place","placed","establish","fixed","firmly"],["present","presented","expose","display"],["leave","stay","behind","station","stationed","aside","remain"]]}
 {"s":3323,"keys":[["oil","olive","oils"],[]]}
 {"s":3326,"keys":[["bed","couch","beds","bedroom"],["chamber","chambers","chambered","structure","wing","floor","side rooms"]]}
@@ -1100,6 +1651,557 @@
 {"s":4690,"keys":[["foundations","pillars","pillar","column"],["stood","crag","narrow","heights"]]}
 {"s":4691,"keys":[["distress","anguish","distresses"],["hemmed","hemmed in","straits","confined"]]}
 {"s":4692,"keys":[["siege","under siege","besiege","besieged","siege works","ramparts","siegeworks"],["fortified","fortress","defense","stronghold","fortifications"],["distress","confinement","straits","hardship"]]}
+{"s":4694,"keys":[["fortified","fortification","fortress","stronghold","citadel","fort","rampart"],["siege","mound","earthwork","ramp","siegeworks"]]}
+{"s":4696,"keys":[["forehead","brow"],["brazen","impudent","shameless","boldness","bold","defiant"]]}
+{"s":4699,"keys":[["hollow","shade","shady","shadow","glen"],["bottom","depth"]]}
+{"s":4703,"keys":[["steps","stride","footsteps"],["course","direction","path","journey"]]}
+{"s":4705,"keys":[["small","place","tiny","modest","insignificant","village"],["few","number","handful","remnant"],["short","while","brief","briefly","moment"]]}
+{"s":4712,"keys":[["anguish","distress","trouble","affliction","sorrow"],["strait","narrow","tight","constriction","confined"]]}
+{"s":4713,"keys":[["egyptian"],["egypt","origin"]]}
+{"s":4714,"keys":[["egypt"],["egyptians"],["mizraim"]]}
+{"s":4716,"keys":[["decay","rot","rotten","putrid","rottenness","putrefaction"],["stench","stink","smell","odor"]]}
+{"s":4718,"keys":[["hammer","mallet"],["quarry","pit","hole"]]}
+{"s":4720,"keys":[["sanctuary","temple"],["holy","holiest","place","objects","consecrated","sacred"],["refuge","asylum","shelter"]]}
+{"s":4723,"keys":[["gathering","reservoir","pool","collection","waters"],["hope","expectation"],["kue","company","group","supply","droves"]]}
+{"s":4725,"keys":[["place","site","spot","room","seat","wherever","home","location"],["region","land","country","territory","area"],["position","standing","post","station","rank","condition","office"]]}
+{"s":4726,"keys":[["fountain","spring","springs","well","wellspring"],["flow","discharge","bleeding","blood","source of her flow"],["source"]]}
+{"s":4731,"keys":[["staff","walking"],["clubs","sticks","rod"],["crook"],["divining","branch","diviners","wand"]]}
+{"s":4733,"keys":[["refuge","city"],["asylum"]]}
+{"s":4735,"keys":[["livestock","herds","flocks","cattle","animal","cows","sheep","raise"],["purchased","property","possessions","wealth","goods"]]}
+{"s":4736,"keys":[["purchase","buying","bought"],["possession","property","acquired","acquisition"],["price","cost","money","paid"]]}
+{"s":4740,"keys":[["corner","buttress"],["angle","turning","bend"]]}
+{"s":4742,"keys":[["corner"],["joint","angled"]]}
+{"s":4743,"keys":[["waste","decay","rot","festering","pine"],["dissolved","melt"],["vanish","dwindle","perish","fade"]]}
+{"s":4744,"keys":[["assembly","convocation","gathering"],["calling","summoning"],["read","proclamation"]]}
+{"s":4745,"keys":[["chance","happened","accident","coincidence","luck"],["fate","fortune","destiny","lot"],["befall","befell","overtake"]]}
+{"s":4746,"keys":[["timber","beams","rafters","framework","frame"],["roof","building","structure","house"]]}
+{"s":4747,"keys":[["cool","coolness","chamber","room"],["summer","retreat","parlor"]]}
+{"s":4749,"keys":[["hammered","beaten","wrought","forged"],["piece","single","whole","solid"]]}
+{"s":4751,"keys":[["bitter","taste","sour","gall","wormwood"],["bitterly","bitterness","anguish","grief","suffering","distress","weep","wept","wailing","bitter distress","bitter suffering","with anguish"],["angry","discontented","fierce","embittered","enraged","anger"]]}
+{"s":4754,"keys":[["rebellious","rebel","defiant"],["spreads","wings","flaps","lifts","rouses","soars"]]}
+{"s":4758,"keys":[["appearance","appear","looks","sight","eye","see","behold","face"],["beautiful","handsome","comely","attractive","imposing","beauty","fair","huge"],["vision"],["pattern","form","shape","likeness"]]}
+{"s":4759,"keys":[["vision"],["mirror","glass"]]}
+{"s":4762,"keys":[[],[]]}
+{"s":4763,"keys":[["head","beside"],["pillow","headrest","bolster"]]}
+{"s":4766,"keys":[["increase","abundance","plenty","much"],["greatness","great","greatly"]]}
+{"s":4768,"keys":[["most","majority","large","number","abundance","greatness","multitude","many"],["descendants","offspring","increase","children"],["profit","interest","usury"]]}
+{"s":4769,"keys":[["resting","lair","lie down","couch"],["pasture","fold","pen"]]}
+{"s":4770,"keys":[["stall","barn"],["fattened","fatted","calf","calves"]]}
+{"s":4772,"keys":[["feet","foot","legs","leg"],[]]}
+{"s":4775,"keys":[["rebel","rebellion","rebellious"],["revolt","defect","defection","broke away"]]}
+{"s":4784,"keys":[["rebel","rebellious","rebellion","bent"],["disobeyed","disobedient","defied","defiant"],["bitter","grieved","provoke","embittered","provocation"]]}
+{"s":4786,"keys":[["grief","sorrow","bitterness"],["trouble","distress","vexation"]]}
+{"s":4788,"keys":[["homeless","outcast","wandering","wanderer","vagrant"],["wretched","misery","destitute","destitution","afflicted","affliction"]]}
+{"s":4791,"keys":[["heights","summit","upward","top","elevation","hill","highest"],["on high","heaven","exalted","above","heights of heaven"],["pride","proudly","proud","arrogance","arrogant","lofty","haughty","haughtily"]]}
+{"s":4798,"keys":[["funeral","meal","feast","mourning","banquet"],["lamentation","lament","wailing","cry"]]}
+{"s":4800,"keys":[["open","meadow","breadth","broad","spacious","expanse","wide"],["free","freedom","relief","liberty"]]}
+{"s":4801,"keys":[["distant","land","faraway","far off","country","remote"],["afar","far","away","stretches","distance"]]}
+{"s":4803,"keys":[["polished","burnished","bright","furbished","gleaming"],["hair","pulled","plucked","beard","bald","recedes","tore","loses"],["raw","bare","stripped","rubbed","peeled"]]}
+{"s":4805,"keys":[["rebellious","rebellion","rebel","defiance","defiant"],["bitter","stubborn","stubbornness","bitterness"]]}
+{"s":4806,"keys":[["fattened","calves","calf","well fed","fatling","fatlings","cattle","fat"],["sacrificial","sacrifice","offerings","victim"]]}
+{"s":4808,"keys":[["contention","contended","strife","quarrel","dispute"],["meribah","meribath kadesh","meribah kadesh","meribath","kadesh"]]}
+{"s":4817,"keys":[["saddle","riding"],["chariot","seat"],["covering","cloth","blanket"]]}
+{"s":4818,"keys":[["chariot","war"],["carriage","royal","coach"]]}
+{"s":4820,"keys":[["deceit","deceitful","deceitfully","deceives","deception","false","falsehood","lies","dishonest","fraud"],["treachery","treacherous","betrayal","betray","traitor"],["guile","cunning","scheming","craft","crafty","trickery","trick","shrewd"]]}
+{"s":4823,"keys":[["trampled","tread","trodden","underfoot"],["subjugate","subdue","subjugation","oppress","crushed"]]}
+{"s":4827,"keys":[["wickedness","wicked","wrongdoing"],["bent","intent","intend","evil"]]}
+{"s":4828,"keys":[["companion","accompany","adviser","attendant","associate"],["friend"]]}
+{"s":4829,"keys":[["pasture","grazing","meadow"],["feeding","ground"]]}
+{"s":4830,"keys":[["pasture","grazing"],["flock","sheep"]]}
+{"s":4832,"keys":[["healing","remedy","health","recovery","cure","medicine"],["tranquil","soothing","calmness","calm","gentle","peaceful"],["deliverance","rescue","relief"]]}
+{"s":4834,"keys":[["painful","grievous","bitter","severe","harsh","forcible"],["provokes","irritate","vex","incites","emboldens"]]}
+{"s":4838,"keys":[["scoured","rinsed","scrubbed"],["polished","sharpen","burnished","furbished"]]}
+{"s":4841,"keys":[["ointment","spices","seasoning","perfume"],["kettle","pot","cauldron"]]}
+{"s":4843,"keys":[["bitter","bitterly","bitterness","embittered"],["anguish","distress","grieve","grief","mourn","weep","grieve bitterly"],["rage","defy","attacked","provoke","vex","enraged","with bitterness"]]}
+{"s":4844,"keys":[["herbs"],["bitterness","suffering","misery"]]}
+{"s":4846,"keys":[["liver","gall","bile"],["venom","poison"],["bitter","bitterness","accusations","misery"]]}
+{"s":4853,"keys":[["load","carry","transport","transportation","duties","goods","weight"],["tribute","levy","tax"],["burden","oracle","pronouncements","prophecy"]]}
+{"s":4855,"keys":[["debt","loan","lending","creditor","pledge"],["usury","interest"]]}
+{"s":4862,"keys":[["petitions","request"],["desires","longing","wishes"]]}
+{"s":4864,"keys":[["signal","beacon","sign"],["gift","portion","present"],["tax","burdens","tribute","levy","imposed"],["cloud","smoke","flame","uplifted","rising","column"]]}
+{"s":4865,"keys":[["settings","setting","mount","sockets"],["filigree","embroidered","woven","checkered"]]}
+{"s":4866,"keys":[["opening","womb","cervix"],["birth","delivery","deliver"]]}
+{"s":4867,"keys":[["breakers","surf"],["waves","billows"]]}
+{"s":4869,"keys":[["fortress","stronghold","fortified","high walled","walls","citadel"],["refuge","protector","defense"],["misgab"]]}
+{"s":4871,"keys":[["drew","draw","drawn","pulled","lifted"],["rescue","save","delivered"]]}
+{"s":4875,"keys":[["ruin","devastation","destruction","ravage"],["wasteland","desolation","desolate","waste"]]}
+{"s":4878,"keys":[["apostasy","rebellions","turning","waywardness","backsliding","backslidings"],["faithless","faithlessness","unfaithful","unfaithfulness","treachery"]]}
+{"s":4885,"keys":[[],[]]}
+{"s":4886,"keys":[["anoint"],["consecrate","sanctify","dedicate"],["coated","painted","smeared"]]}
+{"s":4888,"keys":[["anointing"],["portion","share","gift","due"]]}
+{"s":4889,"keys":[["destroy","destruction","ruin","destroyer"],["corruption","corrupt"],["trap","snare"]]}
+{"s":4893,"keys":[["disfigured","marred","disfigurement"],["corrupted","corruption","deformed","blemish","defect"]]}
+{"s":4899,"keys":[["anointed"],["king","priest"],["messiah","christ"]]}
+{"s":4900,"keys":[["drew","pulled","drag","drawn","draw","bearers","archers","net"],["prolong","extend","delay","deferred","patient","continue"],["blast","sounds","trumpet","blow"],["tall","stretch","lengthen","reach"]]}
+{"s":4901,"keys":[["price","value","precious","worth"],["possession","acquisition","acquire"]]}
+{"s":4902,"keys":[[],[]]}
+{"s":4904,"keys":[["bed","beds","cot","couch","resting"],["intercourse","lain","lying with","intimate","intimately","carnally"],["bier","death","sickbed","grave"]]}
+{"s":4906,"keys":[["sculpted","carved","engraved","idol","figured","stone"],["settings","picture","imagery","painted"],["imaginations","conceit","fancies"]]}
+{"s":4908,"keys":[["tabernacle"],["dwellings","dwelling","residence","home","tents"],["dwelling place","resides","habitation","abode"]]}
+{"s":4909,"keys":[["wages","pay","hire","salary"],["reward","recompense"]]}
+{"s":4910,"keys":[["rule","ruler","master","preside","managed"],["dominion","power","authority","mastery"],["reign","govern","governor"]]}
+{"s":4911,"keys":[["proverb","parable","poets","quote","recite","telling","taunt","byword"],["compare","liken","equal","comparison"],["become","like","resemble","similar"]]}
+{"s":4912,"keys":[["proverb","maxim","saying","sayings"],["parables","allegory","riddle"],["byword","taunt","scorn","sport","contempt","mockery","ridicule"]]}
+{"s":4914,"keys":[["mockery","mocked","laughingstock","ridicule"],["byword","proverb","saying"]]}
+{"s":4915,"keys":[["dominion","authority","rule","empire","power"],["equal","likeness","like","comparison"]]}
+{"s":4916,"keys":[["sending","sent"],["put","lay","set","undertake","undertakings"],["graze","pasture","loose","range"]]}
+{"s":4917,"keys":[["band","troop","mission","detachment","company","deputation"],["discharged","release"]]}
+{"s":4923,"keys":[["waste","wasteland","desolate","desolation","dried","ruin"],["horror","astonishment","appalled","dismay","terror"]]}
+{"s":4924,"keys":[["richness","fertile","fertility","soil"],["rich","richest","fat","fatness","choice","food"],["strongest","stout","sturdy","robust","vigorous","warriors"]]}
+{"s":4928,"keys":[["guard","bodyguard","corps"],["honor","rank","subject","obedience"]]}
+{"s":4929,"keys":[["custody","prison","confinement","jail","imprisoned","ward"],["guard","watch","posts","guardpost"],["section","division","services","charge","duty"],["diligence","vigilance","observance","carefully"]]}
+{"s":4931,"keys":[["guard","watch","safe","preserved"],["charge","duties","responsible","responsibilities","service","office","responsible for"],["keep","kept","observe","observance","obligations","requirements","loyal"]]}
+{"s":4932,"keys":[["double","twice"],["second","second in command","next","rank","district"],["copy","matching","duplicate"]]}
+{"s":4937,"keys":[["support","prop","stay"],["supply","sustainer","protector","sustenance"]]}
+{"s":4938,"keys":[["staff","stick","cane"],["support","stay","prop"]]}
+{"s":4939,"keys":[["bloodshed","slaughter","violence"],["oppression","oppress"]]}
+{"s":4940,"keys":[["clan","family","kindred","household","relatives"],["tribe","nations","peoples"],["kind","species","sort"]]}
+{"s":4941,"keys":[["judgment","verdict","decision","sentence","judge","cause","case","trial"],["justice","just","justly","right","fair","fairness"],["ordinances","law","laws","statutes","rules","custom","prescribed","regulations"],["manner","practice","customary","fitting","proper","worthy","plan","design"]]}
+{"s":4945,"keys":[["cupbearer","butler","position"],["drinking","beverage","vessels"],["watered","well watered","irrigated"]]}
+{"s":4948,"keys":[["weight","amount","measure","full","rationed"],["weighing"]]}
+{"s":4955,"keys":[["burned","burnings","funeral","cremation"],["lime","calcined"]]}
+{"s":4959,"keys":[["grope","darkness","palpable","feel"],["touches","searched","felt"]]}
+{"s":4960,"keys":[["feast","banquet"],["drink","drank","wine"]]}
+{"s":4962,"keys":[["men","people","persons","friends","others"],["few","number","small","few men"]]}
+{"s":4964,"keys":[["bit","bridle","bits"],["restraint","restrain","grip","control","curb"]]}
+{"s":4966,"keys":[["sweet","sweeter","sweetness","taste"],["pleasant","agreeable","delightful","pleasing"]]}
+{"s":4969,"keys":[["stretches"],["spreads"]]}
+{"s":4970,"keys":[["when"],["how long","long"]]}
+{"s":4971,"keys":[["quota","measure","amount","proportion"],["formula","composition","recipe"],["standard","specifications","pattern","standard measure"]]}
+{"s":4973,"keys":[["jaws","jaw","teeth","molars","cheek"],["fangs"]]}
+{"s":4974,"keys":[["soundness","health","healthy","sound"],["entire","whole","complete","completeness","everything"]]}
+{"s":4975,"keys":[["loins","waist","hips","side","back","body","waist deep"],["strength","vigor","strong","power"],["belt","dressed","garment","gird","tuck"]]}
+{"s":4976,"keys":[["gift","present","giver"],["bribe","favor"]]}
+{"s":4979,"keys":[["gift","present"],["offering","offerings","dedicated","sacrifice"],["bribe","bribery"]]}
+{"s":4984,"keys":[["exalt himself","exalted himself","exalts himself","magnify himself","magnified himself"],["supreme","head","above all","highest"]]}
+{"s":4985,"keys":[["sweet","sweetness","pleasant"],["sweetened"]]}
+{"s":4994,"keys":[["please","pray","beg","beseech","plead","urge","exhort","i plead"],["now","indeed","therefore","this time"]]}
+{"s":4998,"keys":[["beautiful","lovely","beauty","pleasing","comely"],["adorns","befits","fitting","suitable","becoming","seemly"]]}
+{"s":4999,"keys":[["dwellings","dwelling","homes","haunts","habitations","abodes"],["pastures","meadows","grazing"]]}
+{"s":5000,"keys":[["fitting","unseemly","befit","appropriate","proper","suitable","seemly"],["lovely","beautiful","comely","attractive"]]}
+{"s":5001,"keys":[["proclaim","prophesy","utter","utterance"],["oracle","saying"]]}
+{"s":5003,"keys":[["adultery","adulterer","adulteress","adulterous"],["idols","unfaithful","unfaithfulness","apostasy"]]}
+{"s":5006,"keys":[["contempt","scorned","spurned","rejected","renounced"],["provoke","anger"],["despised","blasphemed","reviles","blasphemy"]]}
+{"s":5007,"keys":[["scorn","disgrace","reproach"],["blasphemies","blasphemous"],["contemptuous","contempt","defiant","insult"]]}
+{"s":5010,"keys":[["renounced","rejected","abandoned","spurned","abhorred"],["void","annulled","nullified"]]}
+{"s":5012,"keys":[["prophesy","prophecy"],["raving","ecstasy","frenzy","sing","song","music"]]}
+{"s":5014,"keys":[["hollow"],["witless","foolish","stupid","senseless","empty headed"]]}
+{"s":5015,"keys":[[],[],[]]}
+{"s":5025,"keys":[[],[]]}
+{"s":5027,"keys":[["gaze","stare","look","behold","watch","see","sees"],["look with favor","favor","care"],["consider","regard"]]}
+{"s":5030,"keys":[[],[]]}
+{"s":5031,"keys":[[],[]]}
+{"s":5032,"keys":[[],[]]}
+{"s":5034,"keys":[["wither","wilt","fades","foliage","wear","lose heart"],["fall","crumbles","collapse"],["disgrace","dishonors","scorned","contempt","foolishly"]]}
+{"s":5035,"keys":[["skin","wineskin","jar","jars","bottle","pitcher"],["harp","lyre","stringed","instruments"]]}
+{"s":5036,"keys":[["fool","foolish","senseless","understanding"],["impious","godless","ungodly","wicked"],["vile","scoundrel","base","worthless"]]}
+{"s":5038,"keys":[["carcass","carrion","dead","animal"],["corpses","body"],["unclean","defiled"]]}
+{"s":5039,"keys":[["outrage","disgrace","disgraceful","atrocity","shameful"],["vile","lewd","lewdness","rape"],["folly","foolishness","foolish","senseless"]]}
+{"s":5040,"keys":[["lewdness","shame","disgrace","shamelessness"],["genitals","nakedness","private"]]}
+{"s":5042,"keys":[["pour","spew","spouts","bubbling","gush","blurts"],["utter","extol","speak","declare","proclaim"]]}
+{"s":5045,"keys":[["south","southward","southern"],["negev","negeb"],["wilderness","desert","dry"]]}
+{"s":5046,"keys":[["report","relayed","inform","told","tell","news"],["declare","make known","show","explain"],["reveal","expose","disclose","confess"],["proclaim","foretell","foretold","announce","predict"]]}
+{"s":5048,"keys":[["opposite","facing","front","across","straight","ahead","alongside","frontal"],["before","presence","sight","eyes"],["distance","aloof","afar","away"]]}
+{"s":5050,"keys":[["shine","glow","gleam","shone","dawned"],["lights","illumine","illuminate","enlighten","lighten"]]}
+{"s":5051,"keys":[["brilliance","brilliant","radiance","radiant","splendor","brilliant light"],["light","bright","shine","dawn"],["brightness","glowing","glistening","gleam"]]}
+{"s":5055,"keys":[["gore","butting","horns"],["charging","repel","battle","engage","attack","push"]]}
+{"s":5057,"keys":[["ruler","commander","prince","appointed"],["chief","official","officer","leader","governor","nobles"],["overseer","supervisor","in charge"]]}
+{"s":5058,"keys":[["stringed","instruments","music"],["song","poem","taunt","mock"]]}
+{"s":5059,"keys":[["play","harp","harpist","strings","instrument"],["music","musicians","melody","songs","sing","play songs"]]}
+{"s":5060,"keys":[["touch","brush","contact"],["reach","came","arrive","approach","get","afford"],["strike","struck","afflicted","harms","plague","smote"]]}
+{"s":5061,"keys":[["mildew","infection","infected","contaminated","disease","sore","spot","leprous"],["plague","blow"],["wound","stripe","stroke","assault"]]}
+{"s":5062,"keys":[["defeated","routed","struck","strike","smite","fled"],["plague","afflicted","disease"],["stumble","stub","dash","injures"]]}
+{"s":5063,"keys":[["plague","blow","pestilence"],["stumbling"]]}
+{"s":5064,"keys":[["flowing","trickling","rushing","overflow","stream"],["poured","spilled"],["delivered","given up","hand over","handed over"]]}
+{"s":5065,"keys":[["taskmasters","driver","slave drivers","labor"],["oppress","oppressor","ruler","tyrant","hard pressed","distress"],["collect","exacted","tax","collector","demand","payment"]]}
+{"s":5066,"keys":[["approached","near","close","closer","stepped","forward"],["bring","brought","bringing","present","offered","brought them close"],["serve","worship","minister"],["advanced","attack","moved in","charge","battle"]]}
+{"s":5067,"keys":[["heap","mound","pile"],["wall"]]}
+{"s":5068,"keys":[["willingly","generously","given","gave","freewill","offerings","willing","willing response"],["volunteer","prompted","compels","offer themselves"]]}
+{"s":5069,"keys":[["volunteers","freely offered"],["freewill","offerings","offering"]]}
+{"s":5071,"keys":[["freewill","offering","offerings"],["freely","voluntarily","voluntary","gift"],["willing","willingly","generous","generosity","abundant","bountiful"]]}
+{"s":5074,"keys":[["flee","fled","escaped","refugees","fugitives","fly","haste"],["wanders","wanderers","strays","roam","fluttered"],["chased","driven","raked","recoil","shake"]]}
+{"s":5077,"keys":[["exclude","expel","banish","cast out"],["dismiss","put away","put off","push"]]}
+{"s":5079,"keys":[["menstruation","menstrual","period","flow","her menstruation"],["unclean","impure","uncleanness"],["impurity","polluted","filth","abomination","defilement","detestable"],["purification","cleansing"]]}
+{"s":5080,"keys":[["banished","exiles","cast out","driven","drive","cast","outcast"],["scattered","strays","dispersed","refugees","hunted"],["astray","enticed","lures","turn","seduced","drawn away"]]}
+{"s":5081,"keys":[["willing","generous","freehearted","liberal"],["honorable","worthy","upright","dignity"],["nobles","nobleman","princes","royal","ruler"]]}
+{"s":5082,"keys":[["dignity","honor","reputation"],["standing","rank","position"]]}
+{"s":5086,"keys":[["windblown","blown","blow","chaff","wind"],["drive","driven","refute","dispersed","vanishing"]]}
+{"s":5088,"keys":[["vow","vows"],["offerings","offering","promised","vow offerings"]]}
+{"s":5090,"keys":[["drive","drove","driven","led","lead"],["carried","carried off","take","taken","captive","procession","away","lead away","drive away","driven me away","led in procession"],["guide","conduct"]]}
+{"s":5091,"keys":[["mournfully","wail","lament","mourn","taunt"],[]]}
+{"s":5092,"keys":[["wailing","cry","mourning"],["lament","lamentation","dirge","elegy"]]}
+{"s":5094,"keys":[["light","daylight","illumination"],["insight","wisdom","understanding"]]}
+{"s":5095,"keys":[["gently","gentle","leads","led"],["guide","conduct"],["provided","rest","sustain","feed","refresh","nourish"]]}
+{"s":5098,"keys":[["roar","growl"],["groan","moan"]]}
+{"s":5100,"keys":[["anguish","groaning"],["roaring","growling"]]}
+{"s":5101,"keys":[["bray"],["cried","outcry"]]}
+{"s":5102,"keys":[["stream","flow","flock"],["radiant","shine","beam","joy"]]}
+{"s":5104,"keys":[["river","euphrates","canal","stream","waters"],["flood","floodwaters","current","torrent","seas"],["prosperity","abundance"]]}
+{"s":5106,"keys":[["prohibits","forbid","disallow"],["nullify","annul","cancel","thwarts","frustrate","refuse"],["discouraging","deter","dissuade"]]}
+{"s":5107,"keys":[["increase","fruit","flourish","grow","thrive"],["brings forth","utters","speaks"]]}
+{"s":5108,"keys":[["fruit","produce","yield"],["praise","lips","speech"]]}
+{"s":5110,"keys":[["wanderer","wander","flee","escape","fluttering","sway","waver","shaken","drive"],["mourn","grieve","moaning","lament","loss"],["sympathize","sympathy","consoled","comfort","pity","shake","shake your head"]]}
+{"s":5115,"keys":[["rest","abide","dwell","home"],["praise","adorn","beautify","habitation"]]}
+{"s":5116,"keys":[["dwelling","home","homeland","house","homestead","estate","habitation","abode","haunt"],["pasture","grazing","meadow","fold","sheepfold","watered"],["lovely","pleasant","beautiful","comely"]]}
+{"s":5117,"keys":[["came to rest","may rest","will rest","to rest","he rested","rested on","rests on","settled","settle","alighted","touch down","waited","landed"],["gave","give","given","granted","set","placed","laid","lowered","deposit"],["leave","left","alone","quiet","calm","appease","let alone","abandon"]]}
+{"s":5118,"keys":[["rest","repose","quiet"],["resting place","place"]]}
+{"s":5125,"keys":[["continue","endure","perpetuated","forever"],["shoots","sprout","propagate"]]}
+{"s":5127,"keys":[["flee","fled","escaped","ran","run","hurried"],["retreating","put to flight"],["drive","chase","rout"]]}
+{"s":5128,"keys":[["sway","shake","shaken","shook","tremble","moving","disturb"],["wander","fugitive","scavenge","roam"],["scatter","sifted","driven"],["stagger","unstable","reel"]]}
+{"s":5130,"keys":[["wave","presented","offering"],["use","used","brandishes","wield","saws","swing","lifted"],["sift","shaking","sweep","perfumed","sprinkled"],["sent","send","beckon"]]}
+{"s":5131,"keys":[["loftiness","lofty","elevation","elevated"],[]]}
+{"s":5132,"keys":[["bloom","blossom","budded"],["fled","flee","fly"]]}
+{"s":5133,"keys":[["pinion","wing","plumes"],["feathers","plumage"]]}
+{"s":5137,"keys":[["sprinkle","spattered","splattered"],["purify","purification","cleanse","atonement"]]}
+{"s":5139,"keys":[["nazirite"],["prince","dignitaries","separated","set apart","distinguished","consecrated"],["untended","vines","unpruned"]]}
+{"s":5140,"keys":[["drip","trickle","distill"],["flow","streams","currents","running","spread"],["pour","gush"]]}
+{"s":5141,"keys":[["earrings","earring","ring","nose ring"],["ornament","jewelry","gold"]]}
+{"s":5142,"keys":[["suffer","loss"],["harmful","harm","damage","hurt","injury"]]}
+{"s":5144,"keys":[["consecrated","rededicate","dedicate","vow","respect"],["separate","separation","keep"],["abstain","fast","aloof","refrain"]]}
+{"s":5145,"keys":[["separation","consecration","consecrated"],["hair","locks"],["crown","diadem"]]}
+{"s":5148,"keys":[["lead","led","guide"],["brought","brings","settled","stationed","left","placed"],["direct","govern","disperses"]]}
+{"s":5150,"keys":[["comfort","consolation"],["compassion","soothing","sympathy"]]}
+{"s":5157,"keys":[["inherit","inheritance","receive"],["distribute","apportion","divide","leave","bequeath","giving","allot","apportion the inheritance"],["possess","possession","taken possession"]]}
+{"s":5158,"keys":[["brook","stream","wadi"],["river","flood","torrent"],["valley","ravine","gorge"],["shaft","mine","tunnel"]]}
+{"s":5159,"keys":[["land","estate","territory","property"],["portion","share","allotment","allotted"],["heritage","possession"]]}
+{"s":5162,"keys":[["comfort","comforters","console","reassured"],["regretted","grieved","repent","sorry","mourning"],["relented","change his mind","change their minds","changed his mind","change","compassion","pity"]]}
+{"s":5172,"keys":[["divination","divine","omens","interprets","sign","soothsaying","augury"],["enchantment","enchanter","sorcery","magic","spells","charm"]]}
+{"s":5173,"keys":[["omens","divination","augury"],["spell","incantation","enchantment","sorcery"]]}
+{"s":5175,"keys":[["snake","serpent","viper"],[]]}
+{"s":5178,"keys":[["bronze","copper","brass"],["utensils","fittings","objects"],["shackles","chains","fetters","bronze shackles","bronze chains"],["baseness","filthiness","lust"]]}
+{"s":5181,"keys":[["go down","descend","bring down"],["pressed","pierced","cuts","bend","level","drive"],["sink","settle"]]}
+{"s":5182,"keys":[["coming down","come down","descend"],["stored","deposited","put"],["deposed","removed","dethroned"]]}
+{"s":5183,"keys":[["rest","tranquility","calm","quietness","quiet","resolution"],["go down","descent","striking","descending","lowering"]]}
+{"s":5186,"keys":[["stretched","outstretched","upraised","extend","parted","let down"],["pitched","spread","settled"],["incline","turn","went over","lean","bow"],["deny","pervert","twist","subvert","justice","push"]]}
+{"s":5190,"keys":[["lifts","carry"],["laid","imposed","lay","offering"]]}
+{"s":5193,"keys":[["plant","transplanted","cultivate","farmers","vineyards"],["establish","set up","affixed","embedded","firmly","fixed"]]}
+{"s":5197,"keys":[["drip","poured","drops"],["preach","preacher","prophesy"]]}
+{"s":5198,"keys":[["gum","resin","stacte"],["drops"]]}
+{"s":5201,"keys":[["keeper","keep","tend","tenants","guard","reserves","watch"],["grudge","harbor","angry","anger","resentment"]]}
+{"s":5203,"keys":[["abandoned","forsake","forsaken","forsook","left","leave","deserted","neglect"],["spread","spread out","deployed","scattered"],["let go","let me","fallow","lie fallow","stopped","slack","release","drawn"],["cast","cast off","reject","thrust","fling","hurl"]]}
+{"s":5207,"keys":[["pleasing","aroma","fragrant","fragrance","soothing","sweet"],["acceptable","acceptance","favorable"]]}
+{"s":5215,"keys":[["unplowed","fallow","ground","unbroken","untilled"],["plowing","tillage"]]}
+{"s":5216,"keys":[["lamps","lampstand","wick","candle"],["light"],[]]}
+{"s":5218,"keys":[["broken","crushed","contrite"],["stricken","afflicted","wounded","downcast"]]}
+{"s":5221,"keys":[["struck","strike","hit","attacked","smote","smite","defeated","conquered"],["killed","slain","slew","slay","slaughter","put to death","murdered","executed"],["wounded","punish","injured","beat","beaten","afflict","flogged"]]}
+{"s":5222,"keys":[["assailants","attackers","smiters"],["lowly","abject","wretches","cripples"]]}
+{"s":5223,"keys":[["lame","crippled","disabled"],["contrite","broken","crushed"]]}
+{"s":5226,"keys":[["opposite"],["front","before","facing"]]}
+{"s":5227,"keys":[["facing","opposite","across","point"],["before","front","forward","presence"],["behalf","watching","toward"]]}
+{"s":5228,"keys":[["uprightly","upright","right","righteous"],["plain","straightforward","correct","clear","honest"]]}
+{"s":5229,"keys":[["righteousness","uprightness","upright"],["honesty","integrity","truth"],["right","just","justice"]]}
+{"s":5230,"keys":[["treachery","treacherous","betray","betrayal"],["crafty","scheming","cunning","plotted","conspire"],["deceiver","deceive","seduced","beguiled","deception"]]}
+{"s":5233,"keys":[["wealth","riches"],["possessions","goods","property","belongings"]]}
+{"s":5234,"keys":[["recognized","acknowledge","notice","took note","realized","partiality","knew"],["examine","distinguish","discern","see","perceive"],["disguised","strangers","estranged","misunderstand","pretend"]]}
+{"s":5236,"keys":[["foreigner","alien"],["foreign","strange"]]}
+{"s":5237,"keys":[["foreigner","foreign","alien"],["outsiders","stranger"],["strange","adulteress","wild","disturbing","unfamiliar","wayward"]]}
+{"s":5238,"keys":[["valuables","precious","riches"],["treasure","treasury","storehouse"]]}
+{"s":5243,"keys":[["cut off","clipped","withers","cut down","mown"],["circumcise","circumcision"]]}
+{"s":5251,"keys":[["pole","flagstaff","sail","signal flag","signal","flag"],["banner","standard","battle standard"],["warning","sign","token","example"]]}
+{"s":5252,"keys":[["turn","events","turn of events"],["providence","providential","ordained","brought about"]]}
+{"s":5253,"keys":[["turning","retreat","back"],["move","remove","boundary","landmark"]]}
+{"s":5254,"keys":[["test","tried","prove"],["venture","attempt","accustomed","dare"]]}
+{"s":5255,"keys":[["tear","torn","snatch","plucked","tear away"],["uprooted","root"],["destroy","destruction","tears down","demolish"]]}
+{"s":5257,"keys":[["drink","offerings","libation","offering"],["images","metal","molten","idols","cast"],["princes","leaders","rulers","chiefs"]]}
+{"s":5258,"keys":[["poured","offer","libation"],["casts","form","molten"],["installed","established","anointed"]]}
+{"s":5262,"keys":[["drink","libations","offering","offerings"],["molten","images","idols","cast"]]}
+{"s":5265,"keys":[["broke camp","set out","departed","left","withdrew","moved on"],["journeyed","marching","travel","went on","forward"],["led","removed","quarried","uproots","pull up"]]}
+{"s":5267,"keys":[["rise","rose","ascend","go up","went up"],["carried up","lift","brought up","carried"]]}
+{"s":5271,"keys":[[],[]]}
+{"s":5273,"keys":[["delightful","pleasant","pleasures","happiness","pleasing","lovely","beautiful"],["sweet","sweet sounding","agreeable"]]}
+{"s":5274,"keys":[["locking","bolt","enclosed","shut"],["sandals","shod"]]}
+{"s":5275,"keys":[["sandals","unsandaled","shoe"],[]]}
+{"s":5276,"keys":[["pleasant","delightful","delight","agreeable","well","beauty","lovely"],["tasty","sweet","taste","savory"]]}
+{"s":5278,"keys":[["beauty","splendor","beautiful"],["pleasant","pleasantness","grace","gracious","favor"],["delights","agreeable","delightful"]]}
+{"s":5279,"keys":[[],[]]}
+{"s":5287,"keys":[["shake off","shaken off","shook out","shaken out","dislodge","leaves"],["swept","overthrow","overthrown","overthrew","toss"],["shake","shake myself","shake yourself","free"]]}
+{"s":5288,"keys":[["boy","boys","young","youth","young men","young man","lad","lads"],["child","infant","baby","children"],["servant","attendant","foreman","steward","squire","armor bearer"]]}
+{"s":5291,"keys":[["girl","young woman","maiden","virgin","young","woman","damsel"],["servant","attendants","maids","maidservants","servant girl","servant girls"]]}
+{"s":5292,"keys":[[],[]]}
+{"s":5299,"keys":[["naphoth dor","naphoth","dor","heights","region"],["sieve","strainer"]]}
+{"s":5301,"keys":[["breathed","blow","blew","blast","puff"],["boiling","fans","fan","kindle"],["expire","breathe her last","last breath","perish"]]}
+{"s":5303,"keys":[["mighty"],["giants"]]}
+{"s":5305,"keys":[[],[]]}
+{"s":5307,"keys":[["fell","fall","fallen","collapsed","facedown","bows down","lying"],["dead","fell dead","slain","killed","die","perish"],["cast","lots","lot","allotted","assigned","divided"],["failed","ruin","decline","downfall","overthrown"]]}
+{"s":5308,"keys":[["fell","fall","fallen"],["fall down","prostrate","bow","worship"]]}
+{"s":5310,"keys":[["shatter","smash","broke","dashes","crushed","break"],["scattered","separate","deserting","populated","dispersed"]]}
+{"s":5315,"keys":[["creature","person","people","someone","anyone","beings"],["life","lives","alive"],["soul","myself","yourself","yourselves","himself","herself","themselves","heart"],["desire","appetite","hunger","hungry","craving","longing","greedy"]]}
+{"s":5321,"keys":[[],[],[]]}
+{"s":5322,"keys":[["blossoms","flower"],["hawk","falcon"]]}
+{"s":5324,"keys":[["standing","stood","upright","firm","wait","present yourself"],["set up","erected","set","pillar","raised","fixed"],["governors","officers","officials","attendants","attending","appointed","stationed","deputies","overseers","in charge"]]}
+{"s":5327,"keys":[["fighting","fought","strive","struggle","rebelled"],["rubble","ruins","waste","desolate"]]}
+{"s":5329,"keys":[["choirmaster","music","director","lead the music","musician"],["supervisors","supervise","oversee","overseers"],["forever","perpetual","endure","glory","eminence","victory"]]}
+{"s":5331,"keys":[["forever","always","eternal","everlasting","unending","incessantly","ever","perpetual","continually"],["victory","triumph","strength"],["glory","majesty","splendor","eminence","utmost"],["end","utterly","completely"]]}
+{"s":5333,"keys":[["garrisons","outpost","post"],["governor","officer","deputy","prefect"],["pillar","monument"]]}
+{"s":5337,"keys":[["deliver","deliverance","rescue"],["saved","spared","protect","safe"],["plundered","stripped","taken away","took away"],["escape","recover"]]}
+{"s":5341,"keys":[["preserve","protect","guard","watchtower","watcher","watchman","safe","keep me safe"],["keep","kept","obey","observe","maintaining"],["besieged","lie in wait","hidden","ambush","cunning"]]}
+{"s":5342,"keys":[["branch","shoot","sprout"],["family line","line","descendant","offspring","family"]]}
+{"s":5344,"keys":[["pierce","bored","perforate"],["designated","name","bestow","distinguished","specified"],["blasphemed","curse"]]}
+{"s":5349,"keys":[["sheep breeder","breeder","sheepherders","herdsman","herdsmen","shepherd"],["owner","rancher","livestock"]]}
+{"s":5350,"keys":[["cakes","biscuits","crumbs","crumbled"],["moldy","mold"]]}
+{"s":5352,"keys":[["unpunished","acquit","guiltless","blameless","innocent","immune"],["released","free","unaffected","exempt"],["cleanse","purified","pure"],["removed","destitute","cut off","desolate","emptied"]]}
+{"s":5355,"keys":[["innocent","innocence"],["released","free","responsible","bound","exceptions","exempt"],["guiltless","blameless","clean","blame","free of blame"]]}
+{"s":5356,"keys":[["innocence","innocent"],["cleanness","clean","cleanliness"]]}
+{"s":5358,"keys":[["avenge","avenger","vengeance","vengefully"],["punished","execute"],["revenge","retribution","pay back","repay"]]}
+{"s":5359,"keys":[["vengeance","retribution","revenge","vengeful"],["avenged","punishment","punish"]]}
+{"s":5360,"keys":[["vengeance","retribution","revenge","malice"],["avenged","behalf"]]}
+{"s":5361,"keys":[["turned away","alienated","estranged","turned"],["disgust","revulsion","loathing","aversion"]]}
+{"s":5362,"keys":[["circling","surrounded","encircles","enclose","around","recur","echoes","cycle"],["cut off","destroyed","cut","clear","strike"]]}
+{"s":5365,"keys":[["gouge","put out","pluck","gouge out"],["pierces","hewn","dug"]]}
+{"s":5367,"keys":[["ensnared","trap","snares","set a trap","lay snares"],["seize","scheme","plot"]]}
+{"s":5375,"keys":[["lift up","lifted","carrying","take up","armor bearer","brought","raise","spread"],["exalt","honor","promoted","favor","respect","partiality"],["forgive","forgiven","bear","incur","guilt","iniquity","pardon"],["looked up","look up","lift your eyes","lifted his eyes","eyes"]]}
+{"s":5376,"keys":[["take","taken","carry","away"],["revolted","rise up","rebelled"]]}
+{"s":5377,"keys":[["deceive","deception","delusion","trick"],["seduce","beguile","false confidence","surprise","lull"]]}
+{"s":5378,"keys":[["creditor","lend","loan","indebted","debt"],["required","exact","tribute","press","demand"]]}
+{"s":5380,"keys":[["blows","blew","unleashes","wind"],["drove","drive","driven","away"]]}
+{"s":5381,"keys":[["overtake","overtook","overtaken","catch","caught","reaches"],["afford","attain","achieve","prospers","matched","obtain"],["status","condition","rank"]]}
+{"s":5382,"keys":[["forget","forgotten","forgot"],["made me forget","makes me forget","caused to forget"],["deprived","exacts","removed"]]}
+{"s":5383,"keys":[["lend","loaned","lent","borrowed"],["creditor"],["exacting","assessing","demand","collect"]]}
+{"s":5387,"keys":[["leader","chief","family leaders","chieftain"],["prince","ruler"],["clouds","vapor","mist"]]}
+{"s":5391,"keys":[["bites","bitten","chew"],["charge","interest","loan","creditors","usury","lend"]]}
+{"s":5393,"keys":[["quarters","storeroom","chamber"],["rooms","hall"]]}
+{"s":5394,"keys":[["take off","remove","strip","untie"],["drives out","drive out","drove out","drives","drove","expel"],["slip","flies off","drop off","falls off"]]}
+{"s":5397,"keys":[["breath","blast"],["inspiration","inspired"],["spirit","soul","breath of life"]]}
+{"s":5399,"keys":[["twilight","evening","dusk","dusky","night"],["dawn","morning","before dawn","daybreak"]]}
+{"s":5400,"keys":[["burn","catch fire","ignite","ablaze"],["kindles","fire"]]}
+{"s":5401,"keys":[["kiss"],["archers","armed","equipped","weapons","bow"]]}
+{"s":5402,"keys":[["weapons","weaponry","arms"],["armor","shield","gear"],["armory","arsenal"]]}
+{"s":5408,"keys":[["cut","cuts","cut up","pieces"],["dismember","limb"]]}
+{"s":5409,"keys":[["pieces","piece by piece"],["portion","parts","sacrificial"]]}
+{"s":5410,"keys":[["path","track","wake","streets","rutted","road"],["way","ways","conduct","course"]]}
+{"s":5413,"keys":[["melt","poured down","paid out","flowed","molten"],["poured out","pour out","wrath","fury","anger"]]}
+{"s":5414,"keys":[["give","gave","given","grant","bestow"],["delivered","hand over","handed","surrender","into your hand","betray"],["put","set","place","appoint","laid","lay","assigned","established","install"],["will make","i will make","permit","allow","cause","if only","oh that","would that"]]}
+{"s":5415,"keys":[["gives","supply","given","gave","bestow"],["pay","paid","payment","tribute"]]}
+{"s":5422,"keys":[["tear down","torn down","tore down","tore","tears","demolished","pulled down","broke down","torn","tear out"],["smashed","broken","break","shattered"],["overthrow","overthrown","destroy","ruin","bring you down"]]}
+{"s":5423,"keys":[["snapped","broken","break","broken off","burst"],["drawn away","draw away","drag away","pull","drew","lured","drawn"],["uprooted","tear off","torn off","tore off","tear","torn","pluck","tear away"]]}
+{"s":5425,"keys":[["hopping","leaps","jump"],["startled","tremble","shaking","quake"],["unleash","released","untie","loose","free","set free"]]}
+{"s":5428,"keys":[["uproot","root out","pluck up","plucked"],["removed","expel","torn"],["exile","cast out","scattered"]]}
+{"s":5433,"keys":[["drink","imbibe","guzzle","too much","wine"],["drunkard","drunk","drunken"]]}
+{"s":5434,"keys":[[],[]]}
+{"s":5435,"keys":[["wine","liquor","drink","beer"],["drunkard","carousing","drunkenness","revelry"]]}
+{"s":5437,"keys":[["surrounded","encircle","entangled","gathered around"],["march around","around","rounds","winds","circuit","prowling","wandered","bypass","cross"],["turned","changed","transferred","turned around","away"],["besiege","closed in","close in","fall in","hem in","hemmed"]]}
+{"s":5439,"keys":[["surrounding","environs","neighboring","those around","places around"],["all around","every side","all sides","around","sides"],["encircled","circuit","alternating","all the way around","rim"]]}
+{"s":5445,"keys":[["carry","loads","burden","bear","laborers"],["sustain","bear you up","toil","hardship","endure","suffering"]]}
+{"s":5447,"keys":[["materials","cargo","load","labor force","labor"],["burden","oppression","yoke"]]}
+{"s":5454,"keys":[[],[]]}
+{"s":5455,"keys":[[],[]]}
+{"s":5458,"keys":[["gold","refined","pure gold"],["chests","breast","ribs"]]}
+{"s":5459,"keys":[["treasured possession","prized possession","possession","prized"],["chosen","special","people","own"],["personal","treasures","wealth","riches"]]}
+{"s":5461,"keys":[["officials","prefects","governors","commanders"],["rulers","authorities","magistrates"]]}
+{"s":5462,"keys":[["shut","closed","closed up","boxed","enclosed"],["surrender","delivered","given them up","hand over","handed over","give up"],["isolate","confined","quarantine"]]}
+{"s":5466,"keys":[["linen","garments"],["sheet","wrap","cloth"]]}
+{"s":5472,"keys":[["repelled","driven back","turned back","turn back","retreating"],["backslider","deserted","turned away","turn away","apostasy","apostate","faithless"]]}
+{"s":5475,"keys":[["council","band","gathered","assembly","company","circle"],["counsel","friendship","friend","confides","confidence","plan","advice","scheming","fellowship"],["secret"]]}
+{"s":5480,"keys":[["anoint","oil","anoint myself with oil"],["perfume","lotion","grooming","put on perfume"]]}
+{"s":5483,"keys":[["horses","steeds","steed","horseback","mounted","cavalry","stallions"],["swallow","swift","crane"]]}
+{"s":5486,"keys":[["end","come to an end","ceased","fade","vanish"],["perish","destroyed","swept away"],["consume","sweep away","finish","make an end"]]}
+{"s":5488,"keys":[["reeds","rushes","seaweed","papyrus","weeds"],["red","red sea"]]}
+{"s":5490,"keys":[["end","conclusion","finally"],["rear","rear guard","back","hinder"]]}
+{"s":5492,"keys":[["whirlwind","storm","tempest","gale","windstorm","hurricane"],["suphah"]]}
+{"s":5493,"keys":[["turn aside","turned aside","depart","turn away","turned away","turn","stop"],["removed","taken away","take away","get rid of","put away","abolished"],["revolt","rebel","rebellion","rebellious","defect"]]}
+{"s":5496,"keys":[["entices","lures","seduce","mislead","misled","drew","drew away"],["incited","stirred up","stirred","provoke"],["urged","persuade","pressed","coaxed"]]}
+{"s":5498,"keys":[["drag"],["drag away","dragged away","hauled"]]}
+{"s":5501,"keys":[["scum","refuse","offscouring","filth","sweepings"],["contempt","despised","contemptible"]]}
+{"s":5503,"keys":[["trade","customer"],["merchants","traders","travel","move about"],["pounds","throbs","palpitates","panting"]]}
+{"s":5505,"keys":[["market","marketplace","trading place","merchant","mart"],["merchandise","profit","gain","revenue"]]}
+{"s":5509,"keys":[["dross","slag"],["impurity","corruption"]]}
+{"s":5512,"keys":[["sin","desert of sin"],["pelusium"]]}
+{"s":5516,"keys":[[],[]]}
+{"s":5518,"keys":[["pots","pot","cauldron","washbasin","cooking pot","caldron","basin"],["thorns","thornbush","briers"],["hooks","fishhooks"]]}
+{"s":5520,"keys":[["shelter","tent","booth","covert","dwelling"],["den","lair","thicket"]]}
+{"s":5521,"keys":[["shelter","hut","canopy","pavilion","tent"],["tabernacles","booths","feast of booths"],["thicket","den","lair","covert"]]}
+{"s":5526,"keys":[["covered","overshadowing","screen","conceal","relieve"],["shielded","shelter","guardian","protective","protect","defend"],["hedged","enclosed","knit","joined","fenced","wove"]]}
+{"s":5528,"keys":[["foolishly","foolish","fool","foolishness","nonsense"],["blunder","played the fool","mistake"]]}
+{"s":5532,"keys":[["aware","acquainted","familiar","reconcile"],["benefit","profit","of use","care","steward","useful"],["habit","accustomed","custom","before"]]}
+{"s":5533,"keys":[["endangers","harm","injured","danger"],["lacking","poor","impoverished","poverty"]]}
+{"s":5534,"keys":[["closed","shut","stopped"],["deliver","hand over","surrender"]]}
+{"s":5535,"keys":[["silent","silence","quiet"],["listen","attention","heed"]]}
+{"s":5537,"keys":[["weight","weigh","worth"],["compare","valued","evaluate"]]}
+{"s":5539,"keys":[["joy","exult","leap","rejoice"],["harden","brace","steeled"]]}
+{"s":5541,"keys":[["reject","despise","trample","tossed aside"],["valued","weighed","priced"]]}
+{"s":5545,"keys":[["forgive","forgiven"],["pardon","absolve"]]}
+{"s":5547,"keys":[["forgiving","pardon"],["forgiveness"]]}
+{"s":5553,"keys":[["rock","cliff","crag","rocky","stone","mountain"],["refuge","fortress","stronghold","my rock"]]}
+{"s":5554,"keys":[["sela"],["rock","cliff","crag","stronghold"]]}
+{"s":5557,"keys":[["twists","subverts","perverts"],["overthrows","undermines","frustrates","ruin"]]}
+{"s":5558,"keys":[["perversity","perverse","crooked"],["duplicity","destroys","distortion"]]}
+{"s":5560,"keys":[["flour","fine","wheat"],["grain offering","grain"]]}
+{"s":5561,"keys":[["spices","fragrant spices","fragrant"],["incense","ingredients","perfume"]]}
+{"s":5564,"keys":[["lay","laid","lays","lay his hand"],["leans","bracing","rest","weighs","rely"],["upholds","upheld","sustain","sustainer","strengthened","steadfast","assured","holding","supports"]]}
+{"s":5566,"keys":[["idol","cult"],["shape","image","likeness","figure","form"]]}
+{"s":5582,"keys":[["refresh","refreshment","nourish","food","eat"],["sustain","supports","strengthen"],["upholds","maintains","establish"]]}
+{"s":5585,"keys":[["cave","crevices","clefts","fissure","crags"],["branches","boughs"]]}
+{"s":5587,"keys":[["thoughts","anxious","disquieting"],["opinions","wavering","two opinions"]]}
+{"s":5590,"keys":[["enraged","raging","stormed","lashed","worse"],["blown","tossed","rushing"],["scattered","whirlwind"]]}
+{"s":5591,"keys":[["storm","gale","violent wind","powerful","wind"],["tempest","whirlwind"]]}
+{"s":5592,"keys":[["threshold","entrance","doorkeepers","doorway"],["doors","doorposts","posts","gate"],["basins","cup","bowls"]]}
+{"s":5594,"keys":[["lament","lamentation"],["beat","beat their breasts","breasts","gestures"],["mourn","mourners","wail"]]}
+{"s":5595,"keys":[["swept away","sweep away","sweep","swept","remove","destroy","captured","disaster"],["perish","consumed"],["heap","add","stoke","gather"]]}
+{"s":5596,"keys":[["unite","join","attach","appoint","sharing","huddled","cling"],["sores","scab"]]}
+{"s":5599,"keys":[["aftergrowth","grows on its own","self sown","volunteer"],["spontaneous","sprouts","springs up"]]}
+{"s":5603,"keys":[["paneled","lining","cedar"],["roofing","covering"]]}
+{"s":5606,"keys":[["claps","strikes","struck","together","slap"],["wallow","anger","derision","mock"],["remains","suffice","sufficient","enough"]]}
+{"s":5607,"keys":[["plenty","riches","abundance","sufficiency"],["stroke","blow","punishment"]]}
+{"s":5608,"keys":[["count","count off","number","keeping track"],["told","tell","declare","recounted","proclaim","relate"],["scribe","secretary"]]}
+{"s":5612,"keys":[["book","scroll"],["letters","decree"],["certificate","deed","document","register","record"]]}
+{"s":5619,"keys":[["stoned","threw stones"],["cleared","clear away","cleared the stones"]]}
+{"s":5627,"keys":[["rebellion","rebelling","revolt","apostasy"],["crime","wrongdoing","wrong","accusing"],["turning","turn away"]]}
+{"s":5628,"keys":[["spreading","hang","hang down","overhang","lounge","sprawl"],["flowing","excess","overflowing","remaining"],["decayed","banished","expelled","vanished"]]}
+{"s":5631,"keys":[["official","court official","court officials","trusted official"],["eunuchs"],["officer","minister","captain","chief"]]}
+{"s":5637,"keys":[["stubborn","obstinate","hardened","defiant"],["rebellious","rebels","revolt"],["backsliding","turning","wayward","turn away"]]}
+{"s":5640,"keys":[["stopped","blocked","closed","stopped up"],["seal","secret","inmost","shuts out","shut up","closed up"]]}
+{"s":5641,"keys":[["hide","hidden","conceal","undetected"],["take cover","cover","refuge","shelter","hide me","conceal me"],["secret","secretly","absent","hidden faults"]]}
+{"s":5642,"keys":[["hidden","hidden things","secret","conceal"],["destroyed","demolished","tore down"]]}
+{"s":5643,"keys":[["shelter","hiding place","refuge","secret place","ravine","crevices"],["secret","secretly","privately","backbiting","in secret","hidden"],["covers","veil","cloud","protection"]]}
+{"s":5645,"keys":[["clouds","rain cloud","thick clouds"],["dense","darkness","thick","dark"],["thickets"]]}
+{"s":5647,"keys":[["cultivate","till","work","labor","farm","farmer","tend"],["serve","servants","slave","enslave","subject","perform"],["worship","worshipers","minister"]]}
+{"s":5648,"keys":[["done","perform","celebrated","held","waging","keep","you must do","may do","have you done"],["provided","prepared","have made","shall be made","be cut","cut"],["carried out","executed","carry out"]]}
+{"s":5650,"keys":[["slaves","slavery","bondservant","menservants","manservant","maidservant","bondage"],["household","steward","domestic"],["officials","subject","attendants","courtiers","ministers"],["your servant","your servants","thy servant","your humble servant"]]}
+{"s":5656,"keys":[["bondage","slavery","labor","hard","workload","burden"],["service","ministry","worship"],["work","task","constructing","use","regular","workmanship"],["duties","office","responsibilities"]]}
+{"s":5657,"keys":[["servants","household"],["workforce","workers","laborers"]]}
+{"s":5658,"keys":[[],[]]}
+{"s":5668,"keys":[["because","account","on account","because of"],["sake","for the sake"],["so that","in order","in order to"]]}
+{"s":5669,"keys":[["produce","grain","stored"],["old","previous"]]}
+{"s":5670,"keys":[["lend","loan","collect","pledge","security"],["borrow"],["swerving","entangle"]]}
+{"s":5672,"keys":[["thick","thickness"],["depth","deep"]]}
+{"s":5674,"keys":[["crossed","cross over","crossed over","ford"],["pass","passed by","pass by","went","traveled","went on","moved on","through"],["transfer","sacrificed","circulated","proclaimed","brought over","carried over"],["passed away","pass away","gone","vanished","ended","perish"]]}
+{"s":5675,"keys":[[],[]]}
+{"s":5676,"keys":[["other side","across","opposite","side","far side","both sides","this side"],["beyond","past","on past"],["region","area","west","east","east of"]]}
+{"s":5678,"keys":[["anger","rage","insolence"],["overflowing","excessive","outburst"],["fury","wrath"]]}
+{"s":5688,"keys":[["ropes","cords","harness"],["chains","chainwork"],["branches","thick branches","foliage","clouds","boughs"]]}
+{"s":5689,"keys":[["longed","desire","lovers","doted"],["lusted","infatuated"]]}
+{"s":5690,"keys":[["love","love songs","devotion"],["flattery","flattering"]]}
+{"s":5695,"keys":[["calf","calves","young bull","bull calf"],["sacrifice","offering"],["idol","calf idols","golden calf","image"]]}
+{"s":5697,"keys":[["heifer","young cow","cow","calf"],["neck","break its","ritual"],["eglath shelishiyah","eglath","shelishiyah"]]}
+{"s":5699,"keys":[["cart"],["wagons","shields"]]}
+{"s":5700,"keys":[[],[]]}
+{"s":5703,"keys":[["forever","ever","everlasting","eternity","eternal"],["continually","antiquity","ancient","always"]]}
+{"s":5704,"keys":[["as far as","up to","toward","all the way","as far","even to","reaching"],["until","while","before","how long","yet","till","until today","when","forever","forevermore"],["as much as","so much","even","exceedingly","greatly"]]}
+{"s":5705,"keys":[["until","till","forever","while"],["as far as","up to","to the point"]]}
+{"s":5707,"keys":[["witness"],["evidence","testimony","proof"],[]]}
+{"s":5708,"keys":[["filthy rags","menstrual","filthy"],["soiled","stained","polluted"]]}
+{"s":5709,"keys":[["departed","pass away","passed","gone"],["removes","taken","taken away","take"],["repealed","changed","altered","revoked"]]}
+{"s":5710,"keys":[["adorn","deck","ornaments"],["prowled","passed"],["removes","take up","take off","takes away"]]}
+{"s":5712,"keys":[["congregation","community"],["assembly","followers","band","company","crowd","gang"],["swarm","herd","multitude"]]}
+{"s":5713,"keys":[["witness","evidence"],["testimonies","decrees","statutes","commandments"]]}
+{"s":5715,"keys":[["testimony","decrees","warnings","statutes"],["witness","evidence"]]}
+{"s":5716,"keys":[["jewelry","ornaments","jewels"],["finery","beautiful","dress","attire"]]}
+{"s":5730,"keys":[["pleasure","delights"],["luxury","delicacies","dainties"]]}
+{"s":5732,"keys":[["times","period"],["situation","as soon as","moment","when"]]}
+{"s":5736,"keys":[["excess","surplus","outnumber","extra","balance"],["remains","left over","remainder","rest"]]}
+{"s":5737,"keys":[["missing","absent","left","go missing"],["lacking","fail"],["saw to it","devoted","rank","order"]]}
+{"s":5739,"keys":[["flocks","sheep","stock"],["herds","cattle"]]}
+{"s":5740,"keys":[[],[]]}
+{"s":5749,"keys":[["warn","solemnly warned","admonished","charge","solemnly"],["testify","witness","testimony","bear witness"],["protest","appeal","implore","plead"]]}
+{"s":5750,"keys":[["still","yet","remained","continued","while","as long as","left"],["again","once again","anew"],["longer","anymore","any longer","no more","no longer"],["besides","more","other","another","further","furthermore","else"]]}
+{"s":5753,"keys":[["wrong","wrongdoing","iniquity","done wrong"],["perverted","perverse","twisted","crooked","bent","bewildered"],["wickedly","acted wickedly","wicked"]]}
+{"s":5756,"keys":[["flee","run for cover","shelter","fled"],["refuge","take refuge","seek refuge"]]}
+{"s":5766,"keys":[["injustice","unjust","unjustly","unrighteousness"],["wickedness","wicked","wickedly","vile","iniquity"],["wrong","fault","dishonest","dishonestly","dishonesty","false"]]}
+{"s":5768,"keys":[["infant","nursing","babies"],["children","child","little ones","little children"]]}
+{"s":5769,"keys":[["everlasting","forever","eternal","endures forever","ever"],["old","ancient","long ago","of old","antiquity"],["permanent","perpetual","always","for life","lasting"],["age","ages","world","generations","to come"]]}
+{"s":5771,"keys":[["iniquity","sin","sins","wickedness","wrongdoing"],["guilt","guilty"],["punishment","punished","consequences"]]}
+{"s":5774,"keys":[["fly","flew","fly away","swoop","darting","hovering","glance"],["exhaustion","faint","exhausted","weary"],["brandish","flashing"]]}
+{"s":5775,"keys":[["birds","fowl"],["flying","winged","insects","flying creatures"]]}
+{"s":5780,"keys":[[],[]]}
+{"s":5782,"keys":[["awake","awaken","wake","wake up","woke"],["stirred","stir up","stirred up","arouse","rouse","rally","raised up","unleash","wielded","brandish","arise"],["rouse himself","rouse yourself","exulted"]]}
+{"s":5785,"keys":[["skin","body"],["leather","hide"]]}
+{"s":5786,"keys":[["put out","gouged"],["blinds","corrupts","pervert"]]}
+{"s":5787,"keys":[[],[]]}
+{"s":5788,"keys":[["blind"],["blindness","struck with blindness"]]}
+{"s":5791,"keys":[["pervert","subvert","wronged","cheat"],["crooked","bent","stoop","twist","distort"],["frustrates","overthrow","overturns","ruin"]]}
+{"s":5794,"keys":[["powerful","strong","power","strength","mighty","fortified","great","stronger","surging"],["ruthless","fierce","harshly","harsh","insolent","rough","cruel"]]}
+{"s":5795,"keys":[["goats","female goat","young goat","she goat"],["goat hair","hair","goat’s hair","goat's hair"]]}
+{"s":5797,"keys":[["strength","strong","power","mighty","force"],["majesty","glory","splendor","praise","honor"],["refuge","fortress","stronghold","fortified","security"]]}
+{"s":5800,"keys":[["forsaken","forsake","forsook","abandon","deserted","rejected"],["leave","left","behind"],["free","release","permit","allow"],["neglect","fail"]]}
+{"s":5807,"keys":[["strength","power","fierceness"],["mighty","force"]]}
+{"s":5808,"keys":[["strong","strength","mighty"],["warriors","army","troops","forces"]]}
+{"s":5810,"keys":[["prevailed","triumph","strong","stronger","strong is"],["hardens","brazenly","defiant","bold","insolent"],["strengthened himself","strengthen","show your strength","seek shelter"]]}
+{"s":5820,"keys":[[],[]]}
+{"s":5826,"keys":[["help","helper","aid","assist"],["allied","supported","rally"],["rescue","deliver","save"]]}
+{"s":5828,"keys":[["helper","ally","attendants"],["help","aid","protects"]]}
+{"s":5833,"keys":[["help","aid","helper","allies","assistance"],["support","rescue","deliverance"]]}
+{"s":5835,"keys":[["court","courtyard","enclosure"],["ledge","border","settle"]]}
+{"s":5844,"keys":[["wraps","veiled"],["wear","clothed","clad","dressed"],["cover","conceal"]]}
+{"s":5848,"keys":[["covers","decked","wrapped","clothed"],["faint","weak","weaker","grows faint","fading"],["overwhelmed","turns","despair","spent"]]}
+{"s":5849,"keys":[["crowned","bestower of crowns"],["surround","closing","encircle"]]}
+{"s":5850,"keys":[["crown","diadem"],["glory","honor","pride"]]}
+{"s":5858,"keys":[["ebal","mount ebal"],["obal"]]}
+{"s":5860,"keys":[["swoop","screamed","pounced"],["rushed","greedily"]]}
+{"s":5861,"keys":[["bird of prey","birds of prey","prey","raptor","hawk"],["ravenous","scavenger","vultures","carrion"]]}
+{"s":5867,"keys":[[],[]]}
+{"s":5869,"keys":[["eyes","eye","gaze","look","glance","very eyes"],["sight","in the eyes","in your eyes","in his eyes","in my eyes","in their eyes","in his own eyes","presence","appearance","opinion","favor","approval","pleased","judgment"],["spring","springs","fountain","well"]]}
+{"s":5889,"keys":[["exhausted","weary","faint","tired","grows weary"],["famished","thirsts","thirsty","hungry","arid","parched"]]}
+{"s":5892,"keys":[["city","town"],["fortified","walled","stronghold","fortress","citadel"],["outpost","encampment","camp","village"]]}
+{"s":5914,"keys":[["anklets","bangles","tinkling"],["fetter","stocks","bounding"]]}
+{"s":5916,"keys":[["trouble","troubler","brings trouble","brought trouble","stirred","misery"],["disaster","harm","ruin"]]}
+{"s":5920,"keys":[["above","on high","height"],["most high"]]}
+{"s":5921,"keys":[["over","above","atop","on top"],["against","toward"],["concerning","about","regarding"],["therefore","because","because of","why","for this reason"]]}
+{"s":5922,"keys":[["over","around","above","placed around","lay on"],["about","concerning","regarding"],["why","that is why","therefore","because","in order that"]]}
+{"s":5923,"keys":[["yoked","oxen"],["burden","oppression","oppressor","heavy yoke","heavy","under the yoke"]]}
+{"s":5927,"keys":[["went up","go up","came up","come up","climbed","ascend","marched up","coming up","to go up","gone up","going up"],["offered","sacrificed","presented"],["rose","rise","grow","grew","sprouted","risen","spring up"],["brought","bring","bring up","brought up","brought you up","lifted","carried up"]]}
+{"s":5930,"keys":[["burnt","holocaust","whole burnt"],[]]}
+{"s":5934,"keys":[["vigor","youthful vigor","youthful"],["youth","prime"]]}
+{"s":5937,"keys":[["exult","revel","rejoice","celebrate"],["triumph","sing in triumph","triumphant"]]}
+{"s":5944,"keys":[["upper room","upper rooms","room upstairs","loft","upstairs","upper chamber","room"],["chamber","roof","roof chamber"],["his chambers","sky","heavens","lofty"]]}
+{"s":5945,"keys":[["upper","highest","top","high","heap","rubble"],["most high"]]}
+{"s":5947,"keys":[["revelry","exult","jubilant","revelers","rejoice","carefree"],["arrogant","arrogance","boastful","proud","haughty"]]}
+{"s":5949,"keys":[["mighty deeds","his deeds","his works","wonders","works known"],["actions","acts","conduct","works","deeds"],["misdeeds","shameful conduct","schemes","shameful","wicked deeds"]]}
+{"s":5953,"keys":[["abuse","torture","afflicted","inflicted","dealt","deal","treated","severely"],["glean","go over","thoroughly","bare"],["made a fool","mock","toyed","grief","bring grief"]]}
+{"s":5954,"keys":[["came in","went in","entered","came","went"],["brought","bring","brought in","be brought"]]}
+{"s":5955,"keys":[["gleanings","leftover","grapes"],["at the gleaning","gleaning","harvest"]]}
+{"s":5956,"keys":[["concealed","hidden","hid","secret","closed","too difficult"],["into hiding","hide yourself","hide himself","escapes","hypocrites"],["ignore","unaware","disregard","turn away","overlook"]]}
+{"s":5957,"keys":[["forever","ever","eternal","everlasting","never"],["ancient","old","of old"]]}
+{"s":5959,"keys":[["young woman","virgin","unmarried"],["maidens","girl"]]}
+{"s":5964,"keys":[[],[]]}
+{"s":5965,"keys":[["joyfully","exult","rejoice"],["delight","enjoy"],["celebrate","celebration"]]}
+{"s":5968,"keys":[["covered","bedecked","overlaid","veiled"],["fainted","grew faint"]]}
+{"s":5969,"keys":[["gloom","darkness","mourning"],["fainted"]]}
+{"s":5970,"keys":[["rejoices","exult","jubilant","glad"],["triumph","triumphant"]]}
+{"s":5971,"keys":[["people","nations","population"],["kinsmen","kin","relatives","israelites","tribe","family"],["troops","army","soldiers","forces","men"]]}
+{"s":5972,"keys":[["people"],["nation","israelites","ethnic"]]}
+{"s":5973,"keys":[["along with","together with","accompanied","with him","with you","with me","with them","with us"],["near","beside","among","next to"],["against","toward"]]}
+{"s":5974,"keys":[["with him","with you","with them","as well as","were with them"],["origin","source","endures from"]]}
+{"s":5975,"keys":[["stood","stand","stood up","upright"],["remains","endures","unchanged","stopped","delay","stay","last"],["appointed","installed","stationed","assigned","established","set"],["stand before","stood before","served","attend","present","arise","rise up"]]}
+{"s":5978,"keys":[["with me","at my side","are with me","besides me","within me"],["against me"],["mine","to me","from me","of me","yours"]]}
+{"s":5980,"keys":[["beside","alongside","close","near","adjacent","bordering","close to","along with"],["opposite","parallel","opposite him"],["corresponded","alike","just as","like","alternated"]]}
+{"s":5982,"keys":[["posts","pillars","column","foundations"],["pillar of cloud","pillar of fire","in a pillar","cloud","fire"],["platform","stand","by the pillar"]]}
+{"s":5983,"keys":[[],["ammonites"],[]]}
+{"s":5997,"keys":[["fellow","countryman","another","other"],["neighbor","companion","associate"]]}
+{"s":5998,"keys":[["toil","efforts"],["labor","worked","tended"]]}
+{"s":5999,"keys":[["labor","toil","work","hardship","hard labor","burdens"],["trouble","troublesome","suffering"],["misery","miserable","sorrow","grief"],["mischief","wrongdoing","evil","iniquity"]]}
+{"s":6001,"keys":[["workman","worker","laborer","labors","toil"],["miserable","misery","weariness"]]}
+{"s":6002,"keys":[[],["amalekites"]]}
+{"s":6004,"keys":[["tarnished","dim","darkened"],["hidden","rival","overshadow","surpass"]]}
+{"s":6006,"keys":[["loaded","heave","carried","sustained"],["burdened","burdensome","bears"],["hardship","weigh down"]]}
+{"s":6009,"keys":[["deep","depths","dig deep","low"],["deeply","profound","corrupted"],["blatantly","scheme","plans","conceal"]]}
+{"s":6010,"keys":[["valley","plain","lowland"],[]]}
+{"s":6012,"keys":[["depths","deep"],["unfamiliar","unintelligible","obscure","strange"]]}
+{"s":6013,"keys":[["deeper","deep","very deep"],["mysterious","deep things","profound","hidden"]]}
+{"s":6014,"keys":[["binder","sheaves","binds","gathers"],["slave","treat her as a slave","treats him as a slave","merchandise","enslave"]]}
+{"s":6016,"keys":[["omer"],["sheaf","sheaves"]]}
+{"s":6025,"keys":[["grapes","clusters"],["wine","juice","raisin"]]}
+{"s":6026,"keys":[["delight","enjoy","delight yourself"],["refined","delicate","soft","dainty"],["mocking","indulge","pamper","luxury"]]}
+{"s":6029,"keys":[[],[]]}
+{"s":6030,"keys":[["answered","replied","responded","response","spoke up","said"],["testifies","bear","witness"],["sing","sang","shout","chant"]]}
+{"s":6031,"keys":[["oppress","afflicted","mistreat","treated","oppression"],["humble","submit","subdue"],["humble yourself","humble himself","humble yourselves","fast","deny","deny yourselves"],["violated","dishonored","by force","raped","humiliated"]]}
+{"s":6032,"keys":[["replied","answered","respond"],["said","declared","exclaimed","saying","asked","gave orders","told"]]}
+{"s":6035,"keys":[["humble","meek","gentle"],["poor","afflicted","helpless","lowly","oppressed","needy"]]}
+{"s":6037,"keys":[["humility"],["gentleness","mildness","meekness"]]}
+{"s":6038,"keys":[["humility","meekness","humble"],["gentleness","gentle","kindness"]]}
+{"s":6040,"keys":[["misery","grief","suffering","sorrow","pains"],["poverty","deprivation","destitution","want","great pains"],["affliction","afflicted","oppression"]]}
+{"s":6041,"keys":[["poor","needy","poor man","impoverished"],["afflicted","oppressed","pain","wretched"],["lowly","humble","meek"]]}
+{"s":6045,"keys":[["task","occupation","venture","business"],["burden","cares","toil","troubles"]]}
+{"s":6049,"keys":[["diviners","soothsayers","fortune tellers","fortune","omens"],["sorcery","sorceress","conjury","conjurers","mediums","witchcraft","enchanter"]]}
+{"s":6051,"keys":[["clouds","black clouds","mist","thundercloud","storm"],["the cloud","of cloud","in a cloud","in the cloud","with a cloud","glory"]]}
+{"s":6055,"keys":[[],[]]}
+{"s":6059,"keys":[["necklace","adorn"],["chain","wrap"],["furnish","liberally","supply","generously"]]}
+{"s":6060,"keys":[["chains","pendant","necklace"],["jewel","ornament","adornment"]]}
+{"s":6063,"keys":[[],[]]}
+{"s":6064,"keys":[["fined","imposed","penalty","pay the penalty"],["punish","consequences","suffer the consequences"]]}
+{"s":6068,"keys":[[],[]]}
+{"s":6071,"keys":[["juice","nectar","fresh"],["sweet wine","wine","new wine","sweet"]]}
+{"s":6075,"keys":[["dared","presumed","presumption","presumptuously"],["proud","puffed up","arrogant"]]}
+{"s":6076,"keys":[["tumors","swelling","boils","hemorrhoids"],["hill","stronghold","ophel","citadel"]]}
 {"s":6079,"keys":[["eyelid","eyelids","eyelash","eyelashes","eyes","gaze","glances"],["dawn","rays","ray","breaking","morning"]]}
 {"s":6083,"keys":[["dust","powder","soil","ground","dirt","ashes","rubble"],["plaster","mortar","clay","mud"],[],[]]}
 {"s":6084,"keys":[[],[]]}

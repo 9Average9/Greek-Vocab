@@ -223,3 +223,28 @@ test('Greek New Testament verses are complete (none cut short)', () => {
   }
   assert.deepEqual(suspicious, []);
 });
+
+test('Hebrew "Meaning here": keyword lists line up with each word\'s meanings', () => {
+  const sb = {};
+  vm.runInNewContext(read('js/reader/hebrew-senses.js'), sb);
+  const D = path.join(ROOT, 'data', 'deep-hebrew-lexicon');
+  const problems = [];
+  let n = 0;
+  for (const f of fs.readdirSync(D).filter(f => /^shard/.test(f))) {
+    for (const [s, e] of Object.entries(JSON.parse(fs.readFileSync(path.join(D, f), 'utf8')))) {
+      if (!e.senseKeys) continue;
+      n++;
+      const labels = e.prose?.senseLabels || [];
+      if (e.senseKeys.length !== labels.length) problems.push(`H${s}: ${e.senseKeys.length} keyword lists for ${labels.length} meanings`);
+    }
+  }
+  assert.ok(n > 3000, `expected 3,000+ words with keyword lists, found ${n}`);
+  assert.deepEqual(problems, []);
+  // A few verses where the meaning is clear from the English.
+  const keysFor = s => { const f = fs.readdirSync(D).find(f => /^shard/.test(f) && +f.match(/\d+/)[0] <= s && s < +f.match(/\d+/)[0] + 100); return JSON.parse(fs.readFileSync(path.join(D, f), 'utf8'))[s]; };
+  const e = keysFor(2490); // חָלַל
+  assert.equal(e.prose.senseLabels[sb.hebSenseFor(e.senseKeys, 'was pierced')], 'Wound / violate');
+  assert.equal(e.prose.senseLabels[sb.hebSenseFor(e.senseKeys, 'they began')], 'Begin / initiate');
+  assert.equal(e.prose.senseLabels[sb.hebSenseFor(e.senseKeys, 'and they profaned')], 'Profane / defile');
+  assert.equal(sb.hebSenseFor(e.senseKeys, 'enjoy its fruit'), -1, 'unclear English must give no answer');
+});

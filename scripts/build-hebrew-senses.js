@@ -32,11 +32,12 @@ for (const line of fs.readFileSync(path.join(ROOT, 'data', 'hebrew-sense-keys.js
 let dropped = 0;
 for (const [s, lists] of Object.entries(keys)) {
   const owner = new Map();
+  const id = k => { const n = String(k).toLowerCase().replace(/[-‐‑]/g, ' ').replace(/\s+/g, ' ').trim(); return n.includes(' ') ? n : _hebSenseStem(n); };
   lists.forEach((list, i) => list.forEach(k => {
-    const st = k.includes(' ') ? k : _hebSenseStem(k);
+    const st = id(k);
     if (owner.has(st) && owner.get(st) !== i) owner.set(st, -1); else if (!owner.has(st)) owner.set(st, i);
   }));
-  keys[s] = lists.map(list => list.filter(k => { const ok = owner.get(k.includes(' ') ? k : _hebSenseStem(k)) !== -1; if (!ok) dropped++; return ok; }));
+  keys[s] = lists.map(list => list.filter(k => { const ok = owner.get(id(k)) !== -1; if (!ok) dropped++; return ok; }));
 }
 
 // Every Hebrew word with its BSB English, to measure coverage.

@@ -4,14 +4,9 @@
 //
 // Each word study with two or more meanings carries `senseKeys`: one list of
 // English keywords per meaning (prose.senseLabels order). The meaning in a verse
-// is the one whose keywords appear in that verse's English for the word. No
-// match, or a match for two meanings, means "not sure": nothing is shown.
-
-const HEB_SENSE_STOP = new Set(('a an and the to of in on at by for from with into upon unto as so that this these those it its ' +
-  'he him his she her they them their we us our i me my you your who whom which what will would shall should may might ' +
-  'can could do does did be is am are was were been being have has had not no nor or but if then there here also all ' +
-  'let made make')
-  .split(' '));
+// is the one whose keywords appear in that verse's English for the word (a
+// phrase counts 2, a word 1, forms of one word once). No match, or a tie
+// between two meanings, means "not sure": nothing is shown.
 
 function _hebSenseStem(w) {
   w = String(w || '').toLowerCase().replace(/[’']s$/, '').replace(/[^a-z]/g, '');
@@ -25,7 +20,7 @@ function _hebSenseStem(w) {
 
 function _hebSenseTokens(text) {
   return String(text || '').toLowerCase().replace(/\[[^\]]*\]/g, ' ').replace(/[{}]/g, '')
-    .split(/[^a-z’']+/).filter(t => t && !HEB_SENSE_STOP.has(t)).map(_hebSenseStem).filter(Boolean);
+    .split(/[^a-z’']+/).filter(Boolean).map(_hebSenseStem).filter(Boolean);
 }
 
 // Index of the meaning `english` signals, or -1 when unsure.
@@ -36,11 +31,16 @@ function hebSenseFor(senseKeys, english) {
   let best = -1, bestScore = 0, tie = false;
   senseKeys.forEach((keys, i) => {
     let score = 0;
+    const seen = new Set(); // "fall" and "falls" count once
     for (const k of keys || []) {
-      const key = String(k).toLowerCase().trim();
+      // "well-fed" is the phrase "well fed"
+      const key = String(k).toLowerCase().replace(/[-‐‑]/g, ' ').replace(/\s+/g, ' ').trim();
       if (!key) continue;
+      const id = key.includes(' ') ? key : _hebSenseStem(key);
+      if (seen.has(id)) continue;
+      seen.add(id);
       if (key.includes(' ')) { if (plain.includes(' ' + key + ' ')) score += 2; }
-      else if (toks.has(_hebSenseStem(key))) score += 1;
+      else if (toks.has(id)) score += 1;
     }
     if (score > bestScore) { best = i; bestScore = score; tie = false; }
     else if (score && score === bestScore) tie = true;

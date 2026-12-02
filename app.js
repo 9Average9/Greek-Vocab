@@ -539,7 +539,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.681";
+const APP_VERSION = "3.0.682";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -562,6 +562,13 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.682 — Old Testament words in context</div>
+<ul>
+<li><strong>Hebrew words, explained in their verse</strong> &mdash; Tap a Hebrew word and the card now starts with its English in that verse (&ldquo;In Isaiah 53:5 <em>was pierced</em>&rdquo;). <strong>Meaning here</strong> picks which of the word&rsquo;s meanings the verse uses, so words with several unrelated meanings (like חָלַל: begin, profane, pierce) no longer show the wrong one. It appears only when the verse&rsquo;s English makes it clear.</li>
+<li><strong>Septuagint here</strong> &mdash; See the Greek word the Greek Old Testament uses for that Hebrew word in the same verse, and tap it to study the Greek word.</li>
+<li><strong>One count</strong> &mdash; A Hebrew word&rsquo;s number of uses now matches everywhere (the card, Occurrences and the word study).</li>
+<li><strong>Greek word cards</strong> &mdash; The headline now shows the word&rsquo;s English in that verse too (Romans 8:28: &ldquo;purpose&rdquo;, not &ldquo;show-bread&rdquo;).</li>
+</ul>
 <div class="un-version-label">v3.0.681 — Greek in context, smoother</div>
 <ul>
 <li><strong>No more wrong words for a moment</strong> &mdash; When you switch the reader to Greek, the English under each word now waits for its in-context meaning instead of briefly showing a dictionary word first. Reading in English no longer downloads the Greek word tables at all.</li>
