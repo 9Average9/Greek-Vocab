@@ -8,15 +8,33 @@
 // Optional Hebrew lexicon source:
 // https://github.com/openscriptures/strongs
 // Strong's Hebrew dictionary text is treated as public-domain Strong's 1894 data.
+//
+//   node scripts/build-rhema-hebrew.js              # text + basic lexicon
+//   node scripts/build-rhema-hebrew.js --text-only  # rhema-ot-hebrew.js only
+//
+// rhema-hebrew-lexicon.js has since been filled in by other scripts
+// (glosses, prose, KJV renderings), so rebuild the text with --text-only.
+//
+// Each word is [surface, strong, morph, rawLemma] plus, where it applies, a
+// fifth element: a string of display flags (the surface itself is never
+// changed, so every lookup, search and word index stays the same):
+//   m  a maqaf (־) follows: the word is joined to the next one, as printed
+//   p  a paseq (׀) follows
+//   k  ketiv: the written, unpointed form; the qere right after it is read
+//      instead, so the reader shows the qere and keeps the ketiv in its sheet
+//   w  ketiv with no qere ("written, not read")
+//   q  qere: the form read (pointed) in place of the ketiv just before it
+//   r  qere with no ketiv ("read, not written")
 
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
-const OUT_DIR = path.join(__dirname, '..');
+const OUT_DIR = process.env.RHEMA_OUT_DIR || path.join(__dirname, '..');
 const MORPHHB_DIR = process.env.MORPHHB_SOURCE_DIR || path.join(os.tmpdir(), 'rhema-morphhb-source');
 const STRONGS_DIR = process.env.STRONGS_SOURCE_DIR || path.join(os.tmpdir(), 'rhema-strongs-source');
+const TEXT_ONLY = process.argv.includes('--text-only');
 
 const OT_BOOKS = [
   { code: 'GEN', name: 'Genesis', source: 'Gen.xml' },
@@ -114,15 +132,39 @@ function parseBook(book, names, text, occ, seenStrongs) {
     if (!ref) continue;
     const [, chapter, verse] = ref;
     const body = verseMatch[2];
-    const tokenRe = /<w\b([^>]*)>([\s\S]*?)<\/w>|<seg\b[^>]*type="x-sof-pasuq"[^>]*>([\s\S]*?)<\/seg>/g;
+    // Words, sof pasuq, maqaf, paseq, and the ketiv/qere notes, in order.
+    const tokenRe = /<w\b([^>]*)>([\s\S]*?)<\/w>|<seg\b([^>]*)>([\s\S]*?)<\/seg>|<note\b[^>]*type="variant"[^>]*>|<rdg\b[^>]*type="x-qere"[^>]*\/>|(<\/rdg>)/g;
     let tokenMatch;
+    let inQere = false, pendingKetiv = [];
+    const flag = (word, f) => { if (word && !String(word[4] || '').includes(f)) word[4] = (word[4] || '') + f; };
+    const verseWords = () => text[book.code]?.[chapter]?.[verse] || [];
     while ((tokenMatch = tokenRe.exec(body))) {
-      if (tokenMatch[3]) {
-        const punct = stripTags(tokenMatch[3]);
-        const words = text[book.code]?.[chapter]?.[verse];
-        if (punct && words?.length) words[words.length - 1][0] += punct;
+      const all = tokenMatch[0];
+      if (all.startsWith('<seg')) {
+        const segAttrs = tokenMatch[3] || '';
+        const type = attr(segAttrs, 'type');
+        const words = verseWords();
+        const last = words[words.length - 1];
+        if (type === 'x-sof-pasuq') {
+          const punct = stripTags(tokenMatch[4]);
+          if (punct && last) last[0] += punct;
+        } else if (type === 'x-maqqef') {
+          // A maqaf between two ketiv words belongs to the hidden ketiv.
+          if (last && attr(segAttrs, 'subType') !== 'x-ketiv') flag(last, 'm');
+        } else if (type === 'x-paseq') {
+          flag(last, 'p');
+        }
         continue;
       }
+      if (all.startsWith('<note')) { inQere = true; continue; }
+      if (all.startsWith('<rdg')) { // empty qere: the ketiv is written, not read
+        pendingKetiv.forEach(w => { w[4] = String(w[4] || '').replace('k', 'w'); });
+        pendingKetiv = []; inQere = false;
+        continue;
+      }
+      // the end of a qere reading (an editor's note can hold an <rdg> too,
+      // e.g. Jer 48:44, between a ketiv and its qere: that one changes nothing)
+      if (tokenMatch[5]) { if (inQere) { pendingKetiv = []; inQere = false; } continue; }
       const attrs = tokenMatch[1] || '';
       const surface = displayHebrew(tokenMatch[2]);
       if (!surface) continue;
@@ -130,6 +172,8 @@ function parseBook(book, names, text, occ, seenStrongs) {
       const morph = attr(attrs, 'morph');
       const strong = strongFromLemma(rawLemma);
       const word = [surface, strong, morph, rawLemma];
+      if (attr(attrs, 'type') === 'x-ketiv') { flag(word, 'k'); pendingKetiv.push(word); }
+      else if (inQere) flag(word, pendingKetiv.length ? 'q' : 'r');
       addWord(text, book.code, chapter, verse, word);
       if (strong) {
         seenStrongs.add(String(strong));
@@ -193,7 +237,7 @@ function writeJs(file, globalName, payload, license) {
 
 function main() {
   ensureRepo(MORPHHB_DIR, 'https://github.com/openscriptures/morphhb.git');
-  ensureRepo(STRONGS_DIR, 'https://github.com/openscriptures/strongs.git');
+  if (!TEXT_ONLY) ensureRepo(STRONGS_DIR, 'https://github.com/openscriptures/strongs.git');
 
   const names = {};
   const text = {};
@@ -213,6 +257,10 @@ function main() {
   ].join('\n');
   const otBytes = writeJs('rhema-ot-hebrew.js', 'RhemaHebrewOT', payload, sourceLicense);
 
+  if (TEXT_ONLY) {
+    console.log(`Wrote rhema-ot-hebrew.js (${(otBytes / 1024 / 1024).toFixed(2)} MB, ${books.length} books)`);
+    return;
+  }
   const lex = parseStrongLexicon(seenStrongs);
   const lexLicense = [
     '/*',

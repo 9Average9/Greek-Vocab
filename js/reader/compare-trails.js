@@ -211,7 +211,7 @@ function _rhemaCompareApiCached(ver, p) {
   const key = `${ver}|${p.book}|${p.chapter}|${p.verse}`;
   if (typeof _vsTextCache !== 'undefined' && _vsTextCache.has(key)) return _escapeRhemaAttr(_vsTextCache.get(key));
   try {
-    const stored = localStorage.getItem('vs_v_' + key);
+    const stored = localStorage.getItem((typeof VS_LS_VERSE_PFX !== 'undefined' ? VS_LS_VERSE_PFX : 'vs_v2_') + key);
     if (stored !== null) return _escapeRhemaAttr(stored);
   } catch {}
   return null;

@@ -52,6 +52,11 @@ const MORPH_MOOD = {
   P:{l:'Participle',  d:'verbal adjective'},
 };
 const MORPH_PERSON = { '1':'1st Person', '2':'2nd Person', '3':'3rd Person' };
+// Degree suffix on adjectives, adverbs and a few nouns: A-NSM-C, ADV-S.
+const MORPH_DEGREE = {
+  C:{l:'Comparative', d:'“more …, …-er”'},
+  S:{l:'Superlative', d:'“most …, …-est”, or “very …”'},
+};
 
 function decodeMorph(code) {
   if (!code) return [];
@@ -64,7 +69,10 @@ function decodeMorph(code) {
   // Indeclinable words — just show part of speech
   const INDECLINABLE = { PREP:1, CONJ:1, ADV:1, PART:1, INJ:1, PRT:1, COND:1, HEB:1, ARAM:1 };
   if (INDECLINABLE[posRaw]) {
-    return [{ label:'Part of Speech', value: MORPH_POS[posRaw] || posRaw, desc:'' }];
+    const out = [{ label:'Part of Speech', value: MORPH_POS[posRaw] || posRaw, desc:'' }];
+    const deg = MORPH_DEGREE[vSegs[vSegs.length - 1]];
+    if (deg && vSegs.length === 1) out.push({ label:'Degree', value: deg.l, desc: deg.d });
+    return out;
   }
 
   // Detect 2nd aorist/perfect prefix on verb segments
@@ -171,6 +179,8 @@ function decodeMorph(code) {
       if (n) rows.push({ label:'Number', value: n,   desc: '' });
       if (g) rows.push({ label:'Gender', value: g,   desc: '' });
     }
+    const deg = vSegs.length > 1 && MORPH_DEGREE[vSegs[vSegs.length - 1]];
+    if (deg) rows.push({ label:'Degree', value: deg.l, desc: deg.d });
   }
 
   return rows;

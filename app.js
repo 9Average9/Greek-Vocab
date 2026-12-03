@@ -541,20 +541,20 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.689";
+const APP_VERSION = "3.0.690";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
 const RHEMA_DATA_VERSIONS = {
   'rhema-nt.js':        '3.0.679',
-  'rhema-critical.js':  '3.0.578',
+  'rhema-critical.js':  '3.0.690',
   'rhema-critical-fallbacks.js': '3.0.177',
   'rhema-critical-extra.js': '3.0.573',
-  'rhema-ot-hebrew.js': '3.0.81',
-  'rhema-hebrew-lexicon.js': '3.0.592',
+  'rhema-ot-hebrew.js': '3.0.690',
+  'rhema-hebrew-lexicon.js': '3.0.690',
   'rhema-hebrew-bdb.js':    '3.0.379',
-  'rhema-lxx.js':       '3.0.573',
-  'rhema-lexicon.js':   '3.0.679',
+  'rhema-lxx.js':       '3.0.690',
+  'rhema-lexicon.js':   '3.0.690',
   'rhema-mm.js':        '3.0.65',
   'rhema-msb.js':       '3.0.65',
   'rhema-bsb.js':       '3.0.65',
@@ -564,6 +564,13 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.690 — Accuracy check across Greek, Hebrew and every version</div>
+<ul>
+<li><strong>Every downloaded version</strong> &mdash; Study notes, separator lines and &ldquo;Psalm 4&rdquo; labels no longer get mixed into verses (NIV, CSB, NLT), combined verses say so instead of going missing (GNT, The Message), and psalm titles now open verse 1 like the MSB. Romans 16:25&ndash;27, 3 John 15 and Revelation 12:18 show in every version.</li>
+<li><strong>Douay-Rheims, Brenton Septuagint and Orthodox Jewish Bible</strong> &mdash; These number many Old Testament verses differently (Psalm 51 is their Psalm 50, Malachi 4 is their Malachi 3:19&ndash;24). Each verse now shows at the English chapter and verse, and Brenton&rsquo;s Daniel, Esther, Nehemiah and Malachi load. Family 35 now offers only the ten books it has.</li>
+<li><strong>Greek</strong> &mdash; The critical text no longer shows the editors&rsquo; variant marks (⸀⸂) on 8,699 words. Word numbers fixed where they pointed to the wrong word (for example &ldquo;temple&rdquo; in 71 places), indefinite &ldquo;someone&rdquo; is no longer called a question word, and comparatives are labeled. The interlinear no longer guesses &ldquo;the&rdquo; and &ldquo;and&rdquo; links.</li>
+<li><strong>Hebrew and Septuagint</strong> &mdash; Joined Hebrew words show their maqaf (כָּל־), the read form (qere) shows in the text with the written form (ketiv) in the word sheet, verse links are fixed in 1 Chronicles 12, 1 Kings 22, Isaiah 64, Nehemiah 7 and more, and the Septuagint lines up correctly in Psalm 116, Jeremiah 49 and the Ten Commandments.</li>
+</ul>
 <div class="un-version-label">v3.0.689 — Word Library in the app's colors</div>
 <ul>
 <li><strong>Word Library</strong> &mdash; The Greek, Hebrew and Septuagint word search now uses the same theme colors, buttons and fonts as the rest of the app (and follows the theme you pick), keeping its pictures and layout.</li>

@@ -6,3 +6,4 @@ firebase-debug.log
 functions/.env
 functions/.env.*
 data/deep-lexicon/study/work/
+scripts/api-versemap/raw/

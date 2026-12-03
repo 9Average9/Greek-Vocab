@@ -8,7 +8,7 @@
 // dictionary form and a short gloss (CenterBLC LXX) and the Hebrew word it
 // translates there (MACULA Hebrew's alignment of the Hebrew with the LXX).
 // Built by scripts/build-lxx-words.py.
-const RHEMA_LXX_WORDS_VERSION = '3.0.592';
+const RHEMA_LXX_WORDS_VERSION = '3.0.690';
 const _rhemaLxxWordsData = new Map();   // book -> data
 const _rhemaLxxWordsLoading = new Map(); // book -> Promise
 function _rhemaLoadLxxWords(book) {
@@ -579,7 +579,7 @@ function toggleRhemaRangeMeaning(strongs, layer = getCurrentOriginalLanguageLaye
 // whole dataset: in-memory cache here, service-worker runtime cache offline.
 
 // Bump when data/deep-lexicon changes: the files are cached for good under this version.
-const DEEP_LEXICON_VERSION = '3.0.679';
+const DEEP_LEXICON_VERSION = '3.0.690';
 const _deepLexiconShards = new Map(); // shard lo-number → Promise<object|null>
 const _deepLexiconData = new Map();   // shard lo-number → resolved shard (sync access)
 
