@@ -150,6 +150,30 @@ check('lemma lookup: οὕτω(ς) → G3779, οἶδα → G1492; γαμίζω 
   A.strongsForLemma(LEMMAS, 'οὕτω(ς)') === '3779' && A.strongsForLemma(LEMMAS, 'οἶδα') === '1492' && A.strongsForLemma(LEMMAS, 'γαμίζω') !== '1072');
 check('critical lemmas spelled unlike Strong\'s: Μωϋσῆς → G3475, νοέω → G3539, Δαυίδ → G1138, ἐλεάω → G1653',
   A.strongsForLemma(LEMMAS, 'Μωϋσῆς') === '3475' && A.strongsForLemma(LEMMAS, 'νοέω') === '3539' && A.strongsForLemma(LEMMAS, 'Δαυίδ') === '1138' && A.strongsForLemma(LEMMAS, 'ἐλεάω') === '1653');
+check('no look-alike lemma guesses: δεσμός → G1199 (not δέσμιος), στεῖρα → G4723 (not σειρά), χρυσοῦς → G5552, Τίτιος left to its own entry',
+  A.strongsForLemma(LEMMAS, 'δεσμός') === '1199' && A.strongsForLemma(LEMMAS, 'στεῖρα') === '4723' && A.strongsForLemma(LEMMAS, 'χρυσοῦς') === '5552' &&
+  A.strongsForLemma(LEMMAS, 'Τίτιος') === '' && A.strongsForLemma(LEMMAS, 'Μαθθαῖος') === '3156');
+{
+  // Byzantine "Ἔρχου καὶ ἴδε": ἴδε is "see!", never the next sentence's "I looked".
+  for (const v of ['1', '5', '7']) {
+    const { toks, res } = align(TEXTS.majority, 'REV', '6', v);
+    const i = toks.findIndex(t => t[0] === 'ἴδε');
+    check(`Rev 6:${v} ἴδε is not "I looked"`, i >= 0 && !/looked/.test(res.english[i] || ''), JSON.stringify(res.english[i]));
+  }
+  // A rendering doesn't run across punctuation into another word's English.
+  // (with each word's dictionary gloss, as the app passes it)
+  const glossBridge = (book, c, v) => {
+    const { toks, res } = align(TEXTS.majority, book, c, v);
+    const items = toks.map((t, i) => ({ bsb: res.english[i], gloss: String((W.RhemaLexicon[strongsOf(t)] || {}).brief || '').split(/[;,(]/)[0] }));
+    return { toks, out: A.bridgeToVersion(items, W.RhemaMSB[book][c][v]) };
+  };
+  const r = glossBridge('MAT', '1', '10');
+  const amon = r.out.filter((o, i) => /Ἀμ/.test(r.toks[i][0])).map(o => o.text);
+  check('MSB Matt 1:10 each Ἀμών is one "Amon", not "Amon, Amon"', amon.every(t => t === 'Amon'), JSON.stringify(amon));
+  // A word the Berean leaves without English gets no guessed "the"/"and".
+  const r2 = glossBridge('ROM', '4', '5');
+  check('MSB Rom 4:5 untranslated article ἡ takes no "the"', r2.out.every((o, i) => !(r2.toks[i][0] === 'ἡ' && o.text)), JSON.stringify(r2.out.filter((o, i) => r2.toks[i][0] === 'ἡ')));
+}
 check('translit of surface forms', A.translitGreek('ἠγάπησεν') === 'ēgapēsen' && A.translitGreek('υἱὸν') === 'huion' && A.translitGreek('ἄγγελος') === 'angelos' && A.translitGreek('ῥῆμα') === 'rhēma');
 {
   const s = A.stem;

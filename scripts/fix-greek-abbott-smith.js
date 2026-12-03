@@ -7,6 +7,12 @@
 //    forms of σύ, whose entry covers them.
 //  - TBESG has another word's text for G62, G1633, G3426: their own Abbott-Smith
 //    entries (public domain, 1922) are given here.
+//  - TBESG has another word's text, and no text of the word's own, for G4821
+//    συμβασιλεύω (συμβουλεύω's), G2600 κατάβασις (καταβαρύνω's), G4776
+//    συγκαθίζω (περικαθίζω's), G4844 συμπίνω (συμπόσιον's): removed. G3022
+//    λευκός has λευκοβύσσινος's entry in front of its own: that part removed.
+//  - G5381's headword is Strong's misprint φιλονεξία for φιλοξενία
+//    "hospitality" (its own definition and Abbott-Smith entry say φιλοξενία).
 //   node scripts/fix-greek-abbott-smith.js path/to/TBESG.txt
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const R = path.join(__dirname, '..');
@@ -37,6 +43,17 @@ const OWN = {
   '3426': '<b>μόδιος</b>, -ου, ὁ (Lat. <i>modius</i>), <br> a dry measure (about a peck), <b>a bushel</b>: Mat.5:15, Mrk.4:21, Luk.11:33.†',
 };
 for (const [k, t] of Object.entries(OWN)) { L[k].abbott_smith = t; n++; }
+for (const k of ['4821', '2600', '4776', '4844']) { if (L[k].abbott_smith != null) { delete L[k].abbott_smith; n++; } }
+{
+  // (TBESG writes accents as oxia; compare in NFC, which keeps the length.)
+  const as = L['3022'].abbott_smith || '', own = as.normalize('NFC').indexOf(' λευκός, ή'.normalize('NFC'));
+  if (/^<b>λευκο-βύσσινος/.test(as.normalize('NFC')) && own > 0) {
+    const head = own + 1, end = head + 'λευκός'.length;
+    L['3022'].abbott_smith = '<b>' + as.slice(head, end) + '</b>' + as.slice(end);
+    n++;
+  }
+}
+if (L['5381'].lemma === 'φιλονεξία') { L['5381'].lemma = 'φιλοξενία'; L['5381'].translit = 'philoxenía'; n++; }
 // rewrite only the lexicon object, keeping everything after it (occurrences etc.)
 const rest = src.slice(a);
 let depth = 0, i = 0, inStr = false, esc = false;

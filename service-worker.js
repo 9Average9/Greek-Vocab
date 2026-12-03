@@ -211,7 +211,7 @@ const FILES_TO_CACHE = [
   "./assets/fonts/patrick-hand-2.woff2",
   // Rhema Greek text (pinned data versions)
   "./rhema-nt.js?v=3.0.679",
-  "./rhema-critical.js?v=3.0.578",
+  "./rhema-critical.js?v=3.0.690",
   "./rhema-critical-fallbacks.js?v=3.0.177",
   "./rhema-critical-extra.js?v=3.0.573",
   "./rhema-ot-hebrew.js?v=3.0.81",
@@ -222,7 +222,7 @@ const FILES_TO_CACHE = [
   "./rhema-msb.js?v=3.0.65",
   "./rhema-bsb.js?v=3.0.65",
   // Rhema support data (pinned)
-  "./rhema-lexicon.js?v=3.0.679",
+  "./rhema-lexicon.js?v=3.0.690",
   "./rhema-mm.js?v=3.0.65",
   "./rhema-syntax.js?v=3.0.65",
   "./rhema-scripture-notes.js?v=3.0.160",

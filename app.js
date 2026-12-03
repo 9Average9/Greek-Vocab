@@ -547,14 +547,14 @@ const APP_VERSION = "3.0.689";
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
 const RHEMA_DATA_VERSIONS = {
   'rhema-nt.js':        '3.0.679',
-  'rhema-critical.js':  '3.0.578',
+  'rhema-critical.js':  '3.0.690',
   'rhema-critical-fallbacks.js': '3.0.177',
   'rhema-critical-extra.js': '3.0.573',
   'rhema-ot-hebrew.js': '3.0.81',
   'rhema-hebrew-lexicon.js': '3.0.592',
   'rhema-hebrew-bdb.js':    '3.0.379',
   'rhema-lxx.js':       '3.0.573',
-  'rhema-lexicon.js':   '3.0.679',
+  'rhema-lexicon.js':   '3.0.690',
   'rhema-mm.js':        '3.0.65',
   'rhema-msb.js':       '3.0.65',
   'rhema-bsb.js':       '3.0.65',

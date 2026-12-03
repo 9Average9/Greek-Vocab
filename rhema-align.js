@@ -67,6 +67,11 @@
   const CANON = new Map();
   for (const g of STRONGS_GROUPS) for (const s of g) CANON.set(String(s), String(g[0]));
   const canon = (s) => CANON.get(String(s)) || String(s);
+  // Within a group, pairs that are never the same word in one slot: ἴδε
+  // "look!" is an imperative, not εἶδον "I looked" (the Byzantine Rev 6:1, 5, 7
+  // "Come and see" took the Berean's "I looked" from the next sentence).
+  const NOT_SAME_SLOT = new Set(['2396|3708', '3708|2396', '2396|1492', '1492|2396']);
+  const sameLexeme = (x, y) => canon(x) === canon(y) && !NOT_SAME_SLOT.has(`${x}|${y}`);
 
   // Weighted ordered alignment (LCS) of token Strong's against row Strong's.
   // Returns the matched pairs [tokenIdx, rowIdx] in order.
@@ -75,7 +80,10 @@
     const score = (i, j) => {
       if (!a[i]) return 0;
       if (a[i] === b[j]) return 4 + (rowBonus ? rowBonus[j] : 0);
-      if (canon(a[i]) === canon(b[j])) return 3 + (rowBonus ? rowBonus[j] : 0);
+      // A neighbouring verse's row (bonus 0) only counts with the same number:
+      // a related form there is usually a different word (Rev 6:1 "Come and
+      // see" vs the next verse's "So I looked and saw").
+      if (sameLexeme(a[i], b[j]) && !(rowBonus && rowBonus[j] === 0)) return 3 + (rowBonus ? rowBonus[j] : 0);
       return 0;
     };
     const d = Array.from({ length: n + 1 }, () => new Float64Array(m + 1));
@@ -116,7 +124,9 @@
       let best = -1, bestD = Infinity;
       const mid = (leftRow[i] + rightRow[i]) / 2;
       for (let j = lo; j <= hi; j++) {
-        if (usedRow[j] || canon(a[i]) !== canon(b[j])) continue;
+        if (usedRow[j] || !sameLexeme(a[i], b[j])) continue;
+        // ἴδε "look!" fills a gap only with its own row, not ἰδού / εἶδον.
+        if (a[i] !== b[j] && (a[i] === '2396' || b[j] === '2396')) continue;
         const dd = Math.abs(j - mid);
         if (dd < bestD) { bestD = dd; best = j; }
       }
@@ -440,17 +450,26 @@
       }
       return best;
     };
+    // Punctuation between English tokens k and k+1. A rendering grown or
+    // extended word by word stops there: "Amon, Amon" is two words' English,
+    // "So am I. Are they" two sentences.
+    const breakAfter = (k) => k >= 0 && k + 1 < toks.length && /[.,;:!?]/.test(versionText.slice(toks[k].end, toks[k + 1].start));
     // Grow a single matched word into its adjacent content words that are
     // also part of the rendering ("living water", "Holy Spirit").
     const grow = (i, j, set) => {
       let s = j, e = j;
-      while (s - 1 >= 0 && !used[s - 1] && !toks[s - 1].grammar && set.has(toks[s - 1].stem)) s--;
-      while (e + 1 < toks.length && !used[e + 1] && !toks[e + 1].grammar && set.has(toks[e + 1].stem)) e++;
+      while (s - 1 >= 0 && !used[s - 1] && !breakAfter(s - 1) && !toks[s - 1].grammar && set.has(toks[s - 1].stem)) s--;
+      while (e + 1 < toks.length && !used[e + 1] && !breakAfter(e) && !toks[e + 1].grammar && set.has(toks[e + 1].stem)) e++;
       // Keep a rendering whole across its small words: "put them to shame",
       // not just "put" (only when the far word is part of the same rendering).
       const across = (from, dir) => {
         let k = from + dir, hops = 0;
-        while (k >= 0 && k < toks.length && !used[k] && toks[k].grammar && hops < 3) { k += dir; hops++; }
+        const crosses = (x) => breakAfter(dir > 0 ? x - 1 : x);
+        if (k >= 0 && k < toks.length && crosses(k)) return -1;
+        while (k >= 0 && k < toks.length && !used[k] && toks[k].grammar && hops < 3) {
+          k += dir; hops++;
+          if (k >= 0 && k < toks.length && crosses(k)) return -1;
+        }
         return hops > 0 && k >= 0 && k < toks.length && !used[k] && !toks[k].grammar && set.has(toks[k].stem) ? k : -1;
       };
       for (let k; (k = across(e, 1)) >= 0;) e = k;
@@ -525,18 +544,9 @@
       if (j < 0 && prep[i].meanings.size) j = nearest(i, prep[i].meanings, false, near);
       if (j >= 0) claim(i, j, j, 'match', 'second');
     }
-    // Phase 3d — a small word (כִּי "for", אִם "if", עִם "with") that the
-    // Berean leaves without English but this version translates: its gloss
-    // word, when it occurs exactly once among the unclaimed words nearby.
-    for (let i = 0; i < n; i++) {
-      if (span[i] || !prep[i].none) continue;
-      const g = wordsOf(String(items[i].gloss || '').replace(/\//g, ' ')).filter(t => t.grammar).map(t => t.stem);
-      if (!g.length) continue;
-      const exp = expectedAt(i);
-      const hits = [];
-      for (let j = 0; j < toks.length; j++) if (!used[j] && g.includes(toks[j].stem) && Math.abs(j - exp) <= near) hits.push(j);
-      if (hits.length === 1) claim(i, hits[0], hits[0], 'inferred', 'small');
-    }
+    // (No guess for a word the Berean leaves without English: grabbing the
+    // nearest unused "the" / "and" / "for" linked the article or καί to some
+    // other word's English — every sampled link of that kind was wrong.)
     // Phase 3b — a grammar-word rendering ("His", "to them") that occurs only
     // once in the sentence is unambiguous even if it sits a few words away.
     for (let i = 0; i < n; i++) {
@@ -576,6 +586,9 @@
       while (s <= e && toks[s].grammar) s++;
       while (e >= s && toks[e].grammar) e--;
       if (s > e || e - s > 3) continue; // longer runs swallow neighbours' words ("teachers of the law" fits)
+      let broken = false;
+      for (let k = s; k < e; k++) if (breakAfter(k)) broken = true;
+      if (broken) continue; // "Child, they spread widely" is two words' English
       claim(i, s, e, 'inferred', 'gap');
     }
     // Phase 5b — keep a rendering whole at its edges: a verb's particle
@@ -587,9 +600,9 @@
       const own = new Set(wordsOf(bsbDirect(items[i].bsb || '')).map(t => t.low));
       let [s0, e0] = span[i];
       const nx = e0 + 1;
-      if (nx < toks.length && !used[nx] && PARTICLE.has(toks[nx].low) && (own.has(toks[nx].low) || items[i].verb)) e0 = nx;
+      if (nx < toks.length && !used[nx] && !breakAfter(e0) && PARTICLE.has(toks[nx].low) && (own.has(toks[nx].low) || items[i].verb)) e0 = nx;
       const pv = s0 - 1;
-      if (pv >= 0 && !used[pv] && toks[pv].grammar && own.has(toks[pv].low) && !PARTICLE.has(toks[pv].low)) s0 = pv;
+      if (pv >= 0 && !used[pv] && !breakAfter(pv) && toks[pv].grammar && own.has(toks[pv].low) && !PARTICLE.has(toks[pv].low)) s0 = pv;
       if (s0 !== span[i][0] || e0 !== span[i][1]) claim(i, s0, e0, out[i].kind, out[i].via);
     }
     // Phase 6 — names spelled a little differently (KJV "Hazezon-tamar", BSB
@@ -720,15 +733,45 @@
   // ── Lemma → Strong's (for SBLGNT tokens the critical text left unnumbered) ─
   // SBLGNT supplies a lemma for every word; ~500 tokens carry no Strong's
   // number (οὕτω(ς), ἕνεκεν, οἶδα, middle-voice lemmas like φοβέομαι). Look the
-  // lemma up in the lexicon: exact → accent-free → middle -ομαι as active -ω →
-  // a unique one-letter spelling variant (γρηγορέω/γρηγορεύω, Μωϋσῆς/Μωσῆς).
+  // lemma up in the lexicon: an explicit table → exact → accent-free → middle
+  // -ομαι as active -ω. No guessing from look-alike spellings: a one-letter
+  // difference is as often a different word (δεσμός "bond" / δέσμιος
+  // "prisoner", στεῖρα "barren" / σειρά "chain", χρυσοῦς "golden" / χρυσός
+  // "gold") as a spelling variant, so the variants are listed by hand.
   const lemmaKey = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '')
     .toLowerCase().replace(/ς/g, 'σ').replace(/[^α-ω]/g, '');
   const LEMMA_ALIASES = { οιδα: 'ειδω', ενεκεν: 'ενεκα', εινεκεν: 'ενεκα', εχθεσ: 'χθεσ', αχρισ: 'αχρι', μηγε: 'μη' };
   // Critical-text lemmas whose Strong's headword is spelled too differently to
   // match automatically (Μωϋσῆς/Μωσεύς, Δαυίδ/Δαβίδ, νοέω/νοιέω, ἐλεάω/ἐλεέω…).
   // Each maps to the entry the Byzantine text uses in the same verses.
-  const STRONGS_BY_LEMMA = { 'Μωϋσῆς': '3475', 'Δαυίδ': '1138', 'δείκνυμι': '1166', 'ἐλεάω': '1653', 'ἐπικαλέω': '1941', 'λοιπός': '3062', 'πίμπλημι': '4130', 'τεσσεράκοντα': '5062', 'Καφαρναούμ': '2584', 'συνίστημι': '4921', 'ὀψία': '3798', 'ἀμφότεροι': '297', 'νοέω': '3539', 'ἀφίσταμαι': '868', 'κράβαττος': '2895', 'ἔνατος': '1766', 'μέλει': '3199', 'δάκρυον': '1144', 'ἄρσην': '730', 'ἕλκω': '1670', 'γαμίζω': '1061', 'στάδιος': '4712', 'ἐγκακέω': '1573', 'ἐραυνάω': '2045', 'ἀνεκτός': '414', 'διαρρήγνυμι': '1284', 'ἔπειμι': '1966', 'πετρῶδες': '4075', 'ἐνενήκοντα': '1768', 'λεγιών': '3003', 'εἴωθα': '1486', 'ἑκατόνταρχος': '1543', 'Ἰσκαριώθ': '2469', 'Γερασηνός': '1086', 'ἀροτριάω': '722', 'οἶμαι': '3633', 'νηφάλιος': '3524', 'Ἄλφα': '1', 'Βόες': '1003', 'Ἰωβήδ': '5601', 'Ναζαρά': '3478', 'Καναναῖος': '2581', 'ψίξ': '5589', 'ἔνθεν': '1782', 'ψευδόμαρτυς': '5575', 'λεμά': '2982', 'χοῦς': '5522', 'προσαίτης': '4319', 'ἀνάγαιον': '508', 'ὠτάριον': '5621', 'ἐλωΐ': '1682', 'ἐφοράω': '1896', 'Καϊνάμ': '2536', 'ἐπιλέγω': '1951', 'Βαρσαββᾶς': '923', 'σύνοιδα': '4894', 'τεσσερακονταετής': '5063', 'συνοράω': '4894', 'πλοῦς': '4144', 'φιλοξενία': '5381', 'ἀνακεφαλαιόω': '346', 'ἥσσων': '2276', 'αὔξω': '837', 'σωτήριος': '4992', 'βραχύ': '1024', 'ἐάνπερ': '1437', 'ἔοικα': '1503', 'σάρδιον': '4555', 'Ἰεζάβελ': '2403', 'διαυγής': '1307', 'φάρμακον': '5331', 'ἅλα': '217', 'Βοανηργές': '993', 'μεγιστάν': '3175', 'ἐξουδενέω': '1847', 'Ἰτουραῖος': '2484', 'συκομορέα': '4809', 'ἀθροίζω': '4867', 'τετράμηνος': '5072', 'ἐπάρατος': '1944', 'οἰκοδόμος': '3618', 'Σάπφιρα': '4551', 'θεμέλιον': '2310', 'ἀκριβής': '196', 'ἀντίτυπος': '499', 'ἀνέλεος': '448', 'δοκιμασία': '1381', 'Χεροῦβ': '5502', 'μύλινος': '3458', 'μαράνα': '3134', 'θά': '3134', 'κορβανᾶς': '2878', 'Μαγαδάν': '3093', 'Βελιάρ': '955', 'κουμ': '2891', 'καθώσπερ': '2509', 'ζηλεύω': '2206' };
+  const STRONGS_BY_LEMMA = { 'Μωϋσῆς': '3475', 'Δαυίδ': '1138', 'δείκνυμι': '1166', 'ἐλεάω': '1653', 'ἐπικαλέω': '1941', 'λοιπός': '3062', 'πίμπλημι': '4130', 'τεσσεράκοντα': '5062', 'Καφαρναούμ': '2584', 'συνίστημι': '4921', 'ὀψία': '3798', 'ἀμφότεροι': '297', 'νοέω': '3539', 'ἀφίσταμαι': '868', 'κράβαττος': '2895', 'ἔνατος': '1766', 'μέλει': '3199', 'δάκρυον': '1144', 'ἄρσην': '730', 'ἕλκω': '1670', 'γαμίζω': '1061', 'στάδιος': '4712', 'ἐγκακέω': '1573', 'ἐραυνάω': '2045', 'ἀνεκτός': '414', 'διαρρήγνυμι': '1284', 'ἔπειμι': '1966', 'πετρῶδες': '4075', 'ἐνενήκοντα': '1768', 'λεγιών': '3003', 'εἴωθα': '1486', 'ἑκατόνταρχος': '1543', 'Ἰσκαριώθ': '2469', 'Γερασηνός': '1086', 'ἀροτριάω': '722', 'οἶμαι': '3633', 'νηφάλιος': '3524', 'Ἄλφα': '1', 'Βόες': '1003', 'Ἰωβήδ': '5601', 'Ναζαρά': '3478', 'Καναναῖος': '2581', 'ψίξ': '5589', 'ἔνθεν': '1782', 'ψευδόμαρτυς': '5575', 'λεμά': '2982', 'χοῦς': '5522', 'προσαίτης': '4319', 'ἀνάγαιον': '508', 'ὠτάριον': '5621', 'ἐλωΐ': '1682', 'ἐφοράω': '1896', 'Καϊνάμ': '2536', 'ἐπιλέγω': '1951', 'Βαρσαββᾶς': '923', 'σύνοιδα': '4894', 'τεσσερακονταετής': '5063', 'συνοράω': '4894', 'πλοῦς': '4144', 'φιλοξενία': '5381', 'ἀνακεφαλαιόω': '346', 'ἥσσων': '2276', 'αὔξω': '837', 'σωτήριος': '4992', 'βραχύ': '1024', 'ἐάνπερ': '1437', 'ἔοικα': '1503', 'σάρδιον': '4556', 'Ἰεζάβελ': '2403', 'διαυγής': '1307', 'φάρμακον': '5331', 'ἅλα': '217', 'Βοανηργές': '993', 'μεγιστάν': '3175', 'ἐξουδενέω': '1847', 'Ἰτουραῖος': '2484', 'συκομορέα': '4809', 'ἀθροίζω': '4867', 'τετράμηνος': '5072', 'ἐπάρατος': '1944', 'οἰκοδόμος': '3618', 'Σάπφιρα': '4551', 'θεμέλιον': '2310', 'ἀκριβής': '196', 'ἀντίτυπος': '499', 'ἀνέλεος': '448', 'δοκιμασία': '1381', 'Χεροῦβ': '5502', 'μύλινος': '3458', 'μαράνα': '3134', 'θά': '3134', 'κορβανᾶς': '2878', 'Μαγαδάν': '3093', 'Βελιάρ': '955', 'κουμ': '2891', 'καθώσπερ': '2509', 'ζηλεύω': '2206',
+    // Look-alike headwords that are other words (checked against STEPBible TAGNT).
+    'δεσμός': '1199', 'χρυσοῦς': '5552', 'ἀργυροῦς': '693', 'σιδηροῦς': '4603', 'χαλκοῦς': '5470',
+    'στεῖρα': '4723', 'τετραπλοῦς': '5073', 'Ἄρειος': '697', 'Ἰωανάν': '2490' };
+  // SBLGNT spellings of a Strong's headword (Μαθθαῖος / Ματθαῖος, -λημψ- /
+  // -ληψ-, -ία / -εία), each checked against STEPBible TAGNT. These used to be
+  // found by a one-letter match, which also produced the wrong words above.
+  const SPELLING_VARIANTS = {
+    'αἱμορροέω': '131', 'Ἁκελδαμάχ': '184', 'ἀνάλημψις': '354', 'ἀνεπίλημπτος': '423', 'ἄντικρυς': '481',
+    'ἀντίλημψις': '484', 'ἀντιπέρα': '495', 'ἀπορίπτω': '641', 'ἀπροσωπολήμπτως': '678', 'ἄραφος': '729',
+    'Ἁρμαγεδών': '717', 'βαλλάντιον': '905', 'Βαριωνᾶ': '920', 'Βηθσαϊδάν': '966', 'βιβλαρίδιον': '974',
+    'Γεθσημανί': '1068', 'γρηγορέω': '1127', 'γυμνιτεύω': '1130', 'δανιστής': '1157', 'ἐθελοθρησκία': '1479',
+    'εἰδωλολατρία': '1495', 'Ἐλιακίμ': '1662', 'Ἐλισαῖος': '1666', 'ἐμπίμπλημι': '1705', 'ἐνδώμησις': '1739',
+    'ἐπαρχεία': '1885', 'ἐπικάλυμμα': '1942', 'ἐπιράπτω': '1976', 'ἐπιρίπτω': '1977', 'εὐθύμως': '2115',
+    'ἥμισυς': '2255', 'θυμιατήριον': '2369', 'Ἰάϊρος': '2383', 'Ἰανναί': '2388', 'Ἰουνία': '2458',
+    'Ἰσσαχάρ': '2466', 'κακοπαθία': '2552', 'κάλυμμα': '2571', 'καταφρονητής': '2707', 'καυστηριάζω': '2743',
+    'κέλευσμα': '2752', 'κεφαλιόω': '2775', 'κιννάμωμον': '2792', 'λογεία': '3048', 'Μαθθαῖος': '3156',
+    'Μαθθάτ': '3158', 'Μαθθίας': '3159', 'μαμωνᾶς': '3126', 'Μαριάμ': '3137', 'μασάομαι': '3145',
+    'μεταμέλομαι': '3338', 'Ναζαρέτ': '3478', 'Νεφθαλίμ': '3508', 'οἰκτίρω': '3627', 'ὀφθαλμοδουλία': '3787',
+    'πανοικεί': '3832', 'παραβολεύομαι': '3851', 'παραρρέω': '3901', 'παρεισδύω': '3921',
+    'περιρήγνυμι': '4048', 'πρόϊμος': '4406', 'πρόσλημψις': '4356', 'προσωπολημπτέω': '4380',
+    'προσωπολήμπτης': '4381', 'προσωπολημψία': '4382', 'πυκτεύω': '4438', 'ραββουνι': '4462',
+    'ῥώννυμαι': '4517', 'Σαμαρίτης': '4541', 'Σαμαρῖτις': '4542', 'σάπφιρος': '4552', 'Σεμεΐν': '4584',
+    'σιρικός': '4596', 'σιτομέτριον': '4620', 'στιβάς': '4746', 'Στοϊκός': '4770', 'στυγητός': '4767',
+    'συναπόλλυμαι': '4881', 'συνιστάνω': '4921', 'σφυδρόν': '4974', 'τετρααρχέω': '5075',
+    'τετραάρχης': '5076', 'ὑπερεκχύννομαι': '5240', 'Φύγελος': '5436', 'Χαναναῖος': '5478',
+    'χρεοφειλέτης': '5533',
+  };
   function buildLemmaIndex(lexicon) {
     const exact = new Map(), norm = new Map();
     for (const [s, e] of Object.entries(lexicon || {})) {
@@ -742,26 +785,11 @@
     }
     return { exact, norm };
   }
-  // Spelling swaps that are the same word in different editions (Μαθθαῖος /
-  // Ματθαῖος, σιρικός / σηρικός). Any other substituted letter can be a
-  // different word (γαμίζω "marry" vs γεμίζω "fill"), so it never matches.
-  const SAFE_SWAPS = new Set(['θτ', 'τθ', 'οω', 'ωο', 'ιη', 'ηι', 'υι', 'ιυ']);
-  function _within1(a, b) {
-    if (Math.abs(a.length - b.length) > 1 || a === b) return a === b;
-    let i = 0, j = 0, edits = 0;
-    while (i < a.length && j < b.length) {
-      if (a[i] === b[j]) { i++; j++; continue; }
-      if (++edits > 1) return false;
-      if (a.length > b.length) i++;
-      else if (b.length > a.length) j++;
-      else { if (!SAFE_SWAPS.has(a[i] + b[j])) return false; i++; j++; }
-    }
-    return edits + (a.length - i) + (b.length - j) <= 1;
-  }
   function strongsForLemma(index, lemma) {
     if (!index || !lemma) return '';
     const raw = String(lemma).normalize('NFC');
     if (STRONGS_BY_LEMMA[raw]) return STRONGS_BY_LEMMA[raw];
+    if (SPELLING_VARIANTS[raw]) return SPELLING_VARIANTS[raw];
     const forms = [raw];
     if (/\(/.test(raw)) forms.push(raw.replace(/[()]/g, ''), raw.replace(/\([^)]*\)/g, ''));
     for (const f of forms) { const e = index.exact.get(f); if (e && e.length === 1) return e[0]; }
@@ -774,16 +802,6 @@
     for (const k of keys) { const e = index.norm.get(k); if (e && e.length === 1) return e[0]; }
     for (const f of forms) { const e = index.exact.get(f); if (e && e.length) return e[0]; }
     for (const k of keys) { const e = index.norm.get(k); if (e && e.length) return e[0]; }
-    // One-letter spelling variant, only when it is unambiguous and long enough
-    // that a different word is implausible.
-    for (const k of keys) {
-      if (k.length < 6) continue;
-      let hit = '', count = 0;
-      for (const [nk, list] of index.norm) {
-        if (nk[0] === k[0] && _within1(nk, k)) { hit = list[0]; count += list.length; if (count > 1) break; }
-      }
-      if (count === 1) return hit;
-    }
     return '';
   }
 

@@ -16,7 +16,7 @@ const OUT_MD = path.join(OUT_DIR, 'rhema-quality-report.md');
 
 const BOOKS = [
   'MAT','MAR','LUK','JOH','ACT','ROM','1CO','2CO','GAL','EPH','PHP','COL','1TH','2TH',
-  '1TI','2TI','TIT','PHM','HEB','JAS','1PE','2PE','1JN','2JN','3JN','JUD','REV'
+  '1TI','2TI','TIT','PHM','HEB','JAM','1PE','2PE','1JO','2JO','3JO','JUD','REV'
 ];
 
 const BOOK_NAMES = {
@@ -24,8 +24,8 @@ const BOOK_NAMES = {
   '1CO':'1 Corinthians', '2CO':'2 Corinthians', GAL:'Galatians', EPH:'Ephesians',
   PHP:'Philippians', COL:'Colossians', '1TH':'1 Thessalonians', '2TH':'2 Thessalonians',
   '1TI':'1 Timothy', '2TI':'2 Timothy', TIT:'Titus', PHM:'Philemon', HEB:'Hebrews',
-  JAS:'James', '1PE':'1 Peter', '2PE':'2 Peter', '1JN':'1 John', '2JN':'2 John',
-  '3JN':'3 John', JUD:'Jude', REV:'Revelation'
+  JAM:'James', '1PE':'1 Peter', '2PE':'2 Peter', '1JO':'1 John', '2JO':'2 John',
+  '3JO':'3 John', JUD:'Jude', REV:'Revelation'
 };
 
 const TEXT_DATASETS = [
