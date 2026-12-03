@@ -410,7 +410,7 @@ function _rhemaVerseLinks(ref) {
 // word itself, its suffix). data/lxx-links/<BOOK>.json, built by
 // scripts/build-lxx-links.py. A Greek word the alignment doesn't pair is left
 // unlinked, never guessed.
-const RHEMA_LXX_LINKS_VERSION = '3.0.639';
+const RHEMA_LXX_LINKS_VERSION = '3.0.690';
 const _rhemaLxxLinksData = new Map();
 const _rhemaLxxLinksLoading = new Map();
 function _rhemaLoadLxxLinks(book) {

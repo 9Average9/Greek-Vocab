@@ -1221,7 +1221,7 @@ const RHD_CARDS = [
 // meanings this verse uses (js/reader/hebrew-senses.js), how the reader's own
 // Bible words it, and the Septuagint's Greek word for it in the same verse
 // (data/lxx-here, from MACULA Hebrew's word links; scripts/build-lxx-here.js).
-const RHEMA_LXX_HERE_VERSION = '3.0.682';
+const RHEMA_LXX_HERE_VERSION = '3.0.690';
 const _rhemaLxxHereData = new Map();
 const _rhemaLxxHereLoading = new Map();
 function _rhemaLoadLxxHere(book) {

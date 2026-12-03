@@ -8,7 +8,7 @@
 // dictionary form and a short gloss (CenterBLC LXX) and the Hebrew word it
 // translates there (MACULA Hebrew's alignment of the Hebrew with the LXX).
 // Built by scripts/build-lxx-words.py.
-const RHEMA_LXX_WORDS_VERSION = '3.0.592';
+const RHEMA_LXX_WORDS_VERSION = '3.0.690';
 const _rhemaLxxWordsData = new Map();   // book -> data
 const _rhemaLxxWordsLoading = new Map(); // book -> Promise
 function _rhemaLoadLxxWords(book) {

@@ -62,8 +62,24 @@ def roles(morph, count):
         else: out.append('m'); main_seen = True
     return out
 
+# Links checked by hand and corrected (English verse -> links to drop / add),
+# where MACULA's Greek form sits elsewhere in the verse:
+# - 2 Sam 6:16 "in her heart": the suffix "her" is αὐτῆς, not the article τῇ;
+# - Isa 63:3 "my garments": the Septuagint has no word for the suffix (its
+#   γῆν, "to the ground", isn't one);
+# - Isa 37:17 εἰσάκουσον "hear" is וּשְׁמָע "and hear", not הַטֵּה "incline".
+FIX = {
+    ('2SA', '6:16'): (['22s31'], ['22s33']),
+    ('ISA', '63:3'): (['14s26'], []),
+    ('ISA', '37:17'): (['0m0'], ['3m0']),
+}
+def link_key(l):
+    m = re.match(r'^(\d+)([pmsx])(\d+)$', l)
+    return (int(m.group(1)), 'pmsx'.index(m.group(2)), int(m.group(3)))
+
 stats = collections.Counter()
-os.makedirs(R + 'data/lxx-links', exist_ok=True)
+OUT = os.environ.get('RHEMA_OUT_DIR') or (R + 'data/lxx-links')
+os.makedirs(OUT, exist_ok=True)
 for book, rows in VMAP.items():
     out = {}
     for eng, hcv, xcv in rows:
@@ -139,12 +155,19 @@ for book, rows in VMAP.items():
                 used.add(k); links.append(f'{i}x{k}')
             stats['gap-filled-words'] += 1
             stats['gap-filled-greek'] += len(gap)
+        fix = FIX.get((book, eng))
+        if fix:
+            for l in fix[0]:
+                if l not in links: print('lxx-links fix: not found', book, eng, l, file=sys.stderr)
+            links = [l for l in links if l not in fix[0]]
+            links = sorted(links + [l for l in fix[1] if l not in links], key=link_key)
+            stats['hand-fixed'] += 1
         if links:
             out[eng] = ' '.join(links)
             stats['verses'] += 1
             stats['lxx-words'] += len(xw)
             stats['lxx-linked'] += len({int(re.split('[pmsx]', l)[1]) for l in links})
-    json.dump({'v': out}, open(R + f'data/lxx-links/{book}.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    json.dump({'v': out}, open(os.path.join(OUT, f'{book}.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 
 found = sum(v for k, v in stats.items() if k.startswith('found-'))
 print(dict(stats), file=sys.stderr)
