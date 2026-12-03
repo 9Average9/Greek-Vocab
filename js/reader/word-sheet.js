@@ -155,7 +155,7 @@ function copyRhemaVerseOrChapter() {
       const here = String(Number(_rhemaChapter));
       const lines = _rhemaOrigChapterList(_rhemaBook, _rhemaChapter).map(([oc, ov]) => {
         const words = (T[oc] || {})[ov] || [];
-        return `${oc === here ? ov : `${oc}:${ov}`} ${words.map(w => w[0]).join(' ')}`;
+        return `${oc === here ? ov : `${oc}:${ov}`} ${_rhemaOrigVerseText(words, getCurrentOriginalLanguageLayer() === 'hebrew')}`;
       });
       text = `${header}\n\n${lines.join('\n')}`;
     }
@@ -166,7 +166,7 @@ function copyRhemaVerseOrChapter() {
       text = `${ref}\n${t}`;
     } else {
       const words = _rhemaOrigWords(_rhemaBook, _rhemaChapter, _rhemaVerse);
-      text = `${ref}\n${words.map(w => w[0]).join(' ')}`;
+      text = `${ref}\n${_rhemaOrigVerseText(words, getCurrentOriginalLanguageLayer() === 'hebrew')}`;
     }
   }
 
@@ -188,7 +188,7 @@ function _rhemaVerseTextFor(book, chapter, verse) {
   // falls back to MSB regardless of what the user selected.
   if (_rhemaShowEnglish) return _rhemaReaderText(book, chapter, verse) || '';
   const words = _rhemaOrigWords(book, chapter, verse);
-  return words.map(w => w[0]).join(' ');
+  return _rhemaOrigVerseText(words, getCurrentOriginalLanguageLayer(book) === 'hebrew');
 }
 function rhemaCopyVerseFromMenu() {
   let text = '';

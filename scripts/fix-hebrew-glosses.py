@@ -31,6 +31,11 @@ FIX = {
  '1957': 'dream, rave', '2103': 'act proudly', '2826': 'be weak, lag behind', '3267': 'be fierce, defiant',
  '5605': 'stand at the threshold', '6737': 'act as an envoy', '2846': 'snatch up (coals)', '5437': 'go around, surround',
  '3559': 'be firm, establish', '3557': 'contain, sustain', '3341': 'set on fire, burn',
+ # Aramaic entries whose Strong's line starts with a "NONE" placeholder for
+ # the headword, so the gloss read "nONE of uncertain derivation"; from the
+ # rest of the same Strong's definition and its KJV renderings
+ '116': 'then, at that time', '5023': 'reward, gift', '5481': 'bagpipe (a musical instrument)',
+ '6460': 'lyre, psaltery', '7030': 'lyre, harp',
  # glosses that added "divine"/"sacred"
  '727': 'chest, ark', '1346': 'pride, majesty', '1348': 'majesty, pride', '1370': 'power', '1606': 'rebuke',
  '1703': 'word', '2195': 'indignation, fury', '2689': 'trumpet', '2708': 'statute', '2740': 'burning anger',

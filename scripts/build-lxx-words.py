@@ -103,6 +103,10 @@ for n, w in F['word'].items():
 # Known source mistag: in Num 4:27 τὰ ἀρτά ("what is carried, loads"; Hebrew
 # מַשָּׂא) is tagged as ἄρτος "bread" (G740). Treated as an LXX-only word.
 OVERRIDE = {('NUM', '4', '27', 'ἀρτὰ'): ('ἀρτός', 'loads, what is carried; plural of ἀρτός “lifted, carried”', '4853', 2)}
+# CenterBLC's gloss for παρεμβάλλω is its classical sense ("insert against;
+# interpose"); in the Septuagint it nearly always means "encamp" (the Hebrew
+# is חָנָה), and Rahlfs' text numbered it G3924 by mistake (scripts/build-lxx.js).
+GLOSS = {'παρεμβάλλω': 'encamp, pitch camp; put in beside'}
 
 os.makedirs(R + 'data/lxx-words', exist_ok=True)
 stats = collections.Counter()
@@ -132,6 +136,7 @@ for code, *_ in BOOKS:
             lemma, gloss = ov[0], ov[1]
         if name and ';' in gloss:
             gloss = gloss.split(';')[0].strip()  # "Gedsōn; Yethson": keep the scholarly spelling
+        gloss = GLOSS.get(lemma, gloss)
         if lemma not in out['lemmas']:
             out['lemmas'][lemma] = [gloss, F['sp'].get(n, ''), ov[3] if ov else (lemma_count.get(F['lex_utf8'].get(n, ''), 0) or 1)]
         # The Hebrew word behind it: aligned in this verse, else the usual one.

@@ -6,7 +6,7 @@ const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
-const OUT_DIR = path.join(__dirname, '..');
+const OUT_DIR = process.env.RHEMA_OUT_DIR || path.join(__dirname, '..');
 const SOURCE_DIR = process.env.LXX_SOURCE_DIR || path.join(os.tmpdir(), 'rhema-lxx-source');
 const TF_DIR = path.join(SOURCE_DIR, 'tf', '1935');
 
@@ -98,6 +98,18 @@ function parseStrongs(raw) {
   return match ? Number(match[1]) : null;
 }
 
+// Source mistags, checked by hand; the words get no Strong's number (their
+// own dictionary entry comes from data/lxx-words, scripts/build-lxx-words.py):
+// - every form of παρεμβάλλω ("encamp") is numbered G3924, which is παρεκτός
+//   ("except"); παρεμβάλλω isn't in the New Testament, so it has no Strong's
+//   number of its own (G3926 is παρενοχλέω);
+// - Num 4:27 τὰ ἀρτά ("loads", Hebrew מַשָּׂא) is numbered G740 ἄρτος "bread".
+function fixStrongs(num, lex, word, ref) {
+  if (num === 3924 && String(lex || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '') === 'παρεμβαλλω') return null;
+  if (num === 740 && word === 'ἀρτὰ' && ref === 'NUM 4:27') return null;
+  return num;
+}
+
 function addWord(text, bookCode, chapter, verse, word) {
   if (!text[bookCode]) text[bookCode] = {};
   if (!text[bookCode][chapter]) text[bookCode][chapter] = {};
@@ -115,6 +127,7 @@ function main() {
   const verses = readTfFeature('verse');
   const strongs = readTfFeature('strongs');
   const morphs = readTfFeature('morphology');
+  const lexes = readTfFeature('lex_utf8');
 
   const bySource = new Map();
   for (const book of OT_BOOKS) {
@@ -140,7 +153,7 @@ function main() {
       const relChapter = sourceChapter - offset;
       if (relChapter < 1 || relChapter > limit) continue;
 
-      const strongNum = parseStrongs(strongs[i]);
+      const strongNum = fixStrongs(parseStrongs(strongs[i]), lexes[i], words[i], `${target.code} ${relChapter}:${sourceVerse}`);
       const word = [words[i], strongNum, convertMorph(morphs[i])];
       addWord(text, target.code, String(relChapter), sourceVerse, word);
 

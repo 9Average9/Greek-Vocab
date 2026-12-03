@@ -7,7 +7,7 @@
 // word sounds (bə·rê·šîṯ) and its parsing ("Conj-w | V-Qal-ConsecImperf-3ms").
 // Built by scripts/build-hebrew-interlinear.py; one file per book, loaded when
 // a book is opened in Hebrew.
-const RHEMA_HEB_IL_VERSION = '2';
+const RHEMA_HEB_IL_VERSION = '3.0.690';
 const _rhemaHebIL = new Map(); // book -> data, or a Promise while it loads
 function _rhemaHebILData(book) { const d = _rhemaHebIL.get(book); return d && typeof d.then !== 'function' ? d : null; }
 function _rhemaLoadHebIL(book) {
@@ -27,6 +27,63 @@ function _rhemaHebILWord(book, chapter, verse, i) {
   const w = _rhemaHebILData(book)?.[String(chapter)]?.[String(verse)]?.[Number(i)];
   return w ? { en: w[0] || '', tr: w[1] || '', ps: w[2] || '' } : null;
 }
+// ── Maqaf, paseq, ketiv and qere ────────────────────────────────────────────
+// rhema-ot-hebrew.js keeps every word's letters exactly as the text has them
+// (so lookups, search and word numbers never change) and marks, in an optional
+// fifth slot, what the printed page shows around a word
+// (scripts/build-rhema-hebrew.js): m a maqaf (־) joins it to the next word;
+// p a paseq (׀) follows it; k it's a ketiv, the written form, and the qere
+// after it is what's read; w a ketiv with no qere ("written, not read");
+// q a qere; r a qere with no ketiv ("read, not written").
+function _rhemaHebFlags(w) { return Array.isArray(w) && typeof w[4] === 'string' ? w[4] : ''; }
+// A ketiv with a qere after it: the reading text shows the qere instead.
+function _rhemaHebHidden(w) { return _rhemaHebFlags(w).includes('k'); }
+// The word as the reading text shows it: its letters plus a trailing maqaf
+// (and paseq, when asked). The next shown word is joined to it after a maqaf.
+function _rhemaHebShown(w, withPaseq = false) {
+  const f = _rhemaHebFlags(w);
+  return _rhemaDisplaySurface(w?.[0]) + (f.includes('m') ? '־' : '') + (withPaseq && f.includes('p') ? ' ׀' : '');
+}
+function _rhemaHebJoined(w) { return _rhemaHebFlags(w).includes('m'); }
+// The written form (ketiv) behind the qere at words[i]: the ketiv word(s) just
+// before its group of qere words.
+function _rhemaHebKetivFor(words, i) {
+  if (!_rhemaHebFlags(words?.[i]).includes('q')) return '';
+  let j = i - 1;
+  while (j >= 0 && _rhemaHebFlags(words[j]).includes('q')) j--;
+  const out = [];
+  while (j >= 0 && _rhemaHebFlags(words[j]).includes('k')) out.unshift(_rhemaDisplaySurface(words[j--][0]));
+  return out.join(' ');
+}
+// A verse's words as one line of text (copying): Hebrew as printed, with
+// maqaf and paseq and the qere in place of its ketiv.
+function _rhemaOrigVerseText(words, hebrew) {
+  if (!hebrew) return words.map(w => w[0]).join(' ');
+  let out = '';
+  for (const w of words) {
+    if (_rhemaHebHidden(w)) continue;
+    const f = _rhemaHebFlags(w);
+    out += w[0] + (f.includes('m') ? '־' : f.includes('p') ? ' ׀ ' : ' ');
+  }
+  return out.trim();
+}
+// One line for the word sheet: where the written and the read text differ.
+function _rhemaHebKetivNoteHtml(book, c, v, i) {
+  const words = (window.RhemaHebrewOT?.text?.[book] || {})[String(c)]?.[String(v)] || [];
+  const w = words[Number(i)];
+  const f = _rhemaHebFlags(w);
+  if (!f) return '';
+  const he = t => `<span class="rhema-hebrew-text" lang="he" dir="rtl">${_escapeRhemaAttr(t)}</span>`;
+  if (f.includes('q')) {
+    const k = _rhemaHebKetivFor(words, Number(i));
+    return k ? `<div class="rhw-alt">Written (ketiv): ${he(k)}. Read (qere) as shown.</div>` : '';
+  }
+  if (f.includes('r')) return `<div class="rhw-alt">Read (qere), though not in the written text.</div>`;
+  if (f.includes('w')) return `<div class="rhw-alt">Written (ketiv), but not read: there is no qere for it.</div>`;
+  if (f.includes('k')) return `<div class="rhw-alt">Written (ketiv); the word after it (qere) is read instead.</div>`;
+  return '';
+}
+
 // The reader paints first and fills in the in-context English when the book's
 // file arrives (in place, so the scroll position never jumps).
 function _rhemaEnsureHebIL() {
@@ -83,6 +140,8 @@ function _rhemaHebBridgeItems(book, oc, ov) {
   if (_rhemaHebItemsCache.has(k)) return _rhemaHebItemsCache.get(k);
   const words = (window.RhemaHebrewOT?.text?.[book] || {})[String(oc)]?.[String(ov)] || [];
   const items = words.map((w, i) => {
+    // A ketiv the text reads as the qere after it: no English of its own.
+    if (_rhemaHebHidden(w)) return { bsb: '', verb: false, gloss: '', meanings: [], key: '' };
     const il = _rhemaHebILWord(book, oc, ov, i);
     let d = null;
     try { d = _rhemaMeaningDecision(_rhemaResolveWord(w, book, oc), { layer: 'hebrew', book, chapter: oc, verse: ov }); } catch {}
@@ -600,6 +659,7 @@ function renderHebrewParsing(surface, strongs, morph, lemma) {
       : il ? `<div class="rhw-k">In this verse</div><div class="rhw-here rhw-none">No separate English word<small>its meaning is carried by the words around it</small></div>`
       : `<div class="rhw-k">Meaning</div><div class="rhw-here">${esc(meaning || 'Hebrew word')}</div>`}
       <div class="rhw-say"><span class="rhema-hebrew-text">${esc(shown)}</span>${il?.tr ? `<span class="rhw-tr">${esc(il.tr)}</span>` : ''}${isAramaic ? '<span class="rhw-aram">Aramaic</span>' : ''}</div>
+      ${ctx.book ? _rhemaHebKetivNoteHtml(ctx.book, ctx.chapter, ctx.verse, ctx.idx) : ''}
       ${whoHtml}
     </div>`;
 

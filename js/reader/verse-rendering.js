@@ -13,7 +13,7 @@ function _normalizeRhemaSurface(value = '') {
   return String(value)
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[()⸀⸂⸃⸆⸇.,;··]/g, '')
+    .replace(/[()\u2E00-\u2E0F.,;··]/g, '')
     .replace(/ς/g, 'σ')
     .toLowerCase();
 }
@@ -144,6 +144,16 @@ function _rhemaResolveWord(word = [], book = _rhemaBook, chapter = _rhemaChapter
   // adjective morph on G1519 is unambiguously εἷς "one".
   if (String(word[1]) === '1519' && /^A-/.test(String(word[2] || ''))) {
     return [word[0], '1520', word[2] || '', word[3] || ''];
+  }
+  // Byzantine text: ποῦ with a circumflex is "where?" (G4226); RP2018 tags it
+  // G4225 πού "somewhere" in Mark 15:47, John 1:39 and 1 John 2:11.
+  if (String(word[1]) === '4225' && /ποῦ/i.test(String(word[0] || '').normalize('NFC'))) {
+    return [word[0], '4226', word[2] || '', word[3] || ''];
+  }
+  // νεωτερικός "youthful" (2 Tim 2:22) is not a comparative: RP2018 and
+  // STEPBible both parse it A-APF; the app's Byzantine data says A-APF-C.
+  if (String(word[1]) === '3512' && /-C$/.test(String(word[2] || ''))) {
+    return [word[0], word[1], String(word[2]).replace(/-C$/, ''), word[3] || ''];
   }
   if (word[1]) return word;
   const key = _rhemaGreekSurfaceKey(word[0]);
@@ -391,8 +401,10 @@ function _rhemaMeaningDecision(word = [], {
 // Hebrew marks every verse end with sof pasuq (׃) and some word breaks with
 // paseq (׀). They're reading punctuation, not part of the word, and showed up
 // as a stray "period" in the word grid, so the grid and word sheet hide them.
+// The SBL Greek text's apparatus sigla (⸀⸁⸂⸃⸄⸅, "a variant starts/ends
+// here") aren't part of the word either.
 function _rhemaDisplaySurface(surface) {
-  return String(surface || '').replace(/[\u05C3\u05C0]/g, '').trim();
+  return String(surface || '').replace(/[\u05C3\u05C0\u2E00-\u2E0F]/g, '').trim();
 }
 
 function _renderVerseWords(words, verse, ochapter) {
@@ -404,6 +416,7 @@ function _renderVerseWords(words, verse, ochapter) {
   const isHebrew = layer === 'hebrew';
   if (_rhemaGreekOnly) {
     return words.map((w, i) => {
+      if (isHebrew && _rhemaHebHidden(w)) return ''; // a ketiv: its qere is read (hebrew.js)
       const isXref = _rhemaHighlightStrongs !== null && w[1] === _rhemaHighlightStrongs;
       const posKey = _rhemaOriginalHighlightKey(w);
       const hlColor = _rhemaPosHighlights.has(posKey) ? HIGHLIGHT_CATS[posKey]?.color : null;
@@ -413,8 +426,8 @@ function _renderVerseWords(words, verse, ochapter) {
       const variantTag = variant
         ? `<button class="rhema-variant-tag" onclick="event.stopPropagation();showRhemaVariant('${variant.label}', '${_escapeRhemaAttr(variant.text)}')" title="Text variant">var</button>`
         : '';
-      return `<span class="${cls}"${style} data-idx="${i}" onclick="openRhemaSheet(${i}${vArg})"><span class="rhema-greek-text rhema-original-text${isHebrew ? ' rhema-hebrew-text' : ''}">${_rhemaDisplaySurface(w[0])}</span>${variantTag}</span>` +
-             (i < words.length - 1 ? '<span class="rhema-word-space"> </span>' : '');
+      return `<span class="${cls}"${style} data-idx="${i}" onclick="openRhemaSheet(${i}${vArg})"><span class="rhema-greek-text rhema-original-text${isHebrew ? ' rhema-hebrew-text' : ''}">${isHebrew ? _rhemaHebShown(w, true) : _rhemaDisplaySurface(w[0])}</span>${variantTag}</span>` +
+             (i < words.length - 1 && !(isHebrew && _rhemaHebJoined(w)) ? '<span class="rhema-word-space"> </span>' : '');
     }).join('');
   } else {
     // New Testament Greek: the English the Berean tables give this exact word
@@ -430,6 +443,7 @@ function _renderVerseWords(words, verse, ochapter) {
     // fills it in, or falls back to the general meaning if they can't load.
     const ntPending = !isHebrew && layer === 'nt-greek' && !window.RhemaBSBAlign && _rhemaGreekILWanted();
     return words.map((w, i) => {
+      if (isHebrew && _rhemaHebHidden(w)) return ''; // a ketiv: its qere is read (hebrew.js)
       const word = _rhemaResolveWord(w, _rhemaBook, _rhemaChapter);
       const isXref = _rhemaHighlightStrongs !== null && String(word[1]) === String(_rhemaHighlightStrongs);
       const posKey = _rhemaOriginalHighlightKey(word);
@@ -449,7 +463,7 @@ function _renderVerseWords(words, verse, ochapter) {
       const variantTag = variant
         ? `<button class="rhema-variant-tag" onclick="event.stopPropagation();showRhemaVariant('${variant.label}', '${_escapeRhemaAttr(variant.text)}')" title="Text variant">var</button>`
         : '';
-      return `<span class="${cls}"${style} data-idx="${i}" onclick="openRhemaSheet(${i}${vArg})"><span class="rhema-greek-text rhema-original-text${isHebrew ? ' rhema-hebrew-text' : ''}">${_rhemaDisplaySurface(w[0])}</span>${variantTag}${glossHtml}</span>`;
+      return `<span class="${cls}"${style} data-idx="${i}" onclick="openRhemaSheet(${i}${vArg})"><span class="rhema-greek-text rhema-original-text${isHebrew ? ' rhema-hebrew-text' : ''}">${isHebrew ? _rhemaHebShown(w) : _rhemaDisplaySurface(w[0])}</span>${variantTag}${glossHtml}</span>`;
     }).join('');
   }
 }
@@ -509,7 +523,11 @@ function _rhemaOrigNoteHtml(book, chapter, list, vmap) {
   if (chapters.length === 1 && chapters[0] === String(ch) && titles) {
     return box(`${Layer} counts this psalm's title as ${titles === 1 ? 'verse 1' : `verses 1–${titles}`} (shown as “Title”), so its verse numbers run ${titles === 1 ? 'one' : titles} ahead of the English.`);
   }
-  let why = `${Layer} starts and ends some chapters in different places than English Bibles.`;
+  const lacks = engVerses.filter(v => vmap.e2o.get(`${ch}:${v}`) === '').map(Number).sort((a, b) => a - b);
+  let why = chapters.length === 1 && chapters[0] === String(ch)
+    ? `${Layer} divides some verses here differently than English Bibles.`
+    : `${Layer} starts and ends some chapters in different places than English Bibles.`;
+  if (lacks.length) why += ` ${lacks.length === 1 ? 'English verse' : 'English verses'} ${lacks.join(', ')} ${lacks.length === 1 ? 'isn’t' : 'aren’t'} in it.`;
   if (lxx && book === 'PSA') why = 'The Septuagint numbers most Psalms one behind English Bibles (English Psalm 23 is its Psalm 22).';
   else if (lxx && book === 'JER') why = "The Septuagint arranges Jeremiah's chapters in a different order.";
   else if (lxx && book === 'PRO') why = 'The Septuagint arranges the last chapters of Proverbs in a different order.';
@@ -694,7 +712,7 @@ function renderRhemaVerse() {
   } else {
     const [svOc, svOv] = _rhemaOrigRef(_rhemaBook, _rhemaChapter, _rhemaVerse);
     const words = ((_rhemaText()[_rhemaBook] || {})[svOc] || {})[svOv] || [];
-    const svNote = isRhemaOTBook(_rhemaBook) && (svOc !== String(Number(_rhemaChapter)) || svOv !== String(Number(_rhemaVerse)))
+    const svNote = isRhemaOTBook(_rhemaBook) && words.length > 0 && (svOc !== String(Number(_rhemaChapter)) || svOv !== String(Number(_rhemaVerse)))
       ? `<div class="rhema-versification-note"><span class="material-symbols-outlined" aria-hidden="true">swap_vert</span><div>In ${_rhemaOTLayer === 'lxx' ? 'the Septuagint' : 'the Hebrew'} this verse is <b>${_escapeRhemaAttr(_rhemaBookName(_rhemaBook))} ${svOc}:${svOv}</b>.</div></div>`
       : '';
     display.classList.remove('chapter-mode', 'rsx-chapter-mode');

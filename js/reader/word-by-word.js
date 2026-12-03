@@ -782,7 +782,8 @@ function _rhemaRenderInterlinearNow(ref) {
     const resolved = _rhemaResolveWord(w, p.book, p.chapter);
     const lex = _rhemaLexForWord(resolved, layer, p.book, p.chapter);
     const decision = _rhemaMeaningDecision(resolved, { layer, book: p.book, chapter: p.chapter, verse: p.verse });
-    const surface = window.RhemaAlign ? RhemaAlign.cleanSurface(w[0]) : (w[0] || '');
+    // Hebrew: as the reading text shows it (a maqaf joining it to the next word).
+    const surface = isHebrew ? _rhemaHebShown(w) : window.RhemaAlign ? RhemaAlign.cleanSurface(w[0]) : (w[0] || '');
     const translit = !isHebrew && window.RhemaAlign
       ? RhemaAlign.translitGreek(surface)
       : (hebIL?.[wi]?.tr || lex.translit || lex.pronounce || '');
@@ -886,7 +887,8 @@ function _rhemaRenderInterlinearNow(ref) {
   gridEl.classList.toggle('rhema-il-details', details);
   gridEl.classList.add('wbwd-mode');
   gridEl.innerHTML = `<div class="wbwd${details ? ' wbwd-details' : ''}">` + phrases.map((ph, n) => {
-    const origLine = ph.idx.map(i => {
+    // A ketiv isn't read: its qere stands in the line instead (hebrew.js).
+    const origLine = ph.idx.filter(i => !(isHebrew && _rhemaHebHidden(words[i]))).map(i => {
       const r = rows[i];
       const own = greekOwn.has(i);
       const mute = L && !linked.has(i) && !own;
