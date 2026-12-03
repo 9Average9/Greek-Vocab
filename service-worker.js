@@ -178,6 +178,7 @@ const FILES_TO_CACHE = [
   "./bible-atlas.js?v=3.0.689",
   "./bible-genealogy.js?v=3.0.476",
   "./bible-regions.js?v=3.0.472",
+  "./rhema-api-versemap.js?v=3.0.689",
   "./verse-structure.js?v=3.0.689",
   "./vs-structure.js?v=3.0.689",
   "./sermon-notes.js?v=3.0.689",

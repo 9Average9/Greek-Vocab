@@ -40,7 +40,10 @@ const VS_VERSIONS = [
   { code: 'AMP',    name: 'Amplified Bible',                    id: 'a81b73293d3080c9-01' },
   { code: 'MSG',    name: 'The Message',                        id: '6f11a7de016f942e-01' },
   { code: 'LXXEN',  name: 'Brenton Septuagint (LXX)',           id: '6bab4d6c61b31b80-01', study: true, scope: 'ot' },
-  { code: 'F35',    name: 'Family 35 New Testament',            id: '2f0fd81d7b85b923-01', study: true, scope: 'nt' },
+  // api.bible carries only these ten F35 books so far (checked Dec 2026).
+  { code: 'F35',    name: 'Family 35 New Testament',            id: '2f0fd81d7b85b923-01', study: true, scope: 'nt',
+    books: ['MAT', 'MAR', 'LUK', 'JOH', 'ACT', '1CO', '2CO', 'GAL', 'EPH', 'PHP'],
+    booksLabel: 'Gospels, Acts, 1–2 Corinthians, Galatians, Ephesians and Philippians' },
   // Additional versions tab
   { code: 'GNT',    name: 'Good News Translation',              id: '61fd76eafa1577c2-01', more: true },
   { code: 'CEV',    name: 'Contemporary English Version',       id: '555fef9a6cb31151-01', more: true },
@@ -104,17 +107,22 @@ function _vsCopyright(trans) {
 // Partial-canon scope checks (e.g. Brenton LXX is OT-only, F35 is NT-only).
 const VS_NT_BOOKS = new Set(['MAT','MAR','LUK','JOH','ACT','ROM','1CO','2CO','GAL','EPH','PHP','COL','1TH','2TH','1TI','2TI','TIT','PHM','HEB','JAM','1PE','2PE','1JO','2JO','3JO','JUD','REV']);
 function _vsBookInScope(trans, book) {
-  const scope = VS_VERSION_INFO[trans]?.scope;
+  const info = VS_VERSION_INFO[trans];
+  if (info?.books) return info.books.includes(book);
+  const scope = info?.scope;
   if (!scope) return true;
   return scope === 'nt' ? VS_NT_BOOKS.has(book) : !VS_NT_BOOKS.has(book);
 }
 function _vsScopeLabel(trans) {
+  if (VS_VERSION_INFO[trans]?.booksLabel) return VS_VERSION_INFO[trans].booksLabel;
   const scope = VS_VERSION_INFO[trans]?.scope;
   return scope === 'nt' ? 'New Testament' : scope === 'ot' ? 'Old Testament' : '';
 }
 
 // Persistent localStorage cache keys for api.bible data
-const VS_LS_VERSE_PFX   = 'vs_v_'; // + "TRANS|BOOK|CH|V"
+// v2: single verses saved before the Dec 2026 parser and numbering fixes are
+// not trusted (notes merged in, Psalms off by one in Douay-Rheims/Brenton/OJB).
+const VS_LS_VERSE_PFX   = 'vs_v2_'; // + "TRANS|BOOK|CH|V"
 const VS_LS_CHAPTER_PFX = 'vs_ch_'; // + "TRANS|BOOK|CH" → '1' when fully cached
 const VS_LS_API_LIMITED = 'vs_api_limited_until'; // timestamp when limit resets
 
@@ -278,6 +286,9 @@ async function _vsFetchVerse(trans, book, ch, v) {
 
   // Don't hit the network if the monthly quota is exhausted
   if (_vsIsApiLimited()) return null;
+  // A version numbered differently has no single-verse address to ask for:
+  // its verses only come through the remapped chapter blocks above.
+  if (_vsRemapInfo(trans, book)) return null;
 
   // De-dupe concurrent requests for the same verse so a fast re-render or
   // double-tap can't fire (or bill) the same call twice.
@@ -799,8 +810,18 @@ async function _vsRenderChapter(display, loading) {
   display.classList.add('hidden');
   if (loading) { loading.textContent = `Loading ${_vsTranslation}…`; loading.classList.remove('hidden'); }
 
-  const texts = await Promise.all(vs.map(v => _vsFetchVerse(_vsTranslation, _vsBook, _vsChapter, v).catch(() => null)));
+  let texts = await Promise.all(vs.map(v => _vsFetchVerse(_vsTranslation, _vsBook, _vsChapter, v).catch(() => null)));
   if (loading) loading.classList.add('hidden');
+  // Verses this version has that the MSB numbers differently or leaves out
+  // (Romans 16:25-27, 3 John 15, Revelation 12:18) — list them too.
+  const chap = _vsChapterFromMemory(_vsTranslation, _vsBook, _vsChapter);
+  if (chap) {
+    const all = [...new Set([...vs, ...Object.keys(chap)].map(Number).filter(n => n > 0))].sort((a, b) => a - b).map(String);
+    if (all.length !== vs.length) {
+      texts = all.map(v => { const k = vs.indexOf(v); return k >= 0 ? texts[k] : chap[v]; });
+      vs.splice(0, vs.length, ...all);
+    }
+  }
   const lines = vs.map((v, i) =>
     `<div class="vs-chapter-verse"><span class="vs-verse-num">${v}</span><span class="vs-verse-text-inline">${_vsHighlightText(texts[i] || '')}</span></div>`
   );
@@ -932,7 +953,7 @@ function _vsDb() {
       // dropped chapter-opening verses (the NIV "2 Cor 1:1 missing" bug) and
       // could cache truncated tail chapters. Rebuild the store so every
       // chapter re-downloads correctly.
-      const req = indexedDB.open('rhema-bible-cache', 2);
+      const req = indexedDB.open('rhema-bible-cache', 3);
       req.onupgradeneeded = () => {
         try { req.result.deleteObjectStore('chapters'); } catch {}
         try { req.result.createObjectStore('chapters'); } catch {}
@@ -984,7 +1005,11 @@ function _vsRepairJoin(t) {
     .replace(/\bL (?:ord|ORD)\b/g, 'LORD').replace(/\bG (?:od|OD)\b/g, 'GOD')
     .replace(/([“‘]) (?=[A-Za-z])/g, '$1')
     .replace(/([A-Za-z\]]) (’s\b|[,;:?!])/g, '$1$2')
-    .replace(/([A-Za-z\]]) \.(?! ?\.)/g, '$1.');
+    .replace(/([A-Za-z\]]) \.(?! ?\.)/g, '$1.')
+    // CSB marks the spacing around its dashes with "#": "about it #— #that".
+    .replace(/\s*#\s*([—–])\s*#\s*/g, '$1')
+    // A space left between end punctuation and a closing quote: "you? ” they".
+    .replace(/([?!.,;:]) ”/g, '$1”');
 }
 function _vsSeedChapter(trans, book, ch, verses) {
   if (verses && typeof verses === 'object') for (const v of Object.keys(verses)) verses[v] = _vsRepairJoin(verses[v]);
@@ -1060,11 +1085,45 @@ function _vsParsePassageJson(content, apiBook) {
   const ranges = [];
   let cur = null;
   const esc = apiBook.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const idRe = new RegExp('^' + esc + '[ .](\\d+)[:.](\\d+)(?:-(\\d+))?');
+  // Verse ids: "JHN 3:16", "JHN.3.16", grouped "JHN 7:1-2" or "ACT.8.27-ACT.8.28"
+  // (GNT), and part-verses "JHN 8:6b-8" (MSG) / "1KI 5:14a" (LXX) — a letter
+  // part belongs to its whole verse.
+  const idRe = new RegExp('^' + esc + '[ .](\\d+)[:.](\\d+)[a-z]?(?:-(?:' + esc + '[ .]\\d+[:.])?(\\d+)[a-z]?)?');
   const parseId = (s) => {
     const m = typeof s === 'string' ? s.match(idRe) : null;
     return m ? { ch: m[1], v: m[2], end: m[3] || null } : null;
   };
+  const rangeSeen = new Set();
+  const noteRange = (m) => {
+    if (!m || !m.end || Number(m.end) <= Number(m.v)) return;
+    const k = m.ch + ':' + m.v + '-' + m.end;
+    if (!rangeSeen.has(k)) { rangeSeen.add(k); ranges.push(m); }
+  };
+  // Editorial matter some publishers put inside the passage: NIV "Psalm 3"
+  // labels (cl) and the John 7:53 notes (iex), CSB's note (pmo), NLT's
+  // bracketed ending headings and dashed rules (pc), separator rows (¥¥¥,
+  // ———, * * *). None of it is Bible text, so none of it joins a verse.
+  const flatText = (n) => !n ? '' : Array.isArray(n) ? n.map(flatText).join('')
+    : (n.type === 'text' ? n.text : (n.name === 'verse' ? '{v}' : flatText(n.items)));
+  const isEditorialPara = (node, attrs) => {
+    if (node.type !== 'tag' || node.name !== 'para') return false;
+    const st = attrs.style || '';
+    if (st === 'cl' || st === 'iex' || st === 'pmo') return true;
+    // Publisher headings: section titles (s, s1…), major sections ("BOOK I"),
+    // parallel references, speaker labels in Song of Songs, acrostic letters,
+    // book titles and intro lines. Psalm titles (d) are kept — see below.
+    if (/^(s\d?|ms\d?|mr|r|sr|sp|qa|mt\d?|mte\d?|imt\d?|is\d?|ie|ip|io\d?|iot|ili\d?|rem|h\d?|toc\d?)$/.test(st)) return true;
+    const t = flatText(node.items).trim();
+    if (!t) return false;
+    if (/^[\s¥—–\-*_#.·•]+$/.test(t)) return true;
+    // NLT's centered bracketed lines ("[Shorter Ending of Mark]", its
+    // manuscript note) stay with the text they introduce; one left dangling
+    // at the very end of a verse introduces nothing there and is dropped below.
+    if (st === 'pc' && /^\[[^\]{}]*\]$/.test(t)) trailingNotes.add(t);
+    return false;
+  };
+  const trailingNotes = new Set();
+  let titleBuf = '';
   // Pieces of a verse (paragraphs, poetry lines, italics, small caps) are
   // joined with a space, except where the printed text has none: before
   // punctuation ("Lord’s", "satisfied;"), after an opening quote or dash, and
@@ -1086,21 +1145,32 @@ function _vsParsePassageJson(content, apiBook) {
       smallCaps--;
       return;
     }
+    if (isEditorialPara(node, attrs)) return;
+    // A psalm title (d) printed above verse 1 with no number of its own: the
+    // MSB prints it at the start of verse 1, so it joins verse 1 here too.
+    // (Versions that number the title as verse 1 carry a verse tag inside.)
+    if (node.type === 'tag' && node.name === 'para' && attrs.style === 'd' && !flatText(node.items).includes('{v}')) {
+      const tt = flatText(node.items).replace(/\s+/g, ' ').trim();
+      if (tt) titleBuf = titleBuf ? `${titleBuf} ${tt}` : tt;
+      return;
+    }
     const marker = parseId(attrs.sid) || parseId(attrs.verseId) || parseId(attrs.vid);
     if (marker) {
       cur = marker;
-      if (marker.end && Number(marker.end) > Number(marker.v)) ranges.push(marker);
+      noteRange(marker);
     }
     // The verse tag itself only wraps the printed verse number — take its sid
     // (above) but never descend into it, or the number joins the text.
     if (node.type === 'tag' && node.name === 'verse') return;
     if (node.type === 'text' && typeof node.text === 'string') {
       const own = parseId(attrs.verseId);
+      noteRange(own);
       const tgt = own || cur;
       if (tgt) {
         const chOut = out[tgt.ch] || (out[tgt.ch] = {});
         const prev = chOut[tgt.v] || '';
         let text = node.text;
+        if (titleBuf && !prev) { text = `${titleBuf} ${text.replace(/^\s+/, '')}`; titleBuf = ''; }
         // Small-caps LORD / GOD (YHWH) print as capitals: "L" + "ord".
         if (smallCaps && /(?:^|[^A-Za-z])L$/.test(prev)) text = text.replace(/^ord\b/, 'ORD');
         if (smallCaps && /(?:^|[^A-Za-z])G$/.test(prev)) text = text.replace(/^od\b/, 'OD');
@@ -1123,7 +1193,113 @@ function _vsParsePassageJson(content, apiBook) {
       const t = out[ch][v].replace(/\s+/g, ' ').trim();
       if (t) out[ch][v] = t; else delete out[ch][v];
     }
+    for (const v of Object.keys(out[ch])) {
+      let t = out[ch][v], changed = true;
+      while (changed) {
+        changed = false;
+        for (const n of trailingNotes) {
+          if (t !== n && t.endsWith(n)) { t = t.slice(0, -n.length).trim(); changed = true; }
+        }
+      }
+      out[ch][v] = t;
+    }
+    // An opening bracket printed just before the next verse number (CSB
+    // "[53Then each one…", LSV "[[") lands at the end of the previous verse —
+    // move it to the verse it opens.
+    for (const v of Object.keys(out[ch])) {
+      const next = String(Number(v) + 1);
+      const m = out[ch][v].match(/\s*(\[+)$/);
+      if (m && out[ch][next] && !out[ch][next].startsWith('[')) {
+        out[ch][v] = out[ch][v].slice(0, -m[0].length);
+        out[ch][next] = m[1] + out[ch][next];
+      }
+    }
     if (!Object.keys(out[ch]).length) delete out[ch];
+  }
+  return out;
+}
+
+// ── Versions that number the Old Testament differently ───────────────────────
+// Douay-Rheims (Vulgate numbering), Brenton's Septuagint and the Orthodox
+// Jewish Bible (Hebrew numbering) put many verses at other numbers: Psalm 51 in
+// English is their Psalm 50 or 51:3, Malachi 4 is Malachi 3:19-24, and so on.
+// rhema-api-versemap.js lists, per book, where each of their verses sits in
+// English numbering, so they are fetched by their own chapters and stored under
+// the English chapter and verse like every other version.
+const _vsRemapCache = new Map();
+function _vsRemapInfo(trans, book) {
+  const raw = typeof window !== 'undefined' ? window.RhemaApiVerseMap?.[trans]?.[book] : null;
+  if (!raw) return null;
+  const key = `${trans}|${book}`;
+  if (_vsRemapCache.has(key)) return _vsRemapCache.get(key);
+  const n2e = new Map();               // "c:v" (own numbering) → { ec, ev, plus } | null
+  const covered = new Map();           // own chapter → verses listed in n2e
+  const e2n = new Map(), n2c = new Map();
+  const link = (nc, ec) => {
+    (e2n.get(ec) || e2n.set(ec, new Set()).get(ec)).add(nc);
+    (n2c.get(nc) || n2c.set(nc, new Set()).get(nc)).add(ec);
+  };
+  for (const run of String(raw.m || '').split(' ').filter(Boolean)) {
+    const m = run.match(/^(\d+):(\d+)(?:-(\d+))?>(?:x|(?:(\d+):)?(\d+)(\+)?)$/);
+    if (!m) continue;
+    const c = +m[1], v1 = +m[2], v2 = m[3] ? +m[3] : v1;
+    for (let v = v1; v <= v2; v++) {
+      const tgt = m[5] ? { ec: m[4] ? +m[4] : c, ev: +m[5] + (v - v1), plus: !!m[6] } : null;
+      n2e.set(`${c}:${v}`, tgt);
+      covered.set(c, (covered.get(c) || 0) + 1);
+      if (tgt) { link(c, tgt.ec); if (tgt.plus) link(c, tgt.ec); }
+    }
+  }
+  // Verses not listed keep their number, so a chapter with any unlisted verse
+  // also feeds the English chapter of the same number.
+  (raw.n || []).forEach((count, i) => { if ((covered.get(i + 1) || 0) < count) link(i + 1, i + 1); });
+  const info = { api: raw.api || _vsApiCode(book), off: raw.off || 0, n: raw.n || [], n2e, e2n, n2c };
+  _vsRemapCache.set(key, info);
+  return info;
+}
+function _vsRemapTarget(info, c, v) {
+  const k = `${c}:${v}`;
+  return info.n2e.has(k) ? info.n2e.get(k) : { ec: Number(c), ev: Number(v), plus: false };
+}
+// Own-numbering chapter window for an English chapter: every chapter of the
+// version that feeds it, then forward while the verse budget lasts and the
+// English chapters ahead aren't already on the device.
+function _vsRemapWindow(trans, book, targetCh, info) {
+  const need = [...(info.e2n.get(Number(targetCh)) || [])];
+  if (!need.length) return null;
+  let start = Math.min(...need), end = Math.max(...need);
+  const cnt = (c) => info.n[c - 1] || 0;
+  let budget = _vsBlockBudget(trans);
+  for (let c = start; c <= end; c++) budget -= cnt(c);
+  while (end + 1 <= info.n.length && cnt(end + 1) <= budget) {
+    const feeds = [...(info.n2c.get(end + 1) || [])];
+    if (feeds.length && feeds.every(ec => _vsChapterKnownCached(trans, book, String(ec)))) break;
+    budget -= cnt(end + 1); end++;
+  }
+  return { start, end };
+}
+// Own-numbering chapters { c: { v: text } } → English chapters, keeping only
+// English chapters whose every source chapter arrived complete.
+function _vsRemapChapters(info, own) {
+  const complete = new Set(Object.keys(own).map(Number)
+    .filter(c => Object.keys(own[c]).length >= (info.n[c - 1] || 0) - 1));
+  const out = {};
+  const put = (ec, ev, text) => {
+    const ch = out[ec] || (out[ec] = {});
+    ch[ev] = ch[ev] ? `${ch[ev]} ${text}` : text;
+  };
+  for (const c of [...complete].sort((a, b) => a - b)) {
+    const vs = Object.keys(own[c]).map(Number).sort((a, b) => a - b);
+    for (const v of vs) {
+      const t = _vsRemapTarget(info, c, v);
+      if (!t) continue;
+      put(t.ec, t.ev, own[c][v]);
+      if (t.plus && !(out[t.ec] || {})[t.ev + 1]) put(t.ec, t.ev + 1, `(verses ${t.ev}-${t.ev + 1} are combined in this translation)`);
+    }
+  }
+  for (const ec of Object.keys(out)) {
+    const feeds = [...(info.e2n.get(Number(ec)) || [])];
+    if (!feeds.every(c => complete.has(c))) delete out[ec];
   }
   return out;
 }
@@ -1142,15 +1318,20 @@ async function _vsFetchChapterBlock(trans, book, targetCh) {
   const p = (async () => {
     const bibleId = VS_VERSION_INFO[trans]?.id;
     if (!bibleId) return null;
-    const { start, end } = _vsBlockWindow(trans, book, targetCh);
-    const api = _vsApiCode(book);
-    const passageId = start === end ? `${api}.${start}` : `${api}.${start}-${api}.${end}`;
-    // include-verse-numbers must stay TRUE: the verse-number tags carry the sid
+    const remap = _vsRemapInfo(trans, book);
+    const win = remap ? _vsRemapWindow(trans, book, targetCh, remap) : _vsBlockWindow(trans, book, targetCh);
+    if (!win) return null;
+    const { start, end } = win;
+    const api = remap ? remap.api : _vsApiCode(book);
+    const off = remap ? remap.off : 0;
+    const passageId = start === end ? `${api}.${start + off}` : `${api}.${start + off}-${api}.${end + off}`;
+    // include-titles is on for the psalm titles; the parser drops every other
+    // heading. include-verse-numbers must stay TRUE: the verse-number tags carry the sid
     // markers that anchor chapter-opening verses (without them the salutation
     // paragraphs at the start of chapters have no verse attribution at all —
     // that was the "2 Cor 1:1 missing in NIV" bug).
     const url = `${VS_API_BASE}/bibles/${bibleId}/passages/${passageId}` +
-      `?content-type=json&include-notes=false&include-titles=false` +
+      `?content-type=json&include-notes=false&include-titles=true` +
       `&include-chapter-numbers=false&include-verse-numbers=true&include-verse-spans=false`;
     try {
       const r = await fetch(url, { headers: { 'api-key': VS_API_KEY } });
@@ -1160,14 +1341,19 @@ async function _vsFetchChapterBlock(trans, book, targetCh) {
         return null;
       }
       const { data } = await r.json();
-      const byChapter = _vsParsePassageJson(data?.content, api);
+      let byChapter = _vsParsePassageJson(data?.content, api);
+      if (remap) {
+        const own = {};
+        for (const [c, vs] of Object.entries(byChapter)) if (+c - off >= 1) own[+c - off] = vs;
+        byChapter = _vsRemapChapters(remap, own);
+      }
       const gotChapters = Object.keys(byChapter).map(Number).sort((a, b) => a - b);
       // The API truncates long passages MID-CHAPTER (measured: NIV serves 200
       // verses and cuts wherever that lands). A partially-served tail chapter
       // must never be cached as if complete — drop it unless it holds at least
       // as many verses as the local text expects (small tolerance for verses
       // some translations legitimately omit).
-      if (gotChapters.length > 1) {
+      if (gotChapters.length > 1 && !remap) { // (remapped blocks drop partial chapters themselves)
         const last = gotChapters[gotChapters.length - 1];
         const expected = _vsChapterVerses(book, last).length;
         if (expected && Object.keys(byChapter[String(last)]).length < expected - 3) {
@@ -1185,7 +1371,7 @@ async function _vsFetchChapterBlock(trans, book, targetCh) {
       // per-request cap is lower than our budget. Remember it so the next
       // window is sized right (nothing was wasted — kept chapters are cached).
       const lastGot = gotChapters[gotChapters.length - 1] || 0;
-      if (end > start && lastGot < end && versesGot > 0) {
+      if (!remap && end > start && lastGot < end && versesGot > 0) {
         try { localStorage.setItem(VS_LS_BLOCK_CAP_PFX + trans, String(Math.max(30, versesGot))); } catch {}
       }
       const result = _vsChapterFromMemory(trans, book, targetCh);

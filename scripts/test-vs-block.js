@@ -111,6 +111,8 @@ ok(msg['3'] && /combined with verse 1/.test(msg['3']['2'] || ''), 'covered range
 // ── Scope: partial-canon versions never fetch out-of-canon books ─────────────
 ok(vm.runInContext('_vsBookInScope("F35", "JOH")', ctx) === true, 'F35 (NT-only) allows John');
 ok(vm.runInContext('_vsBookInScope("F35", "GEN")', ctx) === false, 'F35 (NT-only) blocks Genesis');
+ok(vm.runInContext('_vsBookInScope("F35", "ROM")', ctx) === false, 'F35 blocks Romans (not on api.bible)');
+ok(vm.runInContext('_vsBookInScope("TCENT", "ROM")', ctx) === true, 'TCENT (whole NT) allows Romans');
 ok(vm.runInContext('_vsBookInScope("LXXEN", "GEN")', ctx) === true, 'Brenton LXX (OT-only) allows Genesis');
 ok(vm.runInContext('_vsBookInScope("LXXEN", "JOH")', ctx) === false, 'Brenton LXX (OT-only) blocks John');
 ok(vm.runInContext('_vsBookInScope("KJV", "JOH")', ctx) === true, 'full-canon version allows everything');
@@ -144,7 +146,7 @@ ok(vm.runInContext('_vsBookInScope("KJV", "JOH")', ctx) === true, 'full-canon ve
 
   // ── Whole-version download: minimal calls for a full canon ──────────────────
   // Stub server returns every requested chapter in full; count the calls needed
-  // to download all of F35 (NT-only). Theoretical floor: NT verses / 250.
+  // to download all of TCENT (NT-only). Theoretical floor: NT verses / 250.
   const ctx2 = {
     window: {}, console,
     localStorage: { getItem: (k) => null, setItem: () => {}, removeItem: () => {} },
@@ -171,15 +173,15 @@ ok(vm.runInContext('_vsBookInScope("KJV", "JOH")', ctx) === true, 'full-canon ve
     }
     return { ok: true, status: 200, json: async () => ({ data: { content: [{ type: 'tag', name: 'para', attrs: { style: 'p' }, items }] } }) };
   };
-  const done = await vm.runInContext('_vsDownloadWholeVersion("F35", null)', ctx2);
-  const stats = vm.runInContext('_vsVersionCacheStats("F35")', ctx2);
-  const ntVerses = vm.runInContext('_vsBooksForTrans("F35")', ctx2)
+  const done = await vm.runInContext('_vsDownloadWholeVersion("TCENT", null)', ctx2);
+  const stats = vm.runInContext('_vsVersionCacheStats("TCENT")', ctx2);
+  const ntVerses = vm.runInContext('_vsBooksForTrans("TCENT")', ctx2)
     .reduce((n, b) => n + Object.keys(msb2[b] || {}).reduce((m, c) => m + Object.keys(msb2[b][c]).length, 0), 0);
   const floor = Math.ceil(ntVerses / 250);
   ok(done === true, 'whole-version download completes');
   ok(stats.cached === stats.total && stats.total > 250, `every chapter cached (${stats.cached}/${stats.total})`);
   ok(calls <= floor + 27, `call count near the theoretical floor (${calls} calls for ${ntVerses} verses; floor ${floor})`);
-  ok(vm.runInContext('_vsChapterFromMemory("F35","REV","22")', ctx2)?.['21'], 'last NT verse present after bulk download');
+  ok(vm.runInContext('_vsChapterFromMemory("TCENT","REV","22")', ctx2)?.['21'], 'last NT verse present after bulk download');
 
   // ══ ESV (Crossway) — streaming-only, never stored ═══════════════════════════
 
