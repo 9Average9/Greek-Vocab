@@ -383,8 +383,9 @@ function _rhemaSyncBookPickerChrome(view) {
   if (title) title.textContent = history ? 'History' : 'Select Book';
   // Two short lines, so the words stay clear of the guide in the picture.
   if (sub) sub.innerHTML = history ? 'Places you<br>opened recently' : 'Choose a book<br>of the Bible';
-  document.getElementById('rhemaBookPickerBack')?.classList.toggle('hidden', !history);
-  document.getElementById('rhemaBookPickerIcon')?.classList.toggle('hidden', history);
+  // No back arrow: the lit History button (or a tab) goes back to the books.
+  const icon = document.getElementById('rhemaBookPickerIcon');
+  if (icon) icon.textContent = history ? 'history' : 'menu_book';
   const hb = document.getElementById('rhemaHistoryBtn');
   hb?.classList.toggle('active', history);
   hb?.setAttribute('aria-pressed', history ? 'true' : 'false');
@@ -438,9 +439,12 @@ function rhemaRenderBookList(keepSearch = false) {
     let out = '';
     if (code === firstOT) out += '<div class="rhema-testament-sep" data-sep="OT">Old Testament</div>';
     if (code === firstNT) out += '<div class="rhema-testament-sep" data-sep="NT">New Testament</div>';
+    // The book being read carries a "you're here" tag with its chapter; the
+    // book whose chapters are open is filled with the theme color instead.
+    const here = sel ? `<span class="rhema-book-here" title="You’re reading this book"><span class="material-symbols-outlined">bookmark</span>${_rhemaIntroMode ? 'Intro' : 'Ch ' + _rhemaChapter}</span>` : '';
     out += `<div class="rhema-book-row${sel}${open ? ' open' : ''}" data-code="${code}" data-testament="${isNT ? 'NT' : 'OT'}" onclick="rhemaShowChaptersForBook('${code}')">
       <span class="material-symbols-outlined rhema-book-icon">menu_book</span>
-      <span class="rhema-book-name">${name}</span>
+      <span class="rhema-book-name">${name}</span>${here}
       <span class="material-symbols-outlined rhema-book-check">chevron_right</span>
     </div>`;
     // Chapters expand inline right under the book — no separate sheet.
@@ -461,36 +465,39 @@ function _biClearAnim(el) {
   if (el._biTimer) { clearTimeout(el._biTimer); el._biTimer = null; }
 }
 
+// Height, margins and borders all animate, so nothing is left to snap when
+// the grid is added or removed (its spacing used to jump the books below by a
+// few pixels at the end of every close).
+const _BI_EASE = 'cubic-bezier(.2,.82,.18,1)';
 function _biExpandEl(el) {
   _biClearAnim(el);
-  const h = el.scrollHeight;
+  const cs = getComputedStyle(el);
+  const to = { height: el.offsetHeight + 'px', marginTop: cs.marginTop, marginBottom: cs.marginBottom, borderBottomWidth: cs.borderBottomWidth };
   el.style.overflow = 'hidden';
-  el.style.height = '0px';
+  el.style.transition = 'none';
+  Object.assign(el.style, { height: '0px', marginTop: '0px', marginBottom: '0px', borderBottomWidth: '0px' });
   void el.offsetHeight; // commit the collapsed start frame (no rAF dependency)
-  el.style.transition = 'height 0.24s cubic-bezier(.2,.82,.18,1)';
-  el.style.height = h + 'px';
+  el.style.transition = `height 0.26s ${_BI_EASE}, margin 0.26s ${_BI_EASE}, border-width 0.26s ${_BI_EASE}`;
+  Object.assign(el.style, to);
   // Guaranteed end state even if the transition never runs. Tracked on the
-  // element so a collapse can cancel it — an orphaned cleanup firing
-  // mid-collapse restored height:auto and froze the closing motion.
+  // element so a collapse can cancel it.
   el._biTimer = setTimeout(() => {
     el._biTimer = null;
-    el.style.height = ''; el.style.transition = ''; el.style.overflow = '';
-  }, 280);
+    for (const p of ['height', 'transition', 'overflow', 'marginTop', 'marginBottom', 'borderBottomWidth']) el.style[p] = '';
+  }, 300);
 }
 
 function _biCollapseEl(el) {
   _biClearAnim(el);
-  // Start from the CURRENT rendered height (the grid may still be mid-expand)
-  // and fold the padding down with the height — otherwise the motion bottoms
-  // out at the padding and snaps the last bit when the element is removed.
+  // Start from the CURRENT rendered values (the grid may still be mid-expand).
+  const cs = getComputedStyle(el);
   el.style.overflow = 'hidden';
-  el.style.height = el.getBoundingClientRect().height + 'px';
+  el.style.transition = 'none';
+  Object.assign(el.style, { height: el.getBoundingClientRect().height + 'px', marginTop: cs.marginTop, marginBottom: cs.marginBottom, borderBottomWidth: cs.borderBottomWidth });
   void el.offsetHeight;
-  el.style.transition = 'height 0.2s ease, padding 0.2s ease';
-  el.style.paddingTop = '0px';
-  el.style.paddingBottom = '0px';
-  el.style.height = '0px';
-  el._biTimer = setTimeout(() => el.remove(), 230);
+  el.style.transition = 'height 0.22s ease, margin 0.22s ease, padding 0.22s ease, border-width 0.22s ease, opacity 0.22s ease';
+  Object.assign(el.style, { height: '0px', marginTop: '0px', marginBottom: '0px', paddingTop: '0px', paddingBottom: '0px', borderBottomWidth: '0px', opacity: '0.4' });
+  el._biTimer = setTimeout(() => el.remove(), 250);
 }
 
 // Tapping a book toggles its inline chapter grid — surgically, without
@@ -509,7 +516,9 @@ function rhemaShowChaptersForBook(code) {
       // as an absolute target (computed before removal — browsers with native
       // scroll anchoring adjust scrollTop themselves on removal, so adding a
       // relative delta afterward would double-compensate).
-      const target = Math.max(0, list.scrollTop - existing.offsetHeight);
+      const ecs = getComputedStyle(existing);
+      const taken = existing.offsetHeight + parseFloat(ecs.marginTop || 0) + parseFloat(ecs.marginBottom || 0);
+      const target = Math.max(0, list.scrollTop - taken);
       existing.remove();
       list.scrollTop = target;
     } else {
