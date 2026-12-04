@@ -105,6 +105,33 @@ test('reader: scrolling the app does itself never hides the bar', async () => {
   await ctx.close();
 });
 
+test('reader: a finger swipe hides the bar in a chapter a little longer than the screen', async () => {
+  const { page, ctx, errors } = await openApp(env);
+  await page.click('.bn-item[data-page="rhema"]');
+  await page.waitForTimeout(1500);
+  // Psalm 23 is only a little longer than a phone screen.
+  await page.evaluate(() => window.rhemaSelectBookChapter('PSA', 23));
+  await page.waitForTimeout(2500);
+  // Pad the chapter so it runs ~1/3 screen past the bottom on any font size.
+  await page.evaluate(() => {
+    const area = document.querySelector('#rhemaModal .rhema-body');
+    const extra = Math.round(area.clientHeight * 1.35) - area.scrollHeight;
+    if (extra > 0) { const pad = document.createElement('div'); pad.style.height = extra + 'px'; area.appendChild(pad); }
+  });
+  const c = await ctx.newCDPSession(page);
+  await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 200, y: 650 }] });
+  for (let i = 1; i <= 12; i++) {
+    await c.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 200, y: 650 - 180 * i / 12 }] });
+    await page.waitForTimeout(16);
+  }
+  await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await page.waitForTimeout(700);
+  const hidden = await page.evaluate(() => document.getElementById('rhemaModal').classList.contains('rhema-chrome-hidden'));
+  assert.equal(hidden, true, 'the bar stayed after swiping down');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test('All Tools opens and closes', async () => {
   const { page, ctx, errors } = await openApp(env);
   await page.click('#homeToolsAllBtn');
