@@ -541,7 +541,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.693";
+const APP_VERSION = "3.0.694";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -564,6 +564,10 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.694 — New Select Book sheet</div>
+<ul>
+<li>Select Book has a new look: a picture header with the guide flying to the open Bible, All / OT / NT tabs, and books shown as cards, all in your theme colors.</li><li>The round clock button beside the tabs opens History, and History uses the same card style. Swipe down or tap outside to close. There is no X button any more.</li>
+</ul>
 <div class="un-version-label">v3.0.693 — Reference in the top bar</div>
 <ul>
 <li>The book and chapter now sit in the top bar where “Rhēma” was. Tap it to go anywhere. Long names like “1 Thessalonians 5” shrink to fit, so they are never cut off.</li><li>The Bible version chip sits next to search. The separate row of pills under the bar is gone, so the scroll handle on the side is no longer covered.</li>

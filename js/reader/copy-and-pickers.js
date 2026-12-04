@@ -362,6 +362,7 @@ function openRhemaBookPicker() {
   const overlay = document.getElementById('rhemaBookPickerOverlay');
   if (!overlay) return; // the list is fixed; it never waits for text to load
   _rhemaBookListOpen = _rhemaBook; // current book opens with its chapters showing
+  _rhemaBookTestament = 'all';
   rhemaRenderBookList();
   overlay.classList.remove('hidden');
   document.getElementById('rhemaModal')?.classList.add('picker-open');
@@ -370,6 +371,45 @@ function openRhemaBookPicker() {
 
 // Which book's chapter grid is expanded inline in the Select Book list.
 let _rhemaBookListOpen = '';
+// The All / OT / NT tabs; the round button beside them opens History.
+let _rhemaBookTestament = 'all';
+let _rhemaBookView = 'books';
+
+function _rhemaSyncBookPickerChrome(view) {
+  _rhemaBookView = view;
+  const history = view === 'history';
+  const title = document.getElementById('rhemaBookPickerTitle');
+  const sub = document.getElementById('rhemaBookPickerSub');
+  if (title) title.textContent = history ? 'History' : 'Select Book';
+  // Two short lines, so the words stay clear of the guide in the picture.
+  if (sub) sub.innerHTML = history ? 'Places you<br>opened recently' : 'Choose a book<br>of the Bible';
+  document.getElementById('rhemaBookPickerBack')?.classList.toggle('hidden', !history);
+  document.getElementById('rhemaBookPickerIcon')?.classList.toggle('hidden', history);
+  const hb = document.getElementById('rhemaHistoryBtn');
+  hb?.classList.toggle('active', history);
+  hb?.setAttribute('aria-pressed', history ? 'true' : 'false');
+  // In History no tab is lit; tapping one goes back to that list of books.
+  document.querySelectorAll('#rhemaBookPickerOverlay .rhema-bp-tab').forEach(tab => {
+    const on = !history && tab.dataset.t === _rhemaBookTestament;
+    tab.classList.toggle('active', on);
+    tab.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+}
+
+function rhemaSetBookTestament(t) {
+  _rhemaBookTestament = t;
+  if (_rhemaBookView !== 'books') { rhemaRenderBookList(); return; }
+  _rhemaSyncBookPickerChrome('books');
+  rhemaFilterBooks('');
+  const list = document.getElementById('rhemaBookList');
+  if (list) list.scrollTop = 0;
+}
+
+// The round History button: opens History, and a second tap goes back.
+function rhemaToggleBookHistory() {
+  if (_rhemaBookView === 'history') rhemaRenderBookList();
+  else rhemaShowHistory();
+}
 
 // The inline chapter grid for one book: the intro ("chapter zero") info cell
 // first, then the chapters — expanded under the book row, Bible-app style.
@@ -385,14 +425,8 @@ function _rhemaBookChaptersHtml(code) {
 
 function rhemaRenderBookList(keepSearch = false) {
   const list = document.getElementById('rhemaBookList');
-  const title = document.getElementById('rhemaBookPickerTitle');
-  const back = document.getElementById('rhemaBookPickerBack');
-  const searchRow = document.querySelector('#rhemaBookPickerOverlay .rhema-picker-search-row');
   if (!list) return;
-  if (title) title.textContent = 'Select Book';
-  back?.classList.add('hidden');
-  searchRow?.classList.remove('hidden');
-  document.getElementById('rhemaHistoryBtn')?.classList.remove('hidden');
+  _rhemaSyncBookPickerChrome('books');
   const books = _rhemaPickerBooks();
   const firstOT = books.find(c => RHEMA_OT_BOOK_ORDER.includes(c));
   const firstNT = books.find(c => RHEMA_NT_BOOK_ORDER.includes(c));
@@ -407,15 +441,13 @@ function rhemaRenderBookList(keepSearch = false) {
     out += `<div class="rhema-book-row${sel}${open ? ' open' : ''}" data-code="${code}" data-testament="${isNT ? 'NT' : 'OT'}" onclick="rhemaShowChaptersForBook('${code}')">
       <span class="material-symbols-outlined rhema-book-icon">menu_book</span>
       <span class="rhema-book-name">${name}</span>
-      <span class="material-symbols-outlined rhema-book-check">check</span>
+      <span class="material-symbols-outlined rhema-book-check">chevron_right</span>
     </div>`;
     // Chapters expand inline right under the book — no separate sheet.
     if (open) out += _rhemaBookChaptersHtml(code);
     return out;
   }).join('');
-  const search = document.getElementById('rhemaBookSearch');
-  if (search && !keepSearch) search.value = '';
-  if (search && keepSearch && search.value) rhemaFilterBooks(search.value);
+  rhemaFilterBooks('');
   requestAnimationFrame(() => {
     const target = list.querySelector('.rhema-book-row.open') || list.querySelector('.selected');
     if (target) list.scrollTop = Math.max(0, target.offsetTop - 8);
@@ -704,9 +736,11 @@ function rhemaFilterBooks(query) {
   const q = query.toLowerCase().trim();
   const list = document.getElementById('rhemaBookList');
   if (!list) return;
+  const t = _rhemaBookTestament;
   list.querySelectorAll('.rhema-book-row').forEach(row => {
     const name = row.querySelector('.rhema-book-name')?.textContent?.toLowerCase() || '';
-    row.style.display = (!q || name.includes(q)) ? '' : 'none';
+    const inTestament = t === 'all' || !row.dataset.testament || row.dataset.testament === t;
+    row.style.display = (inTestament && (!q || name.includes(q))) ? '' : 'none';
   });
   // The inline chapter grid hides and shows with its book row.
   list.querySelectorAll('.rhema-book-chapters').forEach(exp => {
@@ -718,7 +752,8 @@ function rhemaFilterBooks(query) {
     if (!sep) return;
     const anyVisible = [...list.querySelectorAll(`.rhema-book-row[data-testament="${t}"]`)]
       .some(r => r.style.display !== 'none');
-    sep.style.display = anyVisible ? '' : 'none';
+    // With the OT or NT tab picked, the tab already says which testament.
+    sep.style.display = anyVisible && t === 'all' ? '' : 'none';
   });
 }
 
@@ -759,15 +794,11 @@ function _rhemaRecordHistory(withVerse) {
 }
 function rhemaShowHistory() {
   const list = document.getElementById('rhemaBookList');
-  const title = document.getElementById('rhemaBookPickerTitle');
-  const back = document.getElementById('rhemaBookPickerBack');
-  document.getElementById('rhemaHistoryBtn')?.classList.add('hidden');
   if (!list) return;
-  if (title) title.textContent = 'History';
-  back?.classList.remove('hidden');
+  _rhemaSyncBookPickerChrome('history');
   const entries = _rhemaHistoryList();
   list.innerHTML = entries.length ? entries.map((e, i) => `
-    <div class="rhema-book-row" onclick="rhemaGoHistory(${i})">
+    <div class="rhema-book-row rhema-history-item" onclick="rhemaGoHistory(${i})">
       <span class="material-symbols-outlined rhema-book-icon">history</span>
       <span class="rhema-book-name">${_escapeRhemaAttr(_rhemaBookName(e.b))} ${_escapeRhemaAttr(String(e.c))}${e.v ? ':' + _escapeRhemaAttr(String(e.v)) : ''}</span>
       <span class="material-symbols-outlined rhema-book-check">north_east</span>
