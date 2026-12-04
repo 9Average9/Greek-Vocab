@@ -541,7 +541,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.704";
+const APP_VERSION = "3.0.705";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -564,6 +564,10 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.705 — Clearer meaning for the object marker</div>
+<ul>
+<li><strong>אֵת (the object marker)</strong> &mdash; Its word card now says <em>Direct object marker</em> instead of a dictionary note about where the word comes from. The same goes for any Hebrew word with no English of its own in the verse whose word study gives it one meaning.</li>
+</ul>
 <div class="un-version-label">v3.0.704 — Quick word card + Study mode</div>
 <ul>
 <li><strong>Quick word card</strong> &mdash; Tap a Greek or Hebrew word and a small card pops up right by it: what it means in this verse, the meaning it has here, and how your Bible words it.</li>
