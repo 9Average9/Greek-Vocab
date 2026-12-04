@@ -1,0 +1,115 @@
+/* ── Rhēma reader top bar: theme-colored, rounded bottom, bare white icons ──
+   The bar takes the color the user picked (theme or style pack) straight from
+   --secondary-color, so it always matches. Style packs set that color in CSS
+   with !important, which is why this reads the live CSS value rather than a
+   value worked out in themes.js.
+   White icons and title need a dark enough color behind them: where the browser
+   can do it (relative colors), the color's lightness is capped so a pale theme
+   (yellow, sky, mint…) still keeps white readable. Older browsers get a
+   color-mix version that darkens the color a little. Loaded after style.css. */
+
+.rhema-header {
+  --rh-a: color-mix(in srgb, var(--secondary-color) 86%, #000);
+  --rh-b: color-mix(in srgb, var(--secondary-color) 88%, #fff);
+  background: linear-gradient(135deg, var(--rh-a), var(--rh-b));
+  border-bottom: 0;
+  border-radius: 0 0 28px 28px;
+  box-shadow: 0 10px 26px color-mix(in srgb, var(--rh-a) 30%, transparent);
+  color: #fff;
+}
+html.is-dark .rhema-header,
+body.dark .rhema-header {
+  --rh-a: color-mix(in srgb, var(--secondary-color) 40%, #0b0f17);
+  --rh-b: color-mix(in srgb, var(--secondary-color) 24%, #0b0f17);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+}
+@supports (color: oklch(from red l c h)) {
+  .rhema-header {
+    --rh-a: oklch(from var(--secondary-color) min(l, 0.5) c h);
+    --rh-b: oklch(from var(--secondary-color) min(calc(l + 0.07), 0.58) c h);
+  }
+  html.is-dark .rhema-header,
+  body.dark .rhema-header {
+    --rh-a: oklch(from var(--secondary-color) min(l, 0.4) min(c, 0.13) h);
+    --rh-b: oklch(from var(--secondary-color) min(l, 0.3) min(c, 0.1) h);
+  }
+}
+/* Pulled away while reading: only the status-bar strip is left, flat. */
+#rhemaModal.rhema-chrome-hidden:not(.rhema-search-open) .rhema-header {
+  border-radius: 0;
+  box-shadow: none;
+}
+html.mv-embed .rhema-header { border-radius: 0 0 18px 18px; }
+
+/* Title: white, a touch bigger; no line under it on the reader. */
+#rhemaSlide .rhema-header .rhema-title,
+.rhema-in-study #rhemaSlide .rhema-header .rhema-title {
+  color: #fff;
+  font-size: 1.4rem;
+}
+#rhemaSlide .rhema-header .rhema-title-greek { color: rgba(255, 255, 255, 0.78); }
+#rhemaSlide .rhema-header .rhema-title-greek:empty { display: none; }
+
+/* Home, search, menu, and the back arrows: bare white icons, no circles. */
+#rhemaSlide .rhema-header .rhema-back-btn.icon-btn,
+#rhemaSlide .rhema-header .rhema-reader-menu-btn,
+#rhemaSlide .rhema-header .rhema-workshop-back-btn.icon-btn {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  /* !important: a dark-mode rule in style.css forces every .icon-btn's
+     background with !important. */
+  background: transparent !important;
+  box-shadow: none;
+  color: #fff;
+}
+html:is([data-skin]) #rhemaSlide .rhema-header .rhema-back-btn.icon-btn,
+html:is([data-skin]) #rhemaSlide .rhema-header .rhema-workshop-back-btn.icon-btn { border-radius: 50% !important; }
+#rhemaSlide .rhema-header .rhema-back-btn.icon-btn .material-symbols-outlined,
+#rhemaSlide .rhema-header .rhema-reader-menu-btn .material-symbols-outlined,
+#rhemaSlide .rhema-header .rhema-workshop-back-btn.icon-btn .material-symbols-outlined {
+  color: #fff;
+  font-size: 26px;
+}
+#rhemaSlide .rhema-header .rhema-back-btn.icon-btn:hover { transform: none; box-shadow: none; }
+/* Pressed: a soft white circle shows behind the icon. */
+#rhemaSlide .rhema-header .rhema-back-btn.icon-btn:active,
+#rhemaSlide .rhema-header .rhema-reader-menu-btn:active,
+#rhemaSlide .rhema-header .rhema-workshop-back-btn.icon-btn:active,
+#rhemaSlide .rhema-header .rhema-search-toggle[aria-expanded="true"] {
+  background: rgba(255, 255, 255, 0.18) !important;
+  box-shadow: none;
+}
+#rhemaSlide .rhema-header .rhema-back-btn.icon-btn::after {
+  border-color: rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+}
+
+/* A soft line between search and menu. */
+#rhemaSlide .rhema-header .rhema-header-actions { gap: 12px; }
+#rhemaSlide .rhema-header .rhema-search-toggle { position: relative; overflow: visible; }
+#rhemaSlide .rhema-header .rhema-search-toggle::after {
+  content: "";
+  position: absolute;
+  right: -6.5px;
+  top: 50%;
+  width: 1px;
+  height: 22px;
+  margin-top: -11px;
+  border-radius: 1px;
+  background: rgba(255, 255, 255, 0.45);
+  pointer-events: none;
+}
+
+/* Guest "Sign up" button: glass on the colored bar. */
+body.guest-mode #rhemaSlide .rhema-header .rhema-guest-btn,
+body.dark.guest-mode #rhemaSlide .rhema-header .rhema-guest-btn {
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow: none;
+  color: #fff;
+}
+body.guest-mode #rhemaSlide .rhema-header .rhema-guest-btn .material-symbols-outlined { color: #fff; }

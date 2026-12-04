@@ -300,8 +300,8 @@ function _syncRhemaStudyHeader() {
     if (sub) sub.textContent = 'Study';
   } else {
     if (main) main.textContent = 'Rhēma';
-    // Read mode = plain Bible reader; the Study chooser opens the study tool.
-    if (sub) sub.textContent = _rhemaReadMode ? 'Bible reader' : 'Study tool';
+    // Just the name on the reader; the empty line under it is hidden.
+    if (sub) sub.textContent = '';
   }
 }
 function _syncRhemaStudyPill() {} // the Studies pill is retired
