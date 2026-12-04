@@ -55,7 +55,7 @@ self.addEventListener("notificationclick", (event) => {
 // Before this split, every release renamed the one cache and `activate`
 // deleted the old one, so each update re-downloaded all of the Bible data, and
 // stale-while-revalidate re-fetched multi-megabyte files on every open.
-const APP_SW_VERSION = "3.0.698";
+const APP_SW_VERSION = "3.0.699";
 const SHELL_CACHE = "disciple-builder-v" + APP_SW_VERSION;
 const DATA_CACHE = "disciple-builder-data-v1";
 const KEEP_CACHES = new Set([SHELL_CACHE, DATA_CACHE]);
@@ -63,10 +63,6 @@ const KEEP_CACHES = new Set([SHELL_CACHE, DATA_CACHE]);
 // served from the network (e.g. airplane mode) — keeps deep links / query
 // strings working offline.
 const SHELL_URL = "./index.html";
-// How long a launch waits on the network for a fresh index.html before
-// opening the cached copy instead (a slow or flaky connection shouldn't hold
-// the whole app hostage; the fresh copy still lands in cache for next time).
-const SHELL_NETWORK_TIMEOUT_MS = 3000;
 
 // Rhema data files use pinned data versions (RHEMA_DATA_VERSIONS in app.js).
 // Only update these when the underlying dataset actually changes — not on every
@@ -74,91 +70,91 @@ const SHELL_NETWORK_TIMEOUT_MS = 3000;
 const FILES_TO_CACHE = [
   "./",
   "./index.html",
-  "./style.css?v=3.0.698",
-  "./css/leaderboard.css?v=3.0.698",
-  "./css/lesson-mode.css?v=3.0.698",
-  "./css/friends.css?v=3.0.698",
-  "./css/syntax-tree.css?v=3.0.698",
-  "./css/atlas.css?v=3.0.698",
-  "./css/reader-panel.css?v=3.0.698",
-  "./css/home-studies.css?v=3.0.698",
-  "./css/study-tools.css?v=3.0.698",
-  "./css/study-workspace.css?v=3.0.698",
-  "./css/sermon-workshop.css?v=3.0.698",
-  "./css/word-log.css?v=3.0.698",
-  "./css/praises.css?v=3.0.698",
-  "./css/verse-structure.css?v=3.0.698",
-  "./css/calendar.css?v=3.0.698",
-  "./css/memorization.css?v=3.0.698",
-  "./css/reading-plan.css?v=3.0.698",
-  "./css/threads.css?v=3.0.698",
-  "./css/multi-view.css?v=3.0.698",
-  "./css/reader-fonts.css?v=3.0.698",
-  "./css/reader-top.css?v=3.0.698",
-  "./css/reader-book-picker.css?v=3.0.698",
-  "./css/reader-version-picker.css?v=3.0.698",
-  "./css/translation-views.css?v=3.0.698",
-  "./css/challenge.css?v=3.0.698",
-  "./css/guide-news.css?v=3.0.698",
-  "./css/journey-story.css?v=3.0.698",
-  "./vocab.js?v=3.0.698",
-  "./rhema-align.js?v=3.0.698",
-  "./app.js?v=3.0.698",
-  "./js/data/practice-sentences.js?v=3.0.698",
-  "./js/data/bible-journeys.js?v=3.0.698",
-  "./js/data/greek-advanced-checks.js?v=3.0.698",
-  "./js/studies.js?v=3.0.698",
-  "./js/word-library-search.js?v=3.0.698",
-  "./js/study-community.js?v=3.0.698",
-  "./js/maps.js?v=3.0.698",
-  "./js/reading-plan.js?v=3.0.698",
-  "./js/device-backup.js?v=3.0.698",
-  "./js/memorization.js?v=3.0.698",
-  "./js/habits.js?v=3.0.698",
-  "./js/calendar.js?v=3.0.698",
-  "./js/notifications.js?v=3.0.698",
-  "./js/greek-practice-tools.js?v=3.0.698",
-  "./js/themes.js?v=3.0.698",
-  "./js/greek-lessons.js?v=3.0.698",
-  "./js/profile.js?v=3.0.698",
-  "./js/leaderboard.js?v=3.0.698",
-  "./js/praises-community.js?v=3.0.698",
-  "./js/friends.js?v=3.0.698",
-  "./js/reader/state-and-versions.js?v=3.0.698",
-  "./js/reader/ot-numbering.js?v=3.0.698",
-  "./js/reader/pos-highlights.js?v=3.0.698",
-  "./js/reader/verse-marks.js?v=3.0.698",
-  "./js/reader/compare-trails.js?v=3.0.698",
-  "./js/reader/word-by-word.js?v=3.0.698",
-  "./js/reader/interpretations.js?v=3.0.698",
-  "./js/reader/english-dictionary.js?v=3.0.698",
-  "./js/reader/morphology.js?v=3.0.698",
-  "./js/reader/data-loading.js?v=3.0.698",
-  "./js/reader/shell.js?v=3.0.698",
-  "./js/reader/side-menu.js?v=3.0.698",
-  "./js/reader/copy-and-pickers.js?v=3.0.698",
-  "./js/reader/chrome.js?v=3.0.698",
-  "./js/reader/verse-rendering.js?v=3.0.698",
-  "./js/reader/syntax.js?v=3.0.698",
-  "./js/reader/word-sheet.js?v=3.0.698",
-  "./js/reader/hebrew.js?v=3.0.698",
-  "./js/reader/lexicon.js?v=3.0.698",
-  "./js/navigation.js?v=3.0.698",
-  "./js/home.js?v=3.0.698",
-  "./js/launch.js?v=3.0.698",
-  "./js/account.js?v=3.0.698",
-  "./js/startup.js?v=3.0.698",
-  "./js/tours.js?v=3.0.698",
-  "./js/sermons.js?v=3.0.698",
-  "./js/desktop.js?v=3.0.698",
-  "./js/multi-view.js?v=3.0.698",
-  "./js/reader/hebrew-senses.js?v=3.0.698",
-  "./rhema-word-study.js?v=3.0.698",
-  "./rhema-grammar-search.js?v=3.0.698",
-  "./rhema-xl-views.js?v=3.0.698",
-  "./rhema-glance.js?v=3.0.698",
-  "./challenge.js?v=3.0.698",
-  "./guide-news.js?v=3.0.698",
+  "./style.css?v=3.0.699",
+  "./css/leaderboard.css?v=3.0.699",
+  "./css/lesson-mode.css?v=3.0.699",
+  "./css/friends.css?v=3.0.699",
+  "./css/syntax-tree.css?v=3.0.699",
+  "./css/atlas.css?v=3.0.699",
+  "./css/reader-panel.css?v=3.0.699",
+  "./css/home-studies.css?v=3.0.699",
+  "./css/study-tools.css?v=3.0.699",
+  "./css/study-workspace.css?v=3.0.699",
+  "./css/sermon-workshop.css?v=3.0.699",
+  "./css/word-log.css?v=3.0.699",
+  "./css/praises.css?v=3.0.699",
+  "./css/verse-structure.css?v=3.0.699",
+  "./css/calendar.css?v=3.0.699",
+  "./css/memorization.css?v=3.0.699",
+  "./css/reading-plan.css?v=3.0.699",
+  "./css/threads.css?v=3.0.699",
+  "./css/multi-view.css?v=3.0.699",
+  "./css/reader-fonts.css?v=3.0.699",
+  "./css/reader-top.css?v=3.0.699",
+  "./css/reader-book-picker.css?v=3.0.699",
+  "./css/reader-version-picker.css?v=3.0.699",
+  "./css/translation-views.css?v=3.0.699",
+  "./css/challenge.css?v=3.0.699",
+  "./css/guide-news.css?v=3.0.699",
+  "./css/journey-story.css?v=3.0.699",
+  "./vocab.js?v=3.0.699",
+  "./rhema-align.js?v=3.0.699",
+  "./app.js?v=3.0.699",
+  "./js/data/practice-sentences.js?v=3.0.699",
+  "./js/data/bible-journeys.js?v=3.0.699",
+  "./js/data/greek-advanced-checks.js?v=3.0.699",
+  "./js/studies.js?v=3.0.699",
+  "./js/word-library-search.js?v=3.0.699",
+  "./js/study-community.js?v=3.0.699",
+  "./js/maps.js?v=3.0.699",
+  "./js/reading-plan.js?v=3.0.699",
+  "./js/device-backup.js?v=3.0.699",
+  "./js/memorization.js?v=3.0.699",
+  "./js/habits.js?v=3.0.699",
+  "./js/calendar.js?v=3.0.699",
+  "./js/notifications.js?v=3.0.699",
+  "./js/greek-practice-tools.js?v=3.0.699",
+  "./js/themes.js?v=3.0.699",
+  "./js/greek-lessons.js?v=3.0.699",
+  "./js/profile.js?v=3.0.699",
+  "./js/leaderboard.js?v=3.0.699",
+  "./js/praises-community.js?v=3.0.699",
+  "./js/friends.js?v=3.0.699",
+  "./js/reader/state-and-versions.js?v=3.0.699",
+  "./js/reader/ot-numbering.js?v=3.0.699",
+  "./js/reader/pos-highlights.js?v=3.0.699",
+  "./js/reader/verse-marks.js?v=3.0.699",
+  "./js/reader/compare-trails.js?v=3.0.699",
+  "./js/reader/word-by-word.js?v=3.0.699",
+  "./js/reader/interpretations.js?v=3.0.699",
+  "./js/reader/english-dictionary.js?v=3.0.699",
+  "./js/reader/morphology.js?v=3.0.699",
+  "./js/reader/data-loading.js?v=3.0.699",
+  "./js/reader/shell.js?v=3.0.699",
+  "./js/reader/side-menu.js?v=3.0.699",
+  "./js/reader/copy-and-pickers.js?v=3.0.699",
+  "./js/reader/chrome.js?v=3.0.699",
+  "./js/reader/verse-rendering.js?v=3.0.699",
+  "./js/reader/syntax.js?v=3.0.699",
+  "./js/reader/word-sheet.js?v=3.0.699",
+  "./js/reader/hebrew.js?v=3.0.699",
+  "./js/reader/lexicon.js?v=3.0.699",
+  "./js/navigation.js?v=3.0.699",
+  "./js/home.js?v=3.0.699",
+  "./js/launch.js?v=3.0.699",
+  "./js/account.js?v=3.0.699",
+  "./js/startup.js?v=3.0.699",
+  "./js/tours.js?v=3.0.699",
+  "./js/sermons.js?v=3.0.699",
+  "./js/desktop.js?v=3.0.699",
+  "./js/multi-view.js?v=3.0.699",
+  "./js/reader/hebrew-senses.js?v=3.0.699",
+  "./rhema-word-study.js?v=3.0.699",
+  "./rhema-grammar-search.js?v=3.0.699",
+  "./rhema-xl-views.js?v=3.0.699",
+  "./rhema-glance.js?v=3.0.699",
+  "./challenge.js?v=3.0.699",
+  "./guide-news.js?v=3.0.699",
   "./assets/mascot/guide-skeptic.webp",
   "./assets/icons/challenge-books.webp",
   "./assets/word-library/greek-book.webp",
@@ -180,14 +176,14 @@ const FILES_TO_CACHE = [
   "./bible-intros.js?v=3.0.584",
   "./rhema-english-dictionary.js?v=3.0.417",
   "./assets/vendor/wink-nlp-en.js?v=3.0.104",
-  "./bible-atlas.js?v=3.0.698",
+  "./bible-atlas.js?v=3.0.699",
   "./bible-genealogy.js?v=3.0.476",
   "./bible-regions.js?v=3.0.472",
-  "./rhema-api-versemap.js?v=3.0.698",
-  "./verse-structure.js?v=3.0.698",
-  "./vs-structure.js?v=3.0.698",
-  "./sermon-notes.js?v=3.0.698",
-  "./sermon-notes.css?v=3.0.698",
+  "./rhema-api-versemap.js?v=3.0.699",
+  "./verse-structure.js?v=3.0.699",
+  "./vs-structure.js?v=3.0.699",
+  "./sermon-notes.js?v=3.0.699",
+  "./sermon-notes.css?v=3.0.699",
   // Self-hosted fonts (icons + skin fonts) — pinned, they effectively never change
   "./assets/fonts/fonts.css?v=3.0.415",
   "./assets/fonts/ms-outlined-0.woff2",
@@ -233,19 +229,19 @@ const FILES_TO_CACHE = [
   "./rhema-scripture-notes.js?v=3.0.160",
   "./rhema-bsb-align.js?v=3.0.2",
   "./rhema-bible-dictionary.js?v=3.0.385",
-  "./rhema-crossrefs-ui.js?v=3.0.698",
-  "./greek-verbs.js?v=3.0.698",
-  "./greek-classes.js?v=3.0.698",
-  "./greek-classes.css?v=3.0.698",
-  "./greek-practice-ui.js?v=3.0.698",
-  "./greek-practice.js?v=3.0.698",
-  "./lessons/basic.html?v=3.0.698",
-  "./lessons/advanced.html?v=3.0.698",
-  "./lessons/verb-basic.html?v=3.0.698",
-  "./lessons/verb-adv.html?v=3.0.698",
-  "./bible-quiz.js?v=3.0.698",
-  "./bible-quiz.css?v=3.0.698",
-  "./firebase-lb.js?v=3.0.698",
+  "./rhema-crossrefs-ui.js?v=3.0.699",
+  "./greek-verbs.js?v=3.0.699",
+  "./greek-classes.js?v=3.0.699",
+  "./greek-classes.css?v=3.0.699",
+  "./greek-practice-ui.js?v=3.0.699",
+  "./greek-practice.js?v=3.0.699",
+  "./lessons/basic.html?v=3.0.699",
+  "./lessons/advanced.html?v=3.0.699",
+  "./lessons/verb-basic.html?v=3.0.699",
+  "./lessons/verb-adv.html?v=3.0.699",
+  "./bible-quiz.js?v=3.0.699",
+  "./bible-quiz.css?v=3.0.699",
+  "./firebase-lb.js?v=3.0.699",
   "./assets/home-backgrounds/abstract.webp",
   "./assets/home-backgrounds/ancient-scroll.webp",
   "./assets/home-backgrounds/city.webp",
@@ -256,7 +252,7 @@ const FILES_TO_CACHE = [
   "./assets/home-backgrounds/greek-columns.webp",
   "./assets/home-backgrounds/leaves.webp",
   "./assets/home-backgrounds/mountains.webp",
-  "./assets/icons/quick-memorize.webp?v=3.0.698",
+  "./assets/icons/quick-memorize.webp?v=3.0.699",
   "./assets/icons/quick-sermon-podium.webp?v=3.0.661",
   "./assets/icons/quick-quiz-blue.webp?v=3.0.661",
   "./assets/icons/quick-journeys-globe.webp?v=3.0.661",
@@ -268,7 +264,7 @@ const FILES_TO_CACHE = [
   "./assets/icons/quick-reading-plan.webp?v=3.0.439",
   "./assets/icons/quick-threads.webp?v=3.0.439",
   "./assets/icons/home-journey-art.webp",
-  "./assets/icons/habit-builder-cut.webp?v=3.0.698",
+  "./assets/icons/habit-builder-cut.webp?v=3.0.699",
   "./assets/icons/reading-plan-art.webp",
   "./assets/icons/studies-bookshelf.webp?v=3.0.238",
   "./assets/icons/study-book-cover.webp?v=3.0.241",
@@ -291,10 +287,10 @@ const FILES_TO_CACHE = [
   "./assets/home-backgrounds/sunrise-thumb.webp",
   "./assets/home-backgrounds/waves-thumb.webp",
   "./manifest.json",
-  "./assets/icons/rhema-icon-180.png?v=3.0.698",
-  "./assets/icons/rhema-icon-192.png?v=3.0.698",
-  "./assets/icons/rhema-icon-512.png?v=3.0.698",
-  "./assets/icons/rhema-splash.png?v=3.0.698"
+  "./assets/icons/rhema-icon-180.png?v=3.0.699",
+  "./assets/icons/rhema-icon-192.png?v=3.0.699",
+  "./assets/icons/rhema-icon-512.png?v=3.0.699",
+  "./assets/icons/rhema-splash.png?v=3.0.699"
 ];
 
 // Multi-megabyte datasets. On a brand-new install these are NOT fetched during
@@ -411,29 +407,24 @@ self.addEventListener("message", (event) => {
   event.waitUntil(_swPool(FILES_TO_CACHE, 2, (file) => _swEnsureCached(file, { allowNetwork: true })));
 });
 
+// The app opens from the copy saved on the phone, with no wait on the network.
+// A new release reaches the phone as a new service worker (this file changes
+// every release): it saves the new shell and files in the background, takes
+// over, and the page applies it the next time it is out of sight. Only when
+// nothing is saved yet (first launch) does the shell come from the network.
 function _swShellResponse(req) {
-  const network = fetch(req).then((response) => {
-    // Keep the canonical shell copy current for offline launches.
+  const cached = () => caches.open(SHELL_CACHE)
+    .then((cache) => cache.match(req, { ignoreSearch: true })
+      .then((r) => r || cache.match(SHELL_URL))
+      .then((r) => r || cache.match("./")));
+  const network = () => fetch(req).then((response) => {
     if (response && response.status === 200 && response.type === "basic") {
       const clone = response.clone();
       caches.open(SHELL_CACHE).then((cache) => cache.put(SHELL_URL, clone)).catch(() => {});
     }
     return response;
   });
-  const cached = () => caches.match(req)
-    .then((r) => r || caches.match(SHELL_URL))
-    .then((r) => r || caches.match("./"));
-  return new Promise((resolve, reject) => {
-    let settled = false;
-    const finish = (r) => { if (!settled && r) { settled = true; resolve(r); } };
-    // Slow network: open the cached shell after a short wait.
-    const timer = setTimeout(() => { cached().then(finish); }, SHELL_NETWORK_TIMEOUT_MS);
-    network.then((r) => { clearTimeout(timer); finish(r); })
-      .catch(() => {
-        clearTimeout(timer);
-        cached().then((r) => { if (r) finish(r); else if (!settled) reject(new Error("offline")); });
-      });
-  });
+  return cached().then((r) => r || network().catch(() => caches.match(SHELL_URL).then((c) => c || Promise.reject(new Error("offline")))));
 }
 
 // Firebase SDK modules: pinned version in the path, so they are immutable and

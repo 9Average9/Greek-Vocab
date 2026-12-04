@@ -541,7 +541,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.698";
+const APP_VERSION = "3.0.699";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -564,6 +564,10 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.699 — Opens almost instantly</div>
+<ul>
+<li>Rhēma now opens almost instantly. If you were signed in last time, the loading screen shows for only a moment and you go straight into the reader with your chapter. Sign-in and syncing finish quietly behind it.</li><li>The app opens from the copy saved on your phone instead of waiting on the internet first. A new update downloads in the background and is applied the next time you leave the app, so you'll see it on your next open.</li>
+</ul>
 <div class="un-version-label">v3.0.698 — New Home picture, lighter images</div>
 <ul>
 <li>New Home header picture: the open Bible and lantern on the rock above the valley.</li><li>Pictures are smaller, so the app downloads faster and uses less space on your phone. The Home background pictures went from 1.6 MB to 1 MB with no visible change, and the new header is 37 KB.</li>
@@ -3743,6 +3747,7 @@ Object.assign(window, { openSetPasswordModal, closeSetPasswordModal, submitSetPa
 window.__onAuthStateReady = async (user) => {
   _authReady = true;
   _appInitialDataReady = false;
+  _rememberSignedIn(!!user);
   if (user) {
     setAppLaunchText('Syncing your study space');
     await restoreUserFromFirestore(user);
@@ -3948,6 +3953,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initLaunchRing();
   setTimeout(() => hideAppLaunchScreen('timeout'), 2800);
   registerServiceWorker();
+  _launchFastIntoRhema();
   initFCMForeground();
 
   // Detect if Material Symbols font failed to load (e.g., offline on first launch)
