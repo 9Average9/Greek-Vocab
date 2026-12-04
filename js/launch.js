@@ -76,6 +76,15 @@ function hideAppLaunchScreen(reason = 'ready') {
   }
   const splash = document.getElementById('appLaunchScreen');
   if (!splash) return;
+  if (reason === 'fast') {
+    // Returning user: the reader is already up behind the splash, so just fade.
+    _appLaunchReleased = true;
+    if (!_appFullyStartedAt) _appFullyStartedAt = Date.now();
+    _launchFinishing = true; _setLaunchRing(1);
+    splash.classList.add('dismissed');
+    setTimeout(() => splash.classList.add('hidden'), 380);
+    return;
+  }
   const minVisible = reason === 'timeout' ? 0 : 650;
   const wait = Math.max(0, minVisible - (Date.now() - _appLaunchStartedAt));
   setTimeout(() => {
@@ -89,6 +98,48 @@ function hideAppLaunchScreen(reason = 'ready') {
       });
     }));
   }, wait);
+}
+
+// ── Fast launch for returning users ──────────────────────────────────────
+// Someone who was signed in last time (or chose guest) goes straight into the
+// reader: its Bible text is on the phone, so it paints at once, and sign-in,
+// syncing and the rest of the app finish loading behind it. The splash only
+// stays until the reader has painted (a fraction of a second). First launches,
+// signed-out users and deep links keep the full splash.
+const RHEMA_SIGNED_IN_KEY = 'rhemaSignedInLast';
+
+function _rememberSignedIn(on) {
+  try { on ? localStorage.setItem(RHEMA_SIGNED_IN_KEY, '1') : localStorage.removeItem(RHEMA_SIGNED_IN_KEY); } catch {}
+}
+
+function _canLaunchFast() {
+  if (window.RHEMA_MV_SLOT) return false;
+  if (/[?&]open=/.test(location.search || '')) return false;
+  if (typeof _isDesktopStudyShell === 'function' && _isDesktopStudyShell()) return false;
+  let known = false;
+  try { known = localStorage.getItem(RHEMA_SIGNED_IN_KEY) === '1' || localStorage.getItem('guestMode') === '1'; } catch {}
+  return known;
+}
+
+function _launchFastIntoRhema() {
+  if (!_canLaunchFast()) return false;
+  _didBootLanding = true;
+  _rhemaReadMode = false;
+  try { resumeRhema(); } catch (e) { console.warn('Fast launch', e); return false; }
+  const start = Date.now();
+  const painted = () => {
+    const box = document.getElementById('rhemaVerseDisplay');
+    return !!box && box.childElementCount > 0 && document.getElementById('rhemaLoadingMsg')?.style.display === 'none';
+  };
+  const check = () => {
+    if (_appLaunchReleased) return;
+    const t = Date.now() - start;
+    if ((painted() && t >= 120) || t >= 1500) hideAppLaunchScreen('fast');
+    else requestAnimationFrame(check);
+  };
+  requestAnimationFrame(check);
+  setTimeout(() => { if (!_appLaunchReleased) hideAppLaunchScreen('fast'); }, 1600); // rAF can pause in the background
+  return true;
 }
 
 function _isAppInInterruptibleStartupState() {
@@ -148,15 +199,12 @@ function registerServiceWorker() {
   let reloadingForUpdate = false;
 
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    // A newly installed service worker has taken control. We only need to reload
-    // for a *mid-session* deploy — one that lands while the app has already been
-    // open and interactive for a while, so the running page is now stale. During
-    // a normal launch the network-first fetch handler has already booted the
-    // newest HTML/CSS/JS, so the SW taking control is just it settling in and a
-    // reload would be redundant (and, if forced, would yank the user out mid-use).
+    // A newly installed service worker has taken control: the running page is
+    // the previous version.
+    // The app opens from the copy saved on the phone (see service-worker.js),
+    // so a new version that arrives now is applied the next time the app is
+    // out of sight (or right away if the splash is still up).
     if (!hadController || reloadingForUpdate) return;
-    const startedLongAgo = _appFullyStartedAt && (Date.now() - _appFullyStartedAt > 60000);
-    if (!startedLongAgo) return; // fresh launch already runs the new code — nothing to apply
     reloadingForUpdate = true;
     queueAppUpdateReload();
   });
