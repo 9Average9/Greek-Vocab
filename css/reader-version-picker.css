@@ -230,7 +230,7 @@ body.dark #rhemaVersionSheet .rhema-vp-hero::before {
 }
 
 /* Right side: current check, saved pin, download button, progress ring. */
-#rhemaVersionSheet .rhema-vp-right { display: inline-flex; align-items: center; flex: none; }
+#rhemaVersionSheet .rhema-vp-right { display: inline-flex; align-items: center; gap: 8px; flex: none; }
 #rhemaVersionSheet .rhema-vp-ok {
   display: inline-flex;
   align-items: center;

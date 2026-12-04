@@ -541,7 +541,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.696";
+const APP_VERSION = "3.0.697";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -564,6 +564,10 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.697 — Download the version you're reading</div>
+<ul>
+<li>The version you're reading now has its own download button next to its check, so you can save it to your phone without switching to another version first. You keep reading it while it downloads.</li>
+</ul>
 <div class="un-version-label">v3.0.696 — Clearer Select Book</div>
 <ul>
 <li>The book you're reading now shows a “Ch 3”-style bookmark tag. The book you tap to pick a chapter fills with your theme color, with its chapters attached underneath, so the two never look alike.</li><li>Closing a book's chapters no longer jumps at the end. History no longer has a back arrow: tap the lit History button or a tab to go back.</li>

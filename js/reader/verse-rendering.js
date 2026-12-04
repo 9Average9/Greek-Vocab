@@ -837,21 +837,24 @@ function _rhemaVpStatusHtml(code) {
   return `<span class="rhema-vp-status">${line}</span>${tags}`;
 }
 
+// The version being read keeps its download control next to its check, so it
+// can be saved to the phone without switching away from it first.
 function _rhemaVpRightHtml(code, cur) {
   const { v, dis, state, pct, saved } = _rhemaVpInfo(code);
   if (!v) return '';
-  if (code === cur) return `<span class="rhema-vp-ok">${_rhemaVpIc('check')}</span>`;
-  if (v.local || v.stream || dis) return '';
-  if (saved) return `<span class="rhema-vp-saved" title="Saved on this device">${_rhemaVpIc('offline_pin')}</span>`;
+  const isCur = code === cur;
+  const check = isCur ? `<span class="rhema-vp-ok">${_rhemaVpIc('check')}</span>` : '';
+  if (v.local || v.stream || dis) return check;
+  if (saved) return check || `<span class="rhema-vp-saved" title="Saved on this device">${_rhemaVpIc('offline_pin')}</span>`;
   if (state === 'downloading' || state === 'queued') {
     const C = 94.25; // 2πr, r = 15
     const off = C * (1 - (state === 'queued' ? 0 : pct / 100));
     return `<span class="rhema-vp-ring${state === 'queued' ? ' queued' : ''}" title="${state === 'queued' ? 'Waiting to download' : 'Downloading'}">
       <svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" class="trk"/><circle cx="18" cy="18" r="15" class="bar" style="stroke-dasharray:${C};stroke-dashoffset:${off.toFixed(1)}"/></svg>
-      <span class="rhema-vp-ring-txt">${state === 'queued' ? _rhemaVpIc('schedule') : pct}</span></span>`;
+      <span class="rhema-vp-ring-txt">${state === 'queued' ? _rhemaVpIc('schedule') : pct}</span></span>${check}`;
   }
   return `<span class="rhema-vp-dl" role="button" aria-label="Download ${code} to this phone" title="Download the whole version to this phone"
-    onclick="event.stopPropagation(); rhemaDownloadWholeVersion('${code}')">${_rhemaVpIc('download')}</span>`;
+    onclick="event.stopPropagation(); rhemaDownloadWholeVersion('${code}')">${_rhemaVpIc('download')}</span>${check}`;
 }
 
 function _rhemaVersionOptHtml(v, cur) {
