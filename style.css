@@ -13021,7 +13021,7 @@ body.dark .friends-search-input { background: #111827; border-color: #374151; }
   gap: 6px;
   align-items: center;
 }
-.rhema-has-menu .rhema-search-toggle { display: inline-flex; }
+.rhema-search-toggle { display: inline-flex; }
 .rhema-search-panel {
   display: none;
   flex: 1 1 auto;
@@ -16381,13 +16381,9 @@ body.dark .rhema-reader-menu-btn {
   border-color: color-mix(in srgb, var(--secondary-color) 30%, rgba(255,255,255,0.08));
   box-shadow: 0 2px 8px rgba(0,0,0,0.35), inset 0 1px 1px rgba(255,255,255,0.07);
 }
-/* Standard reader (Read or Study from the chooser): hamburger menu replaces the
-   radial wheel. Sandbox/sermon flows keep the wheel and hide the hamburger. */
-.rhema-has-menu .rhema-reader-menu-btn { display: inline-flex; }
-.rhema-has-menu #rhemaToolBtn { display: none; }
-/* The hamburger menu owns language switching now, so the header swap is dropped
-   in both Read and Study — you change language inside the menu. */
-.rhema-has-menu #rhemaSwapBtn { display: none; }
+/* Every reader shows the side-menu button; the old tools wheel button and the
+   English / Greek switch are gone from the top bar (both live in the side menu). */
+.rhema-reader-menu-btn { display: inline-flex; }
 
 /* Standard reader (Read or Study): no bottom verse-nav — navigation is via the
    book pill and the reader panel. Sandbox/sermon flows keep their nav. */

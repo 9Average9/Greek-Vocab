@@ -180,14 +180,24 @@ function _rhemaNapPlace() {
   const sub = document.getElementById('rhemaTitleSub');
   const actions = header?.querySelector('.rhema-header-actions');
   if (window.RHEMA_MV_SLOT || !header || !title || !title.offsetParent) { g.classList.remove('placed'); return; }
-  const hr = header.getBoundingClientRect();
-  const tr = title.getBoundingClientRect();
-  const sr = sub?.offsetParent ? sub.getBoundingClientRect() : tr;
+  // Layout positions inside the header, not screen boxes: the reader opens with
+  // a shrink-and-slide animation, and screen boxes taken mid-animation put him
+  // too far left, on top of the title.
+  const box = el => {
+    let x = 0, y = 0, n = el;
+    while (n && n !== header) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
+    return n === header ? { left: x, top: y, right: x + el.offsetWidth, bottom: y + el.offsetHeight } : null;
+  };
+  const tr = box(title);
+  if (!tr) { g.classList.remove('placed'); return; }
+  const sr = (sub?.offsetParent && box(sub)) || tr;
   const h = g.offsetHeight || 44;
   const w = g.offsetWidth || Math.round(h * 157 / 168);
-  const left = Math.max(tr.right, sr.right) - hr.left - 5;
-  const top = Math.max(tr.bottom, sr.bottom) - hr.top + 5 - h;
-  const limit = actions?.offsetParent ? actions.getBoundingClientRect().left - hr.left - 2 : hr.width - 4;
+  // Leaning on the last letter: a few pixels over it, the rest of the word clear.
+  const left = Math.max(tr.right, sr.right) - 5;
+  const top = Math.max(tr.bottom, sr.bottom) + 5 - h;
+  const ar = actions?.offsetParent ? box(actions) : null;
+  const limit = ar ? ar.left - 2 : header.offsetWidth - 4;
   g.style.left = Math.round(left) + 'px';
   g.style.top = Math.round(top) + 'px';
   g.classList.toggle('no-room', left + w > limit);
@@ -207,7 +217,7 @@ function _rhemaNapInit() {
   if (typeof ResizeObserver !== 'undefined' && header) {
     const ro = new ResizeObserver(() => _rhemaNapPlace());
     ro.observe(header);
-    header.querySelectorAll('.rhema-title-block, .rhema-header-actions').forEach(el => ro.observe(el));
+    header.querySelectorAll('.rhema-title-block, .rhema-header-actions, #rhemaTitleMain').forEach(el => ro.observe(el));
   }
   const block = header?.querySelector('.rhema-title-block');
   if (block && typeof MutationObserver !== 'undefined') new MutationObserver(() => _rhemaNapPlace()).observe(block, { childList: true, subtree: true, characterData: true });

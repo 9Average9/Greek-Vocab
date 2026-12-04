@@ -541,7 +541,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.690";
+const APP_VERSION = "3.0.691";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -564,6 +564,12 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.691 — New reader top bar</div>
+<ul>
+<li>The top of the Bible reader has a new rounded look in your theme color, with simple white icons and a soft line between search and the menu.</li>
+<li>The words under Rhēma are gone, and the old tools and English/Greek buttons are removed. Both are in the side menu.</li>
+<li>The sleeping guide now leans on the end of Rhēma instead of covering it.</li>
+</ul>
 <div class="un-version-label">v3.0.690 — Accuracy check across Greek, Hebrew and every version</div>
 <ul>
 <li><strong>Every downloaded version</strong> &mdash; Study notes, separator lines and &ldquo;Psalm 4&rdquo; labels no longer get mixed into verses (NIV, CSB, NLT), combined verses say so instead of going missing (GNT, The Message), and psalm titles now open verse 1 like the MSB. Romans 16:25&ndash;27, 3 John 15 and Revelation 12:18 show in every version.</li>
