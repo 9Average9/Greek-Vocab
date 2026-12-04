@@ -141,7 +141,9 @@
   function renderHub() {
     const el = ensureScreen('greekClassesPage', 'Greek Classes');
     const kc = _hubTab === 'kc';
-    el.innerHTML = `${decoHTML()}<div class="gc-page gc-hub-page">
+    // From the bottom bar the page swaps in place: cards show at once, no rise.
+    const still = typeof _appTabSwapNext !== 'undefined' && _appTabSwapNext;
+    el.innerHTML = `${decoHTML()}<div class="gc-page gc-hub-page${still ? ' gc-still' : ''}">
       <header class="gc-brand-row gc-brand-solo"><h1 class="gc-brand">${ART.temple}<span>Greek</span></h1></header>
       <div class="gc-key" aria-hidden="true"></div>
       <div class="gc-tabs${kc ? ' gc-tab-kc' : ''}" role="tablist">

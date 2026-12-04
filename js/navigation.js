@@ -307,6 +307,9 @@ function showNavPage(page) {
   }
   setNavActive(page);
   showBottomNav();
+  // Switching between bar tabs (Home <-> Lessons) swaps the page at once: no
+  // fade, so the page never blinks and the bar stays put.
+  if ((page === 'home' || page === 'lessons') && _APP_TAB_SCREENS.has(fromId)) _appTabSwapNext = true;
   if (page === 'home') {
     showScreen('homeScreen');
     populateHomeScreen();
@@ -345,18 +348,16 @@ function showNavPage(page) {
     if (fromId === 'homeScreen' && !_appSuppressNextSlideIn) _appAnimateActiveWithPrevious(previousScreen, 'app-slide-in-right');
     setTimeout(() => startPraisesCoach(false), 650);
   } else if (page === 'lessons') {
-    hideBottomNav();
+    // Lessons is a bar tab: it swaps in place under the bar (no push slide,
+    // which covered the bar with Home and popped in late on phones).
     showNewLearnMenu();
-    if (fromId === 'homeScreen' && !_appSuppressNextSlideIn) {
-      const activeId = document.querySelector('.screen.active')?.id;
-      if (activeId && activeId !== fromId && activeId !== 'homeScreen') _appAnimateActiveWithPrevious(previousScreen, 'app-slide-in-right');
-    }
   } else if (page === 'rhema') {
     showRhema();
   } else if (page === 'sermons') {
     showNavPage_sermons();
     return;
   }
+  _appTabSwapNext = false;
   setTimeout(_applyPendingAppUpdateReload, 50);
 }
 
@@ -373,7 +374,10 @@ const _noScreenEntrance = new Set([
 ]);
 // One-shot, self-cleaning entrance reveal (see .screen-enter in style.css).
 // Opacity-only, so it can't disturb position:fixed descendants like the nav.
+const _APP_TAB_SCREENS = new Set(['homeScreen', 'greekClassesPage']);
+let _appTabSwapNext = false;
 function _playScreenEntrance(target, id) {
+  if (_appTabSwapNext) { _appTabSwapNext = false; target.classList.remove('screen-enter'); return; }
   if (_noScreenEntrance.has(id)) return;
   // A bespoke screen transition is mid-flight (e.g. journeys folding back to
   // home) — it manages its own reveal; don't fade over the top of it.
