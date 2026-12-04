@@ -18162,20 +18162,20 @@ body.dark .theme-wheel-tile {
   background: radial-gradient(circle at 22% 18%, color-mix(in srgb, var(--secondary-color) 16%, transparent), transparent 42%);
   opacity: 0.55;
 }
-.home-backdrop-waves .home-backdrop-preview { background: url("assets/home-backgrounds/waves-thumb.jpg") center / cover no-repeat !important; }
-.home-backdrop-mountains .home-backdrop-preview { background: url("assets/home-backgrounds/mountains-thumb.jpg") center / cover no-repeat !important; }
-.home-backdrop-forest .home-backdrop-preview { background: url("assets/home-backgrounds/forest-thumb.jpg") center / cover no-repeat !important; }
-.home-backdrop-ocean .home-backdrop-preview { background: url("assets/home-backgrounds/ocean-thumb.jpg") center / cover no-repeat !important; }
-.home-backdrop-desert .home-backdrop-preview { background: url("assets/home-backgrounds/desert-thumb.jpg") center / cover no-repeat !important; }
-.home-backdrop-clouds .home-backdrop-preview { background: url("assets/home-backgrounds/clouds-thumb.jpg") center / cover no-repeat !important; }
-.home-backdrop-leaves .home-backdrop-preview { background: url("assets/home-backgrounds/leaves-thumb.jpg") center / cover no-repeat !important; }
-.home-backdrop-abstract .home-backdrop-preview { background: url("assets/home-backgrounds/abstract-thumb.jpg") center / cover no-repeat !important; }
-.home-backdrop-city .home-backdrop-preview { background: url("assets/home-backgrounds/city-thumb.jpg") center / cover no-repeat !important; }
-.home-backdrop-night-sky .home-backdrop-preview { background: url("assets/home-backgrounds/night-sky-thumb.jpg") center / cover no-repeat !important; }
-.home-backdrop-ancient-scroll .home-backdrop-preview { background: url("assets/home-backgrounds/ancient-scroll-thumb.jpg") center / cover no-repeat !important; }
-.home-backdrop-greek-columns .home-backdrop-preview { background: url("assets/home-backgrounds/greek-columns-thumb.jpg") center / cover no-repeat !important; }
-.home-backdrop-garden .home-backdrop-preview { background: url("assets/home-backgrounds/garden-thumb.jpg") center / cover no-repeat !important; }
-.home-backdrop-sunrise .home-backdrop-preview { background: url("assets/home-backgrounds/sunrise-thumb.jpg") center / cover no-repeat !important; }
+.home-backdrop-waves .home-backdrop-preview { background: url("assets/home-backgrounds/waves-thumb.webp") center / cover no-repeat !important; }
+.home-backdrop-mountains .home-backdrop-preview { background: url("assets/home-backgrounds/mountains-thumb.webp") center / cover no-repeat !important; }
+.home-backdrop-forest .home-backdrop-preview { background: url("assets/home-backgrounds/forest-thumb.webp") center / cover no-repeat !important; }
+.home-backdrop-ocean .home-backdrop-preview { background: url("assets/home-backgrounds/ocean-thumb.webp") center / cover no-repeat !important; }
+.home-backdrop-desert .home-backdrop-preview { background: url("assets/home-backgrounds/desert-thumb.webp") center / cover no-repeat !important; }
+.home-backdrop-clouds .home-backdrop-preview { background: url("assets/home-backgrounds/clouds-thumb.webp") center / cover no-repeat !important; }
+.home-backdrop-leaves .home-backdrop-preview { background: url("assets/home-backgrounds/leaves-thumb.webp") center / cover no-repeat !important; }
+.home-backdrop-abstract .home-backdrop-preview { background: url("assets/home-backgrounds/abstract-thumb.webp") center / cover no-repeat !important; }
+.home-backdrop-city .home-backdrop-preview { background: url("assets/home-backgrounds/city-thumb.webp") center / cover no-repeat !important; }
+.home-backdrop-night-sky .home-backdrop-preview { background: url("assets/home-backgrounds/night-sky-thumb.webp") center / cover no-repeat !important; }
+.home-backdrop-ancient-scroll .home-backdrop-preview { background: url("assets/home-backgrounds/ancient-scroll-thumb.webp") center / cover no-repeat !important; }
+.home-backdrop-greek-columns .home-backdrop-preview { background: url("assets/home-backgrounds/greek-columns-thumb.webp") center / cover no-repeat !important; }
+.home-backdrop-garden .home-backdrop-preview { background: url("assets/home-backgrounds/garden-thumb.webp") center / cover no-repeat !important; }
+.home-backdrop-sunrise .home-backdrop-preview { background: url("assets/home-backgrounds/sunrise-thumb.webp") center / cover no-repeat !important; }
 
 /* Collapse content inside sett-card */
 .sett-collapse-content {
@@ -18613,46 +18613,46 @@ body.dark .bn-item::before {
     radial-gradient(circle at 84% 8%, color-mix(in srgb, var(--secondary-color) 14%, transparent), transparent 36%) !important;
 }
 #homeScreen.home-backdrop-waves .home-scroll::after {
-  background: linear-gradient(180deg, rgba(255,255,255,0.2), rgba(255,255,255,0.06)), url("assets/home-backgrounds/waves.jpg") center / cover no-repeat !important;
+  background: linear-gradient(180deg, rgba(255,255,255,0.2), rgba(255,255,255,0.06)), url("assets/home-backgrounds/waves.webp") center / cover no-repeat !important;
 }
 #homeScreen.home-backdrop-mountains .home-scroll::after {
-  background: linear-gradient(180deg, rgba(255,255,255,0.22), rgba(255,255,255,0.05)), url("assets/home-backgrounds/mountains.jpg") center / cover no-repeat !important;
+  background: linear-gradient(180deg, rgba(255,255,255,0.22), rgba(255,255,255,0.05)), url("assets/home-backgrounds/mountains.webp") center / cover no-repeat !important;
 }
 #homeScreen.home-backdrop-forest .home-scroll::after {
-  background: linear-gradient(180deg, rgba(255,255,255,0.24), rgba(255,255,255,0.08)), url("assets/home-backgrounds/forest.jpg") center / cover no-repeat !important;
+  background: linear-gradient(180deg, rgba(255,255,255,0.24), rgba(255,255,255,0.08)), url("assets/home-backgrounds/forest.webp") center / cover no-repeat !important;
 }
 #homeScreen.home-backdrop-ocean .home-scroll::after {
-  background: linear-gradient(180deg, rgba(255,255,255,0.22), rgba(255,255,255,0.05)), url("assets/home-backgrounds/ocean.jpg") center / cover no-repeat !important;
+  background: linear-gradient(180deg, rgba(255,255,255,0.22), rgba(255,255,255,0.05)), url("assets/home-backgrounds/ocean.webp") center / cover no-repeat !important;
 }
 #homeScreen.home-backdrop-desert .home-scroll::after {
-  background: linear-gradient(180deg, rgba(255,255,255,0.2), rgba(255,255,255,0.06)), url("assets/home-backgrounds/desert.jpg") center / cover no-repeat !important;
+  background: linear-gradient(180deg, rgba(255,255,255,0.2), rgba(255,255,255,0.06)), url("assets/home-backgrounds/desert.webp") center / cover no-repeat !important;
 }
 #homeScreen.home-backdrop-clouds .home-scroll::after {
-  background: linear-gradient(180deg, rgba(255,255,255,0.16), rgba(255,255,255,0.04)), url("assets/home-backgrounds/clouds.jpg") center / cover no-repeat !important;
+  background: linear-gradient(180deg, rgba(255,255,255,0.16), rgba(255,255,255,0.04)), url("assets/home-backgrounds/clouds.webp") center / cover no-repeat !important;
 }
 #homeScreen.home-backdrop-leaves .home-scroll::after {
-  background: linear-gradient(180deg, rgba(255,255,255,0.24), rgba(255,255,255,0.08)), url("assets/home-backgrounds/leaves.jpg") center / cover no-repeat !important;
+  background: linear-gradient(180deg, rgba(255,255,255,0.24), rgba(255,255,255,0.08)), url("assets/home-backgrounds/leaves.webp") center / cover no-repeat !important;
 }
 #homeScreen.home-backdrop-abstract .home-scroll::after {
-  background: linear-gradient(180deg, rgba(255,255,255,0.18), rgba(255,255,255,0.04)), url("assets/home-backgrounds/abstract.jpg") center / cover no-repeat !important;
+  background: linear-gradient(180deg, rgba(255,255,255,0.18), rgba(255,255,255,0.04)), url("assets/home-backgrounds/abstract.webp") center / cover no-repeat !important;
 }
 #homeScreen.home-backdrop-city .home-scroll::after {
-  background: linear-gradient(180deg, rgba(255,255,255,0.24), rgba(255,255,255,0.08)), url("assets/home-backgrounds/city.jpg") center / cover no-repeat !important;
+  background: linear-gradient(180deg, rgba(255,255,255,0.24), rgba(255,255,255,0.08)), url("assets/home-backgrounds/city.webp") center / cover no-repeat !important;
 }
 #homeScreen.home-backdrop-night-sky .home-scroll::after {
-  background: linear-gradient(180deg, rgba(255,255,255,0.12), rgba(255,255,255,0.03)), url("assets/home-backgrounds/night-sky.jpg") center / cover no-repeat !important;
+  background: linear-gradient(180deg, rgba(255,255,255,0.12), rgba(255,255,255,0.03)), url("assets/home-backgrounds/night-sky.webp") center / cover no-repeat !important;
 }
 #homeScreen.home-backdrop-ancient-scroll .home-scroll::after {
-  background: linear-gradient(180deg, rgba(255,255,255,0.18), rgba(255,255,255,0.05)), url("assets/home-backgrounds/ancient-scroll.jpg") center / cover no-repeat !important;
+  background: linear-gradient(180deg, rgba(255,255,255,0.18), rgba(255,255,255,0.05)), url("assets/home-backgrounds/ancient-scroll.webp") center / cover no-repeat !important;
 }
 #homeScreen.home-backdrop-greek-columns .home-scroll::after {
-  background: linear-gradient(180deg, rgba(255,255,255,0.22), rgba(255,255,255,0.05)), url("assets/home-backgrounds/greek-columns.jpg") center / cover no-repeat !important;
+  background: linear-gradient(180deg, rgba(255,255,255,0.22), rgba(255,255,255,0.05)), url("assets/home-backgrounds/greek-columns.webp") center / cover no-repeat !important;
 }
 #homeScreen.home-backdrop-garden .home-scroll::after {
-  background: linear-gradient(180deg, rgba(255,255,255,0.22), rgba(255,255,255,0.06)), url("assets/home-backgrounds/garden.jpg") center / cover no-repeat !important;
+  background: linear-gradient(180deg, rgba(255,255,255,0.22), rgba(255,255,255,0.06)), url("assets/home-backgrounds/garden.webp") center / cover no-repeat !important;
 }
 #homeScreen.home-backdrop-sunrise .home-scroll::after {
-  background: linear-gradient(180deg, rgba(255,255,255,0.16), rgba(255,255,255,0.04)), url("assets/home-backgrounds/sunrise.jpg") center / cover no-repeat !important;
+  background: linear-gradient(180deg, rgba(255,255,255,0.16), rgba(255,255,255,0.04)), url("assets/home-backgrounds/sunrise.webp") center / cover no-repeat !important;
 }
 #homeScreen[class*="home-backdrop-"]:not(.home-backdrop-none) .home-scroll::after {
   background: linear-gradient(180deg, rgba(255,255,255,0.2), rgba(255,255,255,0.05)), var(--home-backdrop-image) center / cover no-repeat !important;
@@ -24652,20 +24652,20 @@ html.scr-homeScreen:not(#_p):not(._p) body #homeScreen.screen.active {
   text-shadow: none !important;
 }
 
-.home-backdrop-option.home-backdrop-waves .home-backdrop-preview { background: url("assets/home-backgrounds/waves-thumb.jpg") center / cover no-repeat !important; }
-.home-backdrop-option.home-backdrop-mountains .home-backdrop-preview { background: url("assets/home-backgrounds/mountains-thumb.jpg") center / cover no-repeat !important; }
-.home-backdrop-option.home-backdrop-forest .home-backdrop-preview { background: url("assets/home-backgrounds/forest-thumb.jpg") center / cover no-repeat !important; }
-.home-backdrop-option.home-backdrop-ocean .home-backdrop-preview { background: url("assets/home-backgrounds/ocean-thumb.jpg") center / cover no-repeat !important; }
-.home-backdrop-option.home-backdrop-desert .home-backdrop-preview { background: url("assets/home-backgrounds/desert-thumb.jpg") center / cover no-repeat !important; }
-.home-backdrop-option.home-backdrop-clouds .home-backdrop-preview { background: url("assets/home-backgrounds/clouds-thumb.jpg") center / cover no-repeat !important; }
-.home-backdrop-option.home-backdrop-leaves .home-backdrop-preview { background: url("assets/home-backgrounds/leaves-thumb.jpg") center / cover no-repeat !important; }
-.home-backdrop-option.home-backdrop-abstract .home-backdrop-preview { background: url("assets/home-backgrounds/abstract-thumb.jpg") center / cover no-repeat !important; }
-.home-backdrop-option.home-backdrop-city .home-backdrop-preview { background: url("assets/home-backgrounds/city-thumb.jpg") center / cover no-repeat !important; }
-.home-backdrop-option.home-backdrop-night-sky .home-backdrop-preview { background: url("assets/home-backgrounds/night-sky-thumb.jpg") center / cover no-repeat !important; }
-.home-backdrop-option.home-backdrop-ancient-scroll .home-backdrop-preview { background: url("assets/home-backgrounds/ancient-scroll-thumb.jpg") center / cover no-repeat !important; }
-.home-backdrop-option.home-backdrop-greek-columns .home-backdrop-preview { background: url("assets/home-backgrounds/greek-columns-thumb.jpg") center / cover no-repeat !important; }
-.home-backdrop-option.home-backdrop-garden .home-backdrop-preview { background: url("assets/home-backgrounds/garden-thumb.jpg") center / cover no-repeat !important; }
-.home-backdrop-option.home-backdrop-sunrise .home-backdrop-preview { background: url("assets/home-backgrounds/sunrise-thumb.jpg") center / cover no-repeat !important; }
+.home-backdrop-option.home-backdrop-waves .home-backdrop-preview { background: url("assets/home-backgrounds/waves-thumb.webp") center / cover no-repeat !important; }
+.home-backdrop-option.home-backdrop-mountains .home-backdrop-preview { background: url("assets/home-backgrounds/mountains-thumb.webp") center / cover no-repeat !important; }
+.home-backdrop-option.home-backdrop-forest .home-backdrop-preview { background: url("assets/home-backgrounds/forest-thumb.webp") center / cover no-repeat !important; }
+.home-backdrop-option.home-backdrop-ocean .home-backdrop-preview { background: url("assets/home-backgrounds/ocean-thumb.webp") center / cover no-repeat !important; }
+.home-backdrop-option.home-backdrop-desert .home-backdrop-preview { background: url("assets/home-backgrounds/desert-thumb.webp") center / cover no-repeat !important; }
+.home-backdrop-option.home-backdrop-clouds .home-backdrop-preview { background: url("assets/home-backgrounds/clouds-thumb.webp") center / cover no-repeat !important; }
+.home-backdrop-option.home-backdrop-leaves .home-backdrop-preview { background: url("assets/home-backgrounds/leaves-thumb.webp") center / cover no-repeat !important; }
+.home-backdrop-option.home-backdrop-abstract .home-backdrop-preview { background: url("assets/home-backgrounds/abstract-thumb.webp") center / cover no-repeat !important; }
+.home-backdrop-option.home-backdrop-city .home-backdrop-preview { background: url("assets/home-backgrounds/city-thumb.webp") center / cover no-repeat !important; }
+.home-backdrop-option.home-backdrop-night-sky .home-backdrop-preview { background: url("assets/home-backgrounds/night-sky-thumb.webp") center / cover no-repeat !important; }
+.home-backdrop-option.home-backdrop-ancient-scroll .home-backdrop-preview { background: url("assets/home-backgrounds/ancient-scroll-thumb.webp") center / cover no-repeat !important; }
+.home-backdrop-option.home-backdrop-greek-columns .home-backdrop-preview { background: url("assets/home-backgrounds/greek-columns-thumb.webp") center / cover no-repeat !important; }
+.home-backdrop-option.home-backdrop-garden .home-backdrop-preview { background: url("assets/home-backgrounds/garden-thumb.webp") center / cover no-repeat !important; }
+.home-backdrop-option.home-backdrop-sunrise .home-backdrop-preview { background: url("assets/home-backgrounds/sunrise-thumb.webp") center / cover no-repeat !important; }
 
 .home-backdrop-option:not(.home-backdrop-none) .home-backdrop-preview::before {
   background: linear-gradient(180deg, rgba(255,255,255,0.18), rgba(255,255,255,0.02)) !important;
@@ -34718,7 +34718,7 @@ html:not(.is-dark):not([data-skin="chalkboard"]):not([data-skin="terminal"]) .hh
 #homeScreen > .home-hero-bg { display: none; }
 #homeScreen.home-hero-on > .home-hero-bg {
   display: block; position: absolute; left: 0; right: 0; top: 0; height: 250px; z-index: 0; pointer-events: none;
-  background: url("assets/home-backgrounds/rhema-header.webp?v=3.0.662") 100% 62% / auto 250px no-repeat; will-change: transform;
+  background: url("assets/home-backgrounds/home-header.webp") 100% 62% / auto 250px no-repeat; will-change: transform;
 }
 #homeScreen.home-hero-on > .home-hero-bg::after { content: ""; position: absolute; inset: 0;
   background: linear-gradient(90deg, rgba(12, 18, 40, .38) 0%, rgba(12, 18, 40, .12) 55%, transparent 75%),
@@ -34768,7 +34768,7 @@ html:not(#_t1) body #homeScreen .home-actions-grid.tools-grid.tg-one-row > .home
    only along the bottom. The room under the greeting (--hh-space) is set by the
    Home fit script so the tools always end above the bar. */
 #homeScreen.home-hero-on > .home-hero-bg {
-  height: 280px; background: url("assets/home-backgrounds/rhema-header.webp?v=3.0.662") 97% 0% / auto 280px no-repeat;
+  height: 280px; background: url("assets/home-backgrounds/home-header.webp") 97% 0% / auto 280px no-repeat;
   -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 68%, transparent 100%); mask-image: linear-gradient(180deg, #000 0%, #000 68%, transparent 100%);
 }
 #homeScreen.home-hero-on > .home-hero-bg::after { background: linear-gradient(180deg, rgba(12, 18, 40, .50) 0%, rgba(12, 18, 40, .18) 34%, transparent 56%); }
