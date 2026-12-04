@@ -298,19 +298,6 @@ function _rrpMarksRows() {
     _rrpLinkRow('sticky_note_2', 'orange', 'Notes', "showReaderPanelSection('notes')") +
     _rhemaOldSavedMeaningsRow();
 }
-function _rhemaFontControlsHtml() {
-  return _rrpCard('format_size', 'Text size', `<div class="rrp-fontsize">
-      <button class="rrp-fs-btn" onclick="rhemaReaderFontStep(-1)" aria-label="Smaller text"><span style="font-size:0.85rem">A</span></button>
-      <div class="rrp-fs-track" id="rrpFsTrack" role="slider" tabindex="0" aria-label="Text size"
-           aria-valuemin="0" aria-valuemax="${RHEMA_READER_FONT_STEPS.length - 1}"
-           onpointerdown="rhemaReaderFontSizeDragStart(event)"
-           onkeydown="rhemaReaderFontSizeKey(event)">
-        <div class="rrp-fs-fill" id="rrpFsFill"></div><div class="rrp-fs-knob" id="rrpFsKnob"></div>
-      </div>
-      <button class="rrp-fs-btn" onclick="rhemaReaderFontStep(1)" aria-label="Larger text"><span style="font-size:1.3rem">A</span></button>
-    </div>`, '<span class="rrp-fs-pct" id="rrpFsPct">100%</span>') +
-    _rrpCard('match_case', 'Font', '<div class="rrp-fontpicker" id="rrpFontPicker"></div>');
-}
 // Saved words live in the Word Log now. A device that still holds meanings
 // saved the old way (a guest, before signing up) keeps a row to see them.
 function _rhemaOldSavedMeaningsRow() {
@@ -319,8 +306,10 @@ function _rhemaOldSavedMeaningsRow() {
   return n ? _rrpLinkRow('bookmarks', 'purple', 'Saved meanings', "showReaderPanelSection('meanings')") : '';
 }
 function _rhemaReadPanelHtml() {
+  // Font opens the same font sheet as in Study tools (text size + fonts).
+  const font = _rhemaStudyTools().find(t => t.id === 'font');
   return _rrpCard('bookmarks', 'Your marks', `<div data-group="marks">${_rrpMarksRows()}</div>`) +
-    _rhemaFontControlsHtml();
+    _rrpCard('tune', 'Display', _rhemaStudyRowHtml(font));
 }
 // "John 3 · Greek" under the panel title.
 function _rhemaPanelSubtitle() {
