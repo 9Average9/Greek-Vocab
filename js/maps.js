@@ -355,7 +355,10 @@ function _appAnimateActiveWithPrevious(previous, enterClass, duration = 420) {
 
   clearTimeout(_appMotionTimer);
   document.body?.classList.add('app-screen-motion');
-  target.classList.remove('app-screen-animating', 'app-slide-in-right', 'app-slide-in-left');
+  // The slide is this screen's entrance. showScreen() also starts the fade-in
+  // (.screen-enter); the slide hides it while it runs, but it would replay from
+  // invisible the moment the slide ends: a blink just as the page lands.
+  target.classList.remove('screen-enter', 'app-screen-animating', 'app-slide-in-right', 'app-slide-in-left');
   previous?.classList.remove('app-screen-underlay', 'app-screen-animating', 'app-slide-in-right', 'app-slide-in-left');
 
   // The previous screen stays in view underneath while the new one slides over
