@@ -105,23 +105,6 @@ function _rrpGuideCandidates(pane) {
     const lr = lab.getBoundingClientRect();
     stand('lab' + i, _rrpTextRight(lab) + 14, lr.right - 12, lr.bottom - 2, 40);
   });
-  // 3) A lone tile in a two-column grid leaves an empty cell beside it.
-  pane.querySelectorAll('#rrpMainBody .rrp-grid').forEach(grid => {
-    const tiles = [...grid.children].filter(t => t.offsetParent);
-    if (tiles.length % 2 !== 1) return;
-    const tile = tiles[tiles.length - 1];
-    const tr = tile.getBoundingClientRect(), gr = grid.getBoundingClientRect();
-    const cellR = gr.right - parseFloat(getComputedStyle(grid).paddingRight || 0);
-    const mid = tr.top + tr.height / 2;
-    // peek out from behind the tile's right edge (flipped: flat edge on his left)
-    let h = Math.max(48, Math.min(90, tr.height * 0.95)), w = h / GUIDE_POSES.peek;
-    add({ kind: 'tilePeek', mode: 'peek', pose: 'peek', flip: true, w, h, left: X(tr.right - 1), top: Y(mid - h * 0.425), anchor: tile, anchorSide: 'left' });
-    // lean a hand on the tile's right side (flipped: hand reaching left)
-    h = Math.max(48, Math.min(92, tr.height * 1.0)); w = h / GUIDE_POSES.lean;
-    if (tr.right + 2 + w <= cellR) add({ kind: 'tileLean', mode: 'lean', pose: 'lean', flip: true, w, h, left: X(tr.right + 1), top: Y(mid - h * 0.385), anchor: tile, anchorSide: 'left' });
-    // or just hang out in the empty cell
-    stand('cell', tr.right + 14, cellR - 6, tr.bottom, Math.max(40, Math.min(tr.height * 0.78, 64)));
-  });
   // 4) The foot of the menu: stand, or peek in from behind either panel edge
   //    (the pane clips him, so the cut edge sits right on the panel's edge).
   const room = pane.querySelector('#rrpMainBody .rrp-guide-room');
@@ -294,9 +277,29 @@ function showReaderPanelSection(section) {
 }
 
 // ── Panel content: Reader (read mode) vs Study tools ──
+// Each group sits in its own rounded card: a title (the .rrp-section-label the
+// tours look for) and its rows. Rows carry a small colored icon square.
+const RRP_TINTS = { purple: '#7c5cff', blue: '#2563eb', green: '#16a34a', orange: '#ea7a12', teal: '#0d9488', pink: '#db2777', gold: '#c48a06' };
+function _rrpIco(icon, tint) {
+  return `<span class="rrp-ico" style="--c:${RRP_TINTS[tint] || tint}"><span class="material-symbols-outlined">${icon}</span></span>`;
+}
+function _rrpCard(icon, title, body, extra = '') {
+  return `<section class="rrp-card">
+      <div class="rrp-section-label"><span class="rrp-ct"><span class="material-symbols-outlined">${icon}</span>${title}</span>${extra}</div>
+      <div class="rrp-card-body">${body}</div>
+    </section>`;
+}
+// A row that opens something (chevron on the right).
+function _rrpLinkRow(icon, tint, label, onclick, chev = true) {
+  return `<button class="rrp-srow" onclick="${onclick}">${_rrpIco(icon, tint)}<span class="rrp-srow-l">${label}</span>${chev ? '<span class="material-symbols-outlined rrp-chev">chevron_right</span>' : ''}</button>`;
+}
+function _rrpMarksRows() {
+  return _rrpLinkRow('ink_highlighter', 'gold', 'Highlights', "showReaderPanelSection('highlights')") +
+    _rrpLinkRow('sticky_note_2', 'orange', 'Notes', "showReaderPanelSection('notes')") +
+    _rhemaOldSavedMeaningsRow();
+}
 function _rhemaFontControlsHtml() {
-  return `<div class="rrp-section-label"><span>Text size</span><span class="rrp-fs-pct" id="rrpFsPct">100%</span></div>
-    <div class="rrp-fontsize">
+  return _rrpCard('format_size', 'Text size', `<div class="rrp-fontsize">
       <button class="rrp-fs-btn" onclick="rhemaReaderFontStep(-1)" aria-label="Smaller text"><span style="font-size:0.85rem">A</span></button>
       <div class="rrp-fs-track" id="rrpFsTrack" role="slider" tabindex="0" aria-label="Text size"
            aria-valuemin="0" aria-valuemax="${RHEMA_READER_FONT_STEPS.length - 1}"
@@ -305,24 +308,34 @@ function _rhemaFontControlsHtml() {
         <div class="rrp-fs-fill" id="rrpFsFill"></div><div class="rrp-fs-knob" id="rrpFsKnob"></div>
       </div>
       <button class="rrp-fs-btn" onclick="rhemaReaderFontStep(1)" aria-label="Larger text"><span style="font-size:1.3rem">A</span></button>
-    </div>
-    <div class="rrp-section-label">Font</div>
-    <div class="rrp-fontpicker" id="rrpFontPicker"></div>`;
+    </div>`, '<span class="rrp-fs-pct" id="rrpFsPct">100%</span>') +
+    _rrpCard('match_case', 'Font', '<div class="rrp-fontpicker" id="rrpFontPicker"></div>');
 }
 // Saved words live in the Word Log now. A device that still holds meanings
 // saved the old way (a guest, before signing up) keeps a row to see them.
 function _rhemaOldSavedMeaningsRow() {
   let n = 0;
   try { const l = JSON.parse(localStorage.getItem('rhemaSavedMeanings') || '[]'); n = Array.isArray(l) ? l.length : 0; } catch {}
-  return n ? `<button class="rrp-row" onclick="showReaderPanelSection('meanings')"><span class="material-symbols-outlined rrp-row-icon">bookmarks</span><span class="rrp-row-label">Saved meanings</span><span class="material-symbols-outlined rrp-chev">chevron_right</span></button>` : '';
+  return n ? _rrpLinkRow('bookmarks', 'purple', 'Saved meanings', "showReaderPanelSection('meanings')") : '';
 }
 function _rhemaReadPanelHtml() {
-  return `<div class="rrp-list">
-      <button class="rrp-row" onclick="showReaderPanelSection('highlights')"><span class="material-symbols-outlined rrp-row-icon">ink_highlighter</span><span class="rrp-row-label">Highlights</span><span class="material-symbols-outlined rrp-chev">chevron_right</span></button>
-      <button class="rrp-row" onclick="showReaderPanelSection('notes')"><span class="material-symbols-outlined rrp-row-icon">sticky_note_2</span><span class="rrp-row-label">Notes</span><span class="material-symbols-outlined rrp-chev">chevron_right</span></button>
-      ${_rhemaOldSavedMeaningsRow()}
-    </div>
-    ${_rhemaFontControlsHtml()}`;
+  return _rrpCard('bookmarks', 'Your marks', `<div data-group="marks">${_rrpMarksRows()}</div>`) +
+    _rhemaFontControlsHtml();
+}
+// "John 3 · Greek" under the panel title.
+function _rhemaPanelSubtitle() {
+  let s = '';
+  try { s = `${_rhemaBookName(_rhemaBook)} ${_rhemaChapter}`; } catch {}
+  if (_rhemaReadMode) return s;
+  const lang = _rhemaShowEnglish ? 'English'
+    : isRhemaOTBook(_rhemaBook) ? (_rhemaOTLayer === 'lxx' ? 'Greek OT' : 'Hebrew') : 'Greek';
+  return s ? `${s} · ${lang}` : lang;
+}
+function _rhemaSyncPanelHeader() {
+  const title = document.getElementById('rrpMainTitle');
+  if (title) title.textContent = _rhemaReadMode ? 'Reader' : 'Study tools';
+  const sub = document.getElementById('rrpMainSub');
+  if (sub) sub.textContent = _rhemaPanelSubtitle();
 }
 
 // Study tool descriptors — availability mirrors the tool-wheel sync rules so an
@@ -335,38 +348,55 @@ function _rhemaStudyTools() {
   const orig = hebrew ? 'Hebrew' : 'Greek';
   const tools = [
     // The syntax tree and Hebrew "Who Does What" were retired.
-    { id: 'pos', label: 'Parts of Speech', icon: 'ink_highlighter', active: _rhemaHighlightBarOn, reason: '',
+    { id: 'pos', label: 'Parts of Speech', icon: 'ink_highlighter', tint: 'pink', active: _rhemaHighlightBarOn, reason: '',
       action: () => toggleWheelTool('highlight') },
-    { id: 'font', label: 'Font', icon: 'match_case', active: false, reason: '',
+    { id: 'font', label: 'Font', icon: 'match_case', tint: 'blue', active: false, reason: '', link: true,
       action: () => openRhemaFontSheet() },
     // Greek/Hebrew Only shows only while the original language is on screen.
-    ...(!_rhemaShowEnglish ? [{ id: 'greek', label: `${orig} Only`, icon: 'translate', active: _rhemaGreekOnly, reason: '',
+    ...(!_rhemaShowEnglish ? [{ id: 'greek', label: `${orig} Only`, icon: 'visibility_off', tint: 'teal', active: _rhemaGreekOnly, reason: '',
       action: () => toggleWheelTool('greek-only') }] : []),
     // Words open as a quick card; this makes them open straight in Study mode.
-    { id: 'studymode', label: 'Study Mode', icon: 'school', active: _rhemaStudyDefault(), reason: '',
+    { id: 'studymode', label: 'Study Mode', icon: 'school', tint: 'purple', sub: 'Open words in full study', active: _rhemaStudyDefault(), reason: '',
       action: () => _rhemaPanelToast(rhemaToggleStudyDefault()
         ? 'Words now open in Study mode.'
         : 'Words now open as a quick card.') },
-    { id: 'chapter', label: 'Chapter View', icon: 'article', active: _rhemaFullChapter, reason: '',
+    { id: 'chapter', label: 'Chapter View', icon: 'article', tint: 'orange', active: _rhemaFullChapter, reason: '',
       action: () => toggleRhemaChapterMode() },
-    { id: 'critical', label: _rhemaTextMode === 'critical' ? 'Majority Text' : 'Critical Text', icon: 'difference',
+    { id: 'critical', label: _rhemaTextMode === 'critical' ? 'Majority Text' : 'Critical Text', icon: 'difference', tint: 'gold',
       active: _rhemaTextMode === 'critical',
       reason: !isNT ? 'The critical text is only available for the New Testament.'
             : _rhemaShowEnglish ? 'Switch to Greek to choose a text type.' : '',
+      hint: !isNT ? 'New Testament only' : _rhemaShowEnglish ? 'Switch to Greek first' : '',
       action: () => toggleWheelTool('critical') }
   ];
   // Multi-view: up to six Rhēmas side by side (not inside a Multi-view window).
-  if (!window.RHEMA_MV_SLOT) tools.push({ id: 'multiview', label: 'Multi-view', icon: 'dashboard', active: false, reason: '',
+  if (!window.RHEMA_MV_SLOT) tools.push({ id: 'multiview', label: 'Multi-view', icon: 'dashboard', tint: 'blue', active: false, reason: '', link: true,
     action: () => { try { closeRhemaReaderPanel(); } catch {} rhemaOpenMultiView(); } });
   return tools;
 }
-function _rhemaStudyTileHtml(t) {
-  const cls = ['rrp-tile'];
+// A display row: a switch for toggles, the current value + chevron for Font.
+function _rhemaStudyRowHtml(t) {
+  const cls = ['rrp-srow'];
   if (t.active) cls.push('on');
   if (t.reason) cls.push('is-disabled');
-  return `<button class="${cls.join(' ')}" data-tool="${t.id}" onclick="rhemaStudyTool('${t.id}',event)">
-      <span class="material-symbols-outlined">${t.icon}</span>
-      <span>${t.label}</span>${t.active ? '<em>On</em>' : ''}
+  const sub = t.hint || t.sub;
+  let right;
+  if (t.id === 'font') {
+    let val = '';
+    try {
+      const { size, font } = _rhemaReaderFontPrefs();
+      const f = RHEMA_READER_FONTS.find(x => x.id === font);
+      val = `${!f || f.id === 'default' ? 'Default' : f.label} · ${Math.round(RHEMA_READER_FONT_STEPS[size] * 100)}%`;
+    } catch {}
+    right = `<span class="rrp-srow-val">${val}</span><span class="material-symbols-outlined rrp-chev">chevron_right</span>`;
+  } else if (t.link) {
+    right = '<span class="material-symbols-outlined rrp-chev">chevron_right</span>';
+  } else {
+    right = '<span class="rrp-sw" aria-hidden="true"></span>';
+  }
+  const aria = t.link || t.id === 'font' ? '' : ` role="switch" aria-checked="${t.active ? 'true' : 'false'}"`;
+  return `<button class="${cls.join(' ')}" data-tool="${t.id}"${aria} onclick="rhemaStudyTool('${t.id}',event)">
+      ${_rrpIco(t.icon, t.tint)}<span class="rrp-srow-l">${t.label}${sub ? `<small>${sub}</small>` : ''}</span>${right}
     </button>`;
 }
 function _rhemaStudyToolsGridHtml() {
@@ -374,41 +404,27 @@ function _rhemaStudyToolsGridHtml() {
   // (Guests have no account to save to, so the study tools stay hidden.)
   if (_guestMode) return '';
   if (typeof _sermonRhemaMode !== 'undefined' && _sermonRhemaMode) return '';
-  const btn = (tool, icon, label) =>
-    `<button class="rrp-study-btn" onclick="openStudyTool('${tool}')">
-      <span class="material-symbols-outlined">${icon}</span><span>${label}</span>
-    </button>`;
-  return `<div class="rrp-section-label">${_studySandboxId ? 'This study' : 'Your study'}</div>
-    <div class="rrp-study-grid">
-      ${btn('phrasing', 'account_tree', 'Phrasing')}
-      ${btn('wordlog', 'dictionary', 'Word Log')}
-      ${btn('trails', 'route', 'Trails')}
-      ${btn('workspace', 'layers', 'Workspace')}
-    </div>`;
+  const btn = (tool, icon, tint, label) =>
+    `<button class="rrp-study-btn" onclick="openStudyTool('${tool}')">${_rrpIco(icon, tint)}<span>${label}</span></button>`;
+  return _rrpCard('school', _studySandboxId ? 'This study' : 'Your study', `<div class="rrp-study-grid">
+      ${btn('phrasing', 'account_tree', 'purple', 'Phrasing')}
+      ${btn('wordlog', 'dictionary', 'blue', 'Word Log')}
+      ${btn('trails', 'route', 'green', 'Trails')}
+      ${btn('workspace', 'layers', 'orange', 'Workspace')}
+    </div>`);
 }
 function _rhemaStudyPanelHtml() {
   const tools = _rhemaStudyTools();
-  const pick = ids => tools.filter(t => ids.includes(t.id)).map(_rhemaStudyTileHtml).join('');
-  const display = pick(['pos', 'font', 'greek', 'studymode']);
-  const textTiles = pick(['chapter', 'critical']);
+  const pick = ids => ids.map(id => tools.find(t => t.id === id)).filter(Boolean).map(_rhemaStudyRowHtml).join('');
   return `${_rhemaStudyToolsGridHtml()}
-    <div class="rrp-section-label">Display</div>
-    <div class="rrp-grid">${display}</div>
-    <div class="rrp-section-label">Text</div>
-    <div class="rrp-grid">${textTiles}</div>
-    <div class="rrp-section-label">Language</div>
-    ${_rhemaLanguageBarHtml()}
-    <div class="rrp-section-label">Study</div>
-    <div class="rrp-list">
-      <button class="rrp-row" onclick="closeRhemaReaderPanel();setTimeout(openWordLibrary,220)"><span class="material-symbols-outlined rrp-row-icon">local_library</span><span class="rrp-row-label">Word Library</span><span class="material-symbols-outlined rrp-chev">chevron_right</span></button>
-      <button class="rrp-row" onclick="startRhemaCopyMode()"><span class="material-symbols-outlined rrp-row-icon">content_copy</span><span class="rrp-row-label">Copy verse</span></button>
-    </div>
-    <div class="rrp-section-label">Marks</div>
-    <div class="rrp-list">
-      <button class="rrp-row" onclick="showReaderPanelSection('highlights')"><span class="material-symbols-outlined rrp-row-icon">ink_highlighter</span><span class="rrp-row-label">Highlights</span><span class="material-symbols-outlined rrp-chev">chevron_right</span></button>
-      <button class="rrp-row" onclick="showReaderPanelSection('notes')"><span class="material-symbols-outlined rrp-row-icon">sticky_note_2</span><span class="rrp-row-label">Notes</span><span class="material-symbols-outlined rrp-chev">chevron_right</span></button>
-      ${_rhemaOldSavedMeaningsRow()}
-    </div>`;
+    ${_rrpCard('translate', 'Language', _rhemaLanguageBarHtml())}
+    ${_rrpCard('tune', 'Display', `<div data-group="display">${pick(['pos', 'font', 'greek', 'studymode'])}</div>
+      <div data-group="text">${pick(['chapter', 'critical'])}</div>`)}
+    ${_rrpCard('bookmarks', 'Study &amp; marks', `<div data-group="study">
+        ${_rrpLinkRow('local_library', 'blue', 'Word Library', 'closeRhemaReaderPanel();setTimeout(openWordLibrary,220)')}
+        ${_rrpLinkRow('content_copy', 'teal', 'Copy verse', 'startRhemaCopyMode()')}
+      </div>
+      <div data-group="marks">${_rrpMarksRows()}</div>`)}`;
 }
 function rhemaStudyTool(id, ev) {
   const t = _rhemaStudyTools().find(x => x.id === id);

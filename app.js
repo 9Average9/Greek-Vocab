@@ -541,7 +541,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.705";
+const APP_VERSION = "3.0.706";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -564,6 +564,10 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.706 — New look for the side menu</div>
+<ul>
+<li>Rhēma's side menu has a new look: a big title with the chapter and language under it, and rounded cards for Your study, Language, Display, and Study &amp; marks.</li><li>Your study is one row of four colored buttons: Phrasing, Word Log, Trails, Workspace.</li><li>Display settings are rows with switches. Font shows your current font and size. A setting you can't use right now is grayed out and says why (like “New Testament only”).</li><li>The Reader menu uses the same cards.</li>
+</ul>
 <div class="un-version-label">v3.0.705 — Clearer meaning for the object marker</div>
 <ul>
 <li><strong>אֵת (the object marker)</strong> &mdash; Its word card now says <em>Direct object marker</em> instead of a dictionary note about where the word comes from. The same goes for any Hebrew word with no English of its own in the verse whose word study gives it one meaning.</li>
@@ -4968,7 +4972,7 @@ const VERSE_COACH_STEPS = [
 ];
 const READING_COACH_STEPS = [
   { before: _coachMenuShow(_menuSectionAfter('language')), target: _menuSectionAfter('language'), title: 'Language', body: 'Flip the chapter between English and Greek. In the Old Testament you can pick Hebrew or the Greek Old Testament too. In Greek, tap any word to see what it means.' },
-  { before: _coachMenuShow(_menuSectionAfter('display')), target: _menuSectionAfter('display'), pose: 'inspect', title: 'Reading helpers', body: 'Parts of Speech adds a row of word types: tap one, like Verb, to color every verb. Font opens the text size and every font you can read in. When Greek is selected, Greek Only hides the small English under each Greek word. A grayed-out tile tells you what to turn on first.' },
+  { before: _coachMenuShow(_menuSectionAfter('display')), target: _menuSectionAfter('display'), pose: 'inspect', title: 'Reading helpers', body: 'Parts of Speech adds a row of word types: tap one, like Verb, to color every verb. Font opens the text size and every font you can read in. When Greek is selected, Greek Only hides the small English under each Greek word. A grayed-out row tells you what to turn on first.' },
   { before: _coachMenuShow(() => document.querySelector('#rrpMainBody [data-tool="studymode"]')), target: () => _coachFirst(['#rrpMainBody [data-tool="studymode"]', _menuSectionAfter('display')]), pose: 'inspect', title: 'Study Mode', body: 'Tap a Greek or Hebrew word and a quick card pops up by it: what it means in this verse and how your Bible says it. Press <b>Study mode</b> on the card for everything (Quick view takes you back). Turn this on to open every word straight in Study mode.' },
   { before: _coachMenuShow(_menuSectionAfter('text')), target: _menuSectionAfter('text'), pose: 'think', title: 'Chapter or verse', body: 'Chapter View shows the whole chapter; turn it off to read one verse at a time. Critical Text switches the Greek New Testament between its two main manuscript traditions.' },
   { before: _coachMenuShow(_menuSectionAfter('study')), target: _menuSectionAfter('study'), title: 'More tools', body: 'The Word Library to look up Greek words, and Copy verse to grab several verses at once. (Cross references are on each verse: tap a verse.)' },

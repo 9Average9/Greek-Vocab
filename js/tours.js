@@ -446,8 +446,13 @@ function _coachMenuShow(pick) {
   };
 }
 const _menuSectionAfter = label => () => {
-  const lab = [...document.querySelectorAll('#rrpMainBody .rrp-section-label')].find(l => l.textContent.trim().toLowerCase().startsWith(label));
-  let el = lab?.nextElementSibling;
+  // A group of rows inside a card (Display, Text, Study, Marks), else the
+  // content under a card title (Language).
+  let el = document.querySelector(`#rrpMainBody [data-group="${label}"]`);
+  if (!el) {
+    const lab = [...document.querySelectorAll('#rrpMainBody .rrp-section-label')].find(l => l.textContent.trim().toLowerCase().startsWith(label));
+    el = lab?.nextElementSibling;
+  }
   return el && el.offsetParent ? el : null;
 };
 function startVerseCoach() { _startAppCoach(VERSE_COACH_STEPS, 'verseCoachSeenV3539', true); _appCoachOnEnd = () => { try { closeRhemaVerseSheetAndDeselect(); } catch (e) {} }; }
