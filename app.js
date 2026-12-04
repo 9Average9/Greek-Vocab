@@ -541,7 +541,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.708";
+const APP_VERSION = "3.0.709";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -564,6 +564,10 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.709 — Knowledge Check badge centered</div>
+<ul>
+<li>The clipboard on the Knowledge Check page now sits centered between the two laurel branches.</li>
+</ul>
 <div class="un-version-label">v3.0.708 — Smooth switch to Lessons</div>
 <ul>
 <li>Tapping Lessons no longer makes the bottom bar disappear and pop back, and the Lessons page no longer flashes. Home and Lessons now switch in place, like tabs.</li>

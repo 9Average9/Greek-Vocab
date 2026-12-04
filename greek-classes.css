@@ -177,7 +177,6 @@ html.is-dark .gc-done .gc-num svg { stroke: #0b1f12; }
 .gc-laurel { width: 44px; height: 82px; flex: none; }
 .gc-laurel ellipse { fill: var(--gc-gold); opacity: .88; }
 .gc-laurel .gc-laurel-stem { fill: none; stroke: color-mix(in srgb, var(--gc-gold) 80%, var(--font-color)); stroke-width: 2; stroke-linecap: round; }
-.gc-flip { transform: scaleX(-1); }
 .gc-cover-meta { display: flex; justify-content: center; gap: 14px; margin: 4px 0 0; font-size: .88rem; font-weight: 700; color: var(--gc-muted); }
 .gc-cover-meta span { display: inline-flex; align-items: center; gap: 5px; }
 .gc-cover-meta svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -397,10 +396,10 @@ html.is-dark .gc-plus { color: #4ade80; }
 .gp-hero { text-align: center; margin: 2px 0 14px; }
 .gp-art { display: flex; align-items: center; justify-content: center; gap: 4px; }
 .gp-art .gc-laurel { width: 40px; height: 74px; }
-.gp-art .gc-laurel:not(.gc-flip) { animation: gpSwayL 3.2s ease-in-out infinite; transform-origin: 80% 90%; }
-.gp-art .gc-laurel.gc-flip { animation: gpSwayR 3.2s ease-in-out infinite; transform-origin: 20% 90%; }
+.gp-art .gc-laurel:not(.gc-laurel-r) { animation: gpSwayL 3.2s ease-in-out infinite; transform-origin: 80% 90%; }
+.gp-art .gc-laurel.gc-laurel-r { animation: gpSwayR 3.2s ease-in-out infinite; transform-origin: 20% 90%; }
 @keyframes gpSwayL { 50% { transform: rotate(-5deg); } }
-@keyframes gpSwayR { 0%, 100% { transform: scaleX(-1); } 50% { transform: scaleX(-1) rotate(-5deg); } }
+@keyframes gpSwayR { 50% { transform: rotate(5deg); } }
 .gp-badge { width: 70px; height: 70px; border-radius: 22px; display: grid; place-items: center; color: var(--gc-ink);
   background: radial-gradient(circle at 35% 30%, var(--gc-base), var(--gc-tint)); border: 1px solid var(--gc-line); box-shadow: var(--gc-shadow); animation: gpBob 2.6s ease-in-out infinite; }
 .gp-badge svg { width: 40px; height: 40px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
