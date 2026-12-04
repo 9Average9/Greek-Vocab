@@ -113,3 +113,88 @@ body.dark.guest-mode #rhemaSlide .rhema-header .rhema-guest-btn {
   color: #fff;
 }
 body.guest-mode #rhemaSlide .rhema-header .rhema-guest-btn .material-symbols-outlined { color: #fff; }
+
+/* ── Where you are, in the top bar ──
+   The book and chapter replace the "Rhēma" name (tap to pick another), and
+   small glass chips beside search hold the verse and the Bible version. The
+   old row of pills under the bar is gone on the phone; the mini reader
+   windows (multi-view) still use it because their bar has no title. */
+html:not(.mv-embed) #rhemaSlide .rhema-header { grid-template-columns: auto minmax(0, 1fr) auto; }
+#rhemaSlide .rhema-header .rhema-title-block {
+  align-items: flex-start;
+  justify-self: start;
+  min-width: 0;
+  max-width: 100%;
+  text-align: left;
+}
+#rhemaSlide .rhema-header .rhema-title-ref {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 4px 2px;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+#rhemaSlide .rhema-header .rhema-title-ref:active { opacity: 0.7; }
+#rhemaSlide .rhema-header .rhema-title-ref .rhema-title,
+.rhema-in-study #rhemaSlide .rhema-header .rhema-title-ref .rhema-title {
+  font-size: 1.25rem;
+  letter-spacing: 0.02em;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap; /* shrinks to fit (_rhemaFitTitle), never "…" */
+}
+#rhemaSlide .rhema-header .rhema-title-chev {
+  flex: none;
+  font-size: 22px;
+  color: #fff;
+  opacity: 0.85;
+}
+#rhemaSlide .rhema-header .rhema-title-greek {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-left: 2px;
+}
+#rhemaSlide .rhema-header .rhema-hdr-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  height: 30px;
+  min-width: 0;
+  padding: 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  box-shadow: none;
+  color: #fff;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+#rhemaSlide .rhema-header .rhema-hdr-chip.hidden { display: none; }
+#rhemaSlide .rhema-header .rhema-hdr-chip:active { background: rgba(255, 255, 255, 0.3); }
+/* The chips sit a little closer to each other than to the icons. */
+#rhemaSlide .rhema-header .rhema-hdr-chip + .rhema-hdr-chip { margin-left: -6px; }
+html:not(.mv-embed) #rhemaSlide .rhema-picker { display: none; }
+html.mv-embed #rhemaSlide .rhema-header .rhema-hdr-chip { display: none; }
+/* Guests: a slimmer "Sign up" so the reference keeps its room. */
+body.guest-mode #rhemaSlide .rhema-header .rhema-guest-btn {
+  height: 34px;
+  padding: 0 10px 0 8px;
+  gap: 4px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+}
+body.guest-mode #rhemaSlide .rhema-header .rhema-guest-btn .material-symbols-outlined { font-size: 18px; }

@@ -839,10 +839,10 @@ const _RHEMA_COACH_STEPS = [
     body: 'Can’t remember where a verse is? Type the bits you remember, a story, or a question, and you’ll get the passages that fit best.',
   },
   {
-    targetFn: () => document.querySelector('.rhema-picker'),
+    targetFn: () => _coachFirst(['#rhemaTitleRef']),
     position: 'below',
     title: 'Go anywhere',
-    body: 'Tap the book to jump to any book and chapter (the ⓘ square opens a quick intro to the book). The pill on the right changes your Bible version. Scroll down and these bars slide away so you can just read.',
+    body: 'Tap the book and chapter at the top to jump anywhere (the ⓘ square opens a quick intro to the book). The small chip beside it changes your Bible version. Scroll down and the top bar slides away so you can just read.',
   },
 ];
 
