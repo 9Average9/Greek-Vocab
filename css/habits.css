@@ -1,0 +1,178 @@
+/* ── Habit Builder page ───────────────────────────────────────────────────────
+   The picture runs edge to edge from the very top of the screen and fades into
+   the page; the title sits on its faded bottom. The page does not bounce at the
+   top, so the picture cannot be pulled down away from the top edge.
+   Each habit is a card tinted in its own color (--c). */
+
+#habitsPage .habits-scroll { overscroll-behavior-y: none; padding-top: 0; }
+
+.hb-hero {
+  position: relative; overflow: hidden;
+  height: calc(env(safe-area-inset-top, 0px) + 250px);
+  margin-bottom: -50px;
+}
+.hb-hero-img {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: 84% 100%;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 52%, rgba(0, 0, 0, .4) 76%, transparent 96%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 52%, rgba(0, 0, 0, .4) 76%, transparent 96%);
+  pointer-events: none; user-select: none; -webkit-user-drag: none;
+}
+:is(html.is-dark, html[data-skin="chalkboard"], html[data-skin="terminal"]) .hb-hero-img { filter: brightness(.86) saturate(.95); }
+
+.hb-head { position: relative; z-index: 1; padding: 0 18px 14px; color: var(--font-color); }
+.hb-kicker {
+  display: block; font-size: .7rem; font-weight: 900; letter-spacing: .12em; text-transform: uppercase;
+  color: color-mix(in srgb, var(--secondary-color) 78%, #000);
+}
+:is(html.is-dark, html[data-skin="chalkboard"], html[data-skin="terminal"]) .hb-kicker { color: color-mix(in srgb, var(--secondary-color) 45%, #fff); }
+.hb-head h1 { margin: 2px 0 0; font-size: 2rem; font-weight: 900; line-height: 1.05; color: var(--font-color); }
+.hb-head p { margin: 6px 0 0; font-size: .84rem; line-height: 1.4; font-weight: 600; color: var(--muted-color); max-width: 330px; }
+
+.hb-body { padding: 0 16px; color: var(--font-color); }
+.hb-body *, .hb-card * { box-sizing: border-box; }
+#habitsPage .habits-list { padding: 0; gap: 12px; }
+#friendsHabitsPane .habits-list { padding: 0; }
+
+/* My Habits / Friends */
+.hb-seg { display: flex; padding: 4px; border-radius: 14px; margin: 0 0 12px; background: color-mix(in srgb, var(--font-color) 6%, transparent); }
+.hb-tab {
+  flex: 1; border: 0; background: none; padding: 9px 4px; border-radius: 11px; font: inherit;
+  font-size: .9rem; font-weight: 800; color: var(--muted-color); cursor: pointer;
+}
+.hb-tab.active { background: var(--card-solid-color); color: var(--secondary-color); box-shadow: 0 1px 6px rgba(0, 0, 0, .12); }
+:is(html.is-dark, html[data-skin="chalkboard"], html[data-skin="terminal"]) .hb-tab.active { background: color-mix(in srgb, var(--secondary-color) 30%, var(--card-solid-color)); color: #fff; }
+
+/* New Habit / Reminders */
+.hb-acts { display: flex; gap: 8px; margin-bottom: 12px; }
+.hb-act {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; padding: 11px 12px; border-radius: 16px;
+  font: inherit; text-align: left; line-height: 1.15; cursor: pointer;
+  background: var(--card-solid-color); color: var(--secondary-color);
+  border: 1px solid color-mix(in srgb, var(--secondary-color) 16%, transparent);
+}
+.hb-act.pri { background: var(--secondary-color); color: var(--hb-on-accent, #fff); border-color: transparent; }
+.hb-act > .material-symbols-outlined { font-size: 24px; flex-shrink: 0; }
+.hb-act strong { display: block; font-size: .9rem; font-weight: 900; }
+.hb-act small { display: block; font-size: .66rem; font-weight: 600; opacity: .82; margin-top: 1px; }
+:is(html.is-dark, html[data-skin="chalkboard"], html[data-skin="terminal"]) .hb-act:not(.pri) { color: color-mix(in srgb, var(--secondary-color) 50%, #fff); border-color: color-mix(in srgb, var(--font-color) 10%, transparent); }
+.hb-act:active, .hb-done:active, .hb-ib:active, .hb-chip:active, .hb-day:active { transform: scale(.96); }
+
+/* Habits / Done today / Best streak */
+.hb-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.hb-stat {
+  padding: 12px 8px; text-align: center; border-radius: 20px; background: var(--card-solid-color);
+  border: 1px solid color-mix(in srgb, var(--secondary-color) 14%, transparent); box-shadow: 0 6px 20px rgba(30, 60, 120, .07);
+}
+:is(html.is-dark, html[data-skin="chalkboard"], html[data-skin="terminal"]) .hb-stat { border-color: color-mix(in srgb, var(--font-color) 10%, transparent); box-shadow: none; }
+.hb-stat > .material-symbols-outlined { font-size: 20px; color: var(--c); }
+.hb-stat strong { display: block; font-size: 1.5rem; font-weight: 900; line-height: 1.1; color: var(--font-color); }
+.hb-stat > span:last-child { font-size: .7rem; font-weight: 700; color: var(--muted-color); }
+
+/* Habit card */
+.hb-card {
+  --c: var(--secondary-color);
+  position: relative; overflow: hidden; border-radius: 24px; padding: 14px; color: var(--font-color);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--c) 16%, var(--card-solid-color)), var(--card-solid-color) 70%);
+  border: 1px solid color-mix(in srgb, var(--c) 22%, transparent);
+}
+:is(html.is-dark, html[data-skin="chalkboard"], html[data-skin="terminal"]) .hb-card { background: linear-gradient(160deg, color-mix(in srgb, var(--c) 22%, var(--card-solid-color)), var(--card-solid-color) 75%); }
+.hb-top { display: flex; align-items: flex-start; gap: 10px; }
+.hb-id {
+  flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 12px; padding: 0; border: 0; background: none;
+  font: inherit; color: inherit; text-align: left; cursor: pointer;
+}
+div.hb-id { cursor: default; }
+.hb-ico {
+  width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; flex-shrink: 0;
+  background: color-mix(in srgb, var(--c) 15%, var(--card-solid-color)); color: var(--c);
+}
+:is(html.is-dark, html[data-skin="chalkboard"], html[data-skin="terminal"]) .hb-ico { background: color-mix(in srgb, var(--c) 26%, var(--card-solid-color)); color: color-mix(in srgb, var(--c) 55%, #fff); }
+.hb-ico .material-symbols-outlined { font-size: 24px; }
+.hb-name { min-width: 0; padding-top: 1px; }
+.hb-name b { display: block; font-size: 1.06rem; font-weight: 900; line-height: 1.2; overflow-wrap: anywhere; }
+.hb-name small { display: block; margin-top: 1px; font-size: .78rem; font-weight: 600; color: var(--muted-color); line-height: 1.3; overflow-wrap: anywhere; }
+.hb-big { text-align: right; line-height: 1; flex-shrink: 0; }
+.hb-big strong { display: flex; align-items: center; justify-content: flex-end; gap: 2px; font-size: 1.9rem; font-weight: 900; color: var(--c); }
+:is(html.is-dark, html[data-skin="chalkboard"], html[data-skin="terminal"]) .hb-big strong { color: color-mix(in srgb, var(--c) 55%, #fff); }
+.hb-big strong .material-symbols-outlined { font-size: 24px; color: #ea7a12; }
+.hb-big small { font-size: .66rem; font-weight: 800; color: var(--muted-color); white-space: nowrap; }
+
+.hb-catch {
+  display: flex; align-items: center; gap: 6px; width: 100%; margin-top: 10px; padding: 8px 12px; border: 0; border-radius: 12px;
+  font: inherit; font-size: .8rem; font-weight: 800; text-align: left; cursor: pointer;
+  background: color-mix(in srgb, #ea7a12 12%, transparent); color: #c2410c;
+}
+:is(html.is-dark, html[data-skin="chalkboard"], html[data-skin="terminal"]) .hb-catch { color: #fdba74; }
+.hb-catch .material-symbols-outlined { font-size: 17px; }
+
+/* This week: seven tiles */
+.hb-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 12px 0 2px; }
+.hb-day {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 0; border: 0; background: none;
+  font: inherit; font-size: .64rem; font-weight: 800; color: var(--muted-color); cursor: default;
+}
+button.hb-day { cursor: pointer; }
+.hb-day i {
+  width: 100%; height: 30px; border-radius: 9px; display: grid; place-items: center; font-style: normal;
+  background: color-mix(in srgb, var(--font-color) 6%, transparent);
+}
+.hb-day i .material-symbols-outlined { font-size: 16px; color: inherit; }
+.hb-day.success i { background: var(--c); color: var(--c-ink, #fff); }
+.hb-day.skipped i { background: color-mix(in srgb, #ea7a12 20%, transparent); color: #ea7a12; }
+.hb-day.missed i { background: color-mix(in srgb, #dc2626 14%, transparent); color: #dc2626; }
+.hb-day em { width: 4px; height: 4px; border-radius: 50%; }
+.hb-day.has-note em { background: var(--c); }
+
+.hb-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.hb-chip {
+  display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; border: 0; border-radius: 999px; font: inherit;
+  font-size: .75rem; font-weight: 800; white-space: nowrap;
+  background: color-mix(in srgb, var(--font-color) 6%, transparent); color: var(--font-color);
+}
+.hb-chip .material-symbols-outlined { font-size: 16px; }
+.hb-chip.gold .material-symbols-outlined { color: #c48a06; }
+button.hb-chip { cursor: pointer; }
+.hb-chip.skip { background: color-mix(in srgb, #ea7a12 12%, transparent); color: #c2410c; }
+:is(html.is-dark, html[data-skin="chalkboard"], html[data-skin="terminal"]) .hb-chip.skip { color: #fdba74; }
+
+/* Complete Today + note, all notes, calendar */
+.hb-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.hb-done {
+  flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; padding: 0 11px;
+  border: 0; border-radius: 14px; font: inherit; font-size: .9rem; font-weight: 900; cursor: pointer;
+  background: var(--c); color: var(--c-ink, #fff);
+}
+.hb-done .material-symbols-outlined { font-size: 20px; }
+.hb-done.is { background: color-mix(in srgb, var(--c) 14%, transparent); color: var(--c); }
+.hb-done.skipped { background: color-mix(in srgb, #ea7a12 14%, transparent); color: #c2410c; }
+:is(html.is-dark, html[data-skin="chalkboard"], html[data-skin="terminal"]) .hb-done.is { color: color-mix(in srgb, var(--c) 55%, #fff); }
+:is(html.is-dark, html[data-skin="chalkboard"], html[data-skin="terminal"]) .hb-done.skipped { color: #fdba74; }
+.hb-ib {
+  width: 42px; height: 42px; flex-shrink: 0; display: grid; place-items: center; padding: 0; border-radius: 14px; cursor: pointer;
+  background: var(--card-solid-color); border: 1px solid color-mix(in srgb, var(--font-color) 10%, transparent); color: var(--secondary-color);
+}
+:is(html.is-dark, html[data-skin="chalkboard"], html[data-skin="terminal"]) .hb-ib { color: color-mix(in srgb, var(--secondary-color) 50%, #fff); }
+.hb-ib.on { background: var(--secondary-color); border-color: transparent; color: var(--hb-on-accent, #fff); }
+.hb-ib .material-symbols-outlined { font-size: 22px; }
+
+/* Friends: Encourage uses the same wide button; Sent turns green. */
+.hb-card .hb-done.friend-habit-encourage-btn { border: 0; border-radius: 14px; min-height: 42px; box-shadow: none; background: var(--c); color: var(--c-ink, #fff); font-size: .9rem; }
+.hb-card .hb-done.friend-habit-encourage-btn.sent,
+.hb-card .hb-done.friend-habit-encourage-btn:disabled { background: color-mix(in srgb, #10b981 16%, transparent); color: #0f7a5b; }
+:is(html.is-dark, html[data-skin="chalkboard"], html[data-skin="terminal"]) .hb-card .hb-done.friend-habit-encourage-btn.sent,
+:is(html.is-dark, html[data-skin="chalkboard"], html[data-skin="terminal"]) .hb-card .hb-done.friend-habit-encourage-btn:disabled { color: #6ee7b7; }
+.friend-habits-modal .hb-card + .hb-card { margin-top: 0; }
+
+/* Words and icons inside the buttons take the button's own text color. Dark
+   mode paints every strong/span/small/p with !important, so the page's own
+   text colors are restated here with the page id and !important. */
+:is(#habitsPage, #friendHabitsModal) :is(.hb-act, .hb-done, .hb-ib, .hb-chip, .hb-catch, .hb-tab) :is(strong, small, span) { color: inherit !important; }
+:is(#habitsPage, #friendHabitsModal) .hb-chip.gold .material-symbols-outlined { color: #c48a06 !important; }
+:is(#habitsPage, #friendHabitsModal) .hb-big strong .material-symbols-outlined { color: #ea7a12 !important; }
+:is(html.is-dark, html[data-skin="chalkboard"], html[data-skin="terminal"]) #habitsPage .hb-kicker { color: color-mix(in srgb, var(--secondary-color) 45%, #fff) !important; }
+:is(html.is-dark, html[data-skin="chalkboard"], html[data-skin="terminal"]) #habitsPage .hb-head p,
+:is(html.is-dark, html[data-skin="chalkboard"], html[data-skin="terminal"]) :is(#habitsPage, #friendHabitsModal) :is(.hb-name small, .hb-big small, .hb-stat > span:last-child) { color: var(--muted-color) !important; }
+:is(html.is-dark, html[data-skin="chalkboard"], html[data-skin="terminal"]) :is(#habitsPage, #friendHabitsModal) .hb-big strong { color: color-mix(in srgb, var(--c) 55%, #fff) !important; }
+:is(html.is-dark, html[data-skin="chalkboard"], html[data-skin="terminal"]) #habitsPage .hb-stat > .material-symbols-outlined { color: var(--c) !important; }
+:is(html.is-dark, html[data-skin="chalkboard"], html[data-skin="terminal"]) :is(#habitsPage, #friendHabitsModal) .hb-ico .material-symbols-outlined { color: color-mix(in srgb, var(--c) 55%, #fff) !important; }

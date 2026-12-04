@@ -541,7 +541,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.710";
+const APP_VERSION = "3.0.711";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -564,6 +564,10 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.711 — New Habit Builder look</div>
+<ul>
+<li>Habit Builder has a new look: a full-width picture across the top, colored cards for each habit with a big streak number, day tiles for the week, and a wide Complete Today button. Everything that was on the page is still there.</li>
+</ul>
 <div class="un-version-label">v3.0.710 — Reader keeps your place on launch</div>
 <ul>
 <li>When the app opens into the Bible reader and you start scrolling right away, it no longer snaps you back to the verse it opened on. Highlights and word glosses still load in the background, and the reader keeps your place while they arrive.</li>

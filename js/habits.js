@@ -215,36 +215,65 @@ function _habitLastSevenDays(habit) {
   });
 }
 
-function _habitWeeklyProgressHtml(habit, skipPill = "", calIconBtn = "", allowNoteEdit = false) {
+// This week as seven colored tiles (letter under each, a dot when that day has a
+// note), plus how many of the seven are done. Tiles open that day's note when
+// the habit is the user's own, or when a friend's day has a note.
+function _habitWeekTilesHtml(habit, allowNoteEdit = false) {
   const days = _habitLastSevenDays(habit);
   const complete = days.filter(d => d.status === "success").length;
-  const pct = Math.round((complete / 7) * 100);
-  return `
-    <div class="habit-week-strip" aria-label="This week">
-      <div class="habit-week-strip-head">
-        <span>This week</span>
-        ${skipPill}
-      </div>
-      <div class="habit-week-days">
-        ${days.map(d => {
-          const dayLabel = new Date(`${d.date}T00:00:00`).toLocaleDateString(undefined, { weekday: "short" }).slice(0, 1);
-          const icon = d.status === "success" ? "check" : d.status === "skipped" ? "remove" : d.status === "missed" ? "close" : "";
-          const note = (habit.entries?.[d.date]?.comment || "").trim();
-          const daySpan = `<span class="habit-week-day ${d.status}" title="${_habitEsc(d.date)} ${_habitEsc(_habitStatusLabel(d.status))}">${icon ? `<span class="material-symbols-outlined">${icon}</span>` : dayLabel}</span><span class="habit-week-note-dot"></span>`;
-          if (allowNoteEdit) {
-            return `<button class="habit-week-day-wrap${note ? " has-note" : ""}" onclick="openHabitNoteModal('${_habitEsc(habit.id)}','${_habitEsc(d.date)}')" title="${note ? _habitEsc(note) : "Add note for " + _habitEsc(d.date)}">${daySpan}</button>`;
-          }
-          if (note) {
-            return `<button class="habit-week-day-wrap has-note" onclick="openHabitNoteModal('${_habitEsc(habit.id)}','${_habitEsc(d.date)}')" title="${_habitEsc(note)}">${daySpan}</button>`;
-          }
-          return `<div class="habit-week-day-wrap">${daySpan}</div>`;
-        }).join("")}
-      </div>
-      <div class="habit-week-bar"><span style="width:${pct}%"></span></div>
-      <div class="habit-week-footer">
-        ${calIconBtn}
-        <strong class="habit-week-count">${complete}/7</strong>
-      </div>
+  const tiles = days.map(d => {
+    const dayLabel = new Date(`${d.date}T00:00:00`).toLocaleDateString(undefined, { weekday: "short" }).slice(0, 1);
+    const icon = d.status === "success" ? "check" : d.status === "skipped" ? "remove" : d.status === "missed" ? "close" : "";
+    const note = (habit.entries?.[d.date]?.comment || "").trim();
+    const inner = `<i title="${_habitEsc(d.date)} ${_habitEsc(_habitStatusLabel(d.status))}">${icon ? `<span class="material-symbols-outlined">${icon}</span>` : ""}</i>${dayLabel}<em></em>`;
+    const cls = `hb-day ${d.status}${note ? " has-note" : ""}`;
+    if (allowNoteEdit || note) {
+      return `<button class="${cls}" onclick="openHabitNoteModal('${_habitEsc(habit.id)}','${_habitEsc(d.date)}')" title="${note ? _habitEsc(note) : "Add note for " + _habitEsc(d.date)}">${inner}</button>`;
+    }
+    return `<div class="${cls}">${inner}</div>`;
+  }).join("");
+  return { html: `<div class="hb-week" aria-label="This week">${tiles}</div>`, complete };
+}
+
+// Text color for a filled button: dark ink on a light color, white on a dark one.
+function _habitInk(color) {
+  const c = String(color || "").trim();
+  let r, g, b, m;
+  if ((m = c.match(/^#([0-9a-f]{3,8})$/i))) {
+    const h = m[1].length < 6 ? m[1].slice(0, 3).split("").map(x => x + x).join("") : m[1].slice(0, 6);
+    [r, g, b] = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
+  } else if ((m = c.match(/^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i))) {
+    [r, g, b] = [m[1], m[2], m[3]].map(Number);
+  } else return "#fff";
+  const lin = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+  const L = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  return 1.05 / (L + 0.05) >= 3 ? "#fff" : "#0b1220"; // white unless too light for bold text
+}
+
+// The theme color, and the text color for buttons filled with it (set on the
+// page so New Habit and the saved-note button stay readable in every theme).
+function _habitAccent() {
+  return getComputedStyle(document.getElementById("habitsPage") || document.documentElement).getPropertyValue("--secondary-color").trim();
+}
+function _habitSyncAccentInk() {
+  const accent = _habitAccent();
+  document.getElementById("habitsPage")?.style.setProperty("--hb-on-accent", _habitInk(accent));
+  return accent;
+}
+
+// The habit's own color for its card (the theme color when it has none).
+function _habitCardColor(habit) {
+  const c = String(habit.color || "").trim();
+  return /^#[0-9a-f]{3,8}$/i.test(c) || /^(rgb|hsl)a?\([\d\s.,%]+\)$/i.test(c) ? c : "var(--secondary-color)";
+}
+
+function _habitCardTopHtml(habit, streak, idOpen) {
+  const icon = _habitEsc(habit.icon || "menu_book");
+  const id = `<span class="hb-ico"><span class="material-symbols-outlined">${icon}</span></span>
+      <span class="hb-name"><b>${_habitEsc(habit.name)}</b>${habit.description ? `<small>${_habitEsc(habit.description)}</small>` : ""}</span>`;
+  return `<div class="hb-top">
+      ${idOpen ? `<button class="hb-id" onclick="${idOpen}">${id}</button>` : `<div class="hb-id">${id}</div>`}
+      <div class="hb-big"><strong><span class="material-symbols-outlined">local_fire_department</span>${streak}</strong><small>current streak</small></div>
     </div>`;
 }
 
@@ -427,6 +456,7 @@ async function startHabitsPage() {
   const list = document.getElementById("habitsList");
   const uid = window.Auth?.getCurrentUser()?.uid;
   if (!list) return;
+  _habitSyncAccentInk();
   if (!uid) {
     if (!_authReady) {
       // Auth is still resolving — show a neutral loading state and retry
@@ -621,47 +651,31 @@ function renderFriendsHabits() {
 
 function _renderFriendHabitCard(habit, friendUid = '') {
   const entries = habit.entries || {};
-  const today = _habitTodayKey();
   const count = Object.values(entries).filter(e => e.status === "success").length;
   const streak = _habitCurrentStreak(entries);
-  const icon = _habitEsc(habit.icon || "menu_book");
-  const color = habit.color || "";
-  const iconStyle = color ? ` style="background:color-mix(in srgb,${color} 16%,transparent);color:${color}"` : "";
   const ownerUidRaw = friendUid || habit.ownerUid || "";
   const ownerUid = _habitEsc(ownerUidRaw);
   const habitId = _habitEsc(habit.id || "");
   const encouraged = _habitEncouragedToday(ownerUidRaw, habit.id || "");
+  const week = _habitWeekTilesHtml(habit);
   const encourageBtn = ownerUidRaw
-    ? `<button type="button" class="friend-habit-encourage-btn${encouraged ? " sent" : ""}" onclick="sendFriendHabitEncouragement(event,'${ownerUid}','${habitId}')" ${encouraged ? "disabled" : ""}>
+    ? `<button type="button" class="hb-done friend-habit-encourage-btn${encouraged ? " sent" : ""}" onclick="sendFriendHabitEncouragement(event,'${ownerUid}','${habitId}')" ${encouraged ? "disabled" : ""}>
         <span class="material-symbols-outlined">${encouraged ? "check_circle" : "volunteer_activism"}</span>
         <span>${encouraged ? "Sent" : "Encourage"}</span>
       </button>`
     : "";
-  return `<article class="habit-card friend-habit-card">
-    <div class="habit-card-top">
-      <div class="habit-card-identity" style="pointer-events:none">
-        <div class="habit-card-icon"${iconStyle}>
-          <span class="material-symbols-outlined">${icon}</span>
-        </div>
-        <div class="habit-card-info">
-          <span class="habit-card-name">${_habitEsc(habit.name)}</span>
-          ${habit.description ? `<span class="habit-card-desc">${_habitEsc(habit.description)}</span>` : ""}
-        </div>
-      </div>
-      ${encourageBtn}
+  const notesBtn = ownerUidRaw
+    ? `<button class="hb-ib" onclick="event.stopPropagation();openFriendHabitNotesHistory('${ownerUid}','${habitId}')" title="Notes" aria-label="Notes"><span class="material-symbols-outlined">history_edu</span></button>`
+    : "";
+  const accent = _habitAccent();
+  return `<article class="hb-card friend-habit-card" style="--c:${_habitCardColor(habit)};--c-ink:${_habitInk(habit.color || accent)}">
+    ${_habitCardTopHtml(habit, streak, "")}
+    ${week.html}
+    <div class="hb-meta">
+      <span class="hb-chip">${week.complete}/7 this week</span>
+      <span class="hb-chip gold"><span class="material-symbols-outlined">emoji_events</span>${count} completions</span>
     </div>
-    <div class="habit-pills-row">
-      <span class="habit-pill">
-        <span class="material-symbols-outlined">local_fire_department</span>${streak} current streak
-      </span>
-      <span class="habit-pill">
-        <span class="material-symbols-outlined">emoji_events</span>${count} completions
-      </span>
-      ${ownerUidRaw ? `<button class="habit-pill habit-pill-notes-history" onclick="event.stopPropagation();openFriendHabitNotesHistory('${ownerUid}','${habitId}')">
-        <span class="material-symbols-outlined">history_edu</span>Notes
-      </button>` : ""}
-    </div>
-    ${_habitWeeklyProgressHtml(habit)}
+    ${encourageBtn || notesBtn ? `<div class="hb-row">${encourageBtn}${notesBtn}</div>` : ""}
   </article>`;
 }
 
@@ -734,6 +748,7 @@ function closeFriendHabitsModal(event) {
 function renderHabits() {
   const list = document.getElementById("habitsList");
   if (!list) return;
+  const accent = _habitSyncAccentInk();
   const today = _habitTodayKey();
   const total = _habitItems.length;
   const todayDone = _habitItems.filter(h => h.entries?.[today]?.status === "success").length;
@@ -765,65 +780,37 @@ function renderHabits() {
     const canCatchUp = yesterdayStatus === "missed";
     const todayComment = (todayEntry?.comment || "").trim();
     const calLabel = doneToday ? `Done ${today}` : skippedToday ? `Skipped ${today}` : `Open ${today}`;
-    const icon = _habitEsc(habit.icon || "menu_book");
-    const color = habit.color || "";
-    const iconStyle = color ? ` style="background:color-mix(in srgb,${color} 16%,transparent);color:${color}"` : "";
-    const checkBtnClass = doneToday ? " done" : skippedToday ? " skipped" : "";
-    const checkBtnIcon = doneToday ? "check_circle" : skippedToday ? "snooze" : "radio_button_unchecked";
-    const checkBtnLabel = doneToday ? "Done Today" : skippedToday ? "Skipped" : "Complete Today";
-    const checkBtnAction = (doneToday || skippedToday) ? `'open'` : `'success'`;
-    const skipPill = !doneToday && !skippedToday
-      ? `<button class="habit-pill habit-pill-skip" onclick="skipHabitToday('${_habitEsc(habit.id)}')">
-           <span class="material-symbols-outlined">beach_access</span>Plan Skip
-         </button>`
+    const hid = _habitEsc(habit.id);
+    const doneCls = doneToday ? " is" : skippedToday ? " skipped" : "";
+    const doneIcon = doneToday ? "check_circle" : skippedToday ? "snooze" : "radio_button_unchecked";
+    const doneLabel = doneToday ? "Done Today" : skippedToday ? "Skipped" : "Complete Today";
+    const doneAction = (doneToday || skippedToday) ? `'open'` : `'success'`;
+    const skipChip = !doneToday && !skippedToday
+      ? `<button class="hb-chip skip" onclick="skipHabitToday('${hid}')"><span class="material-symbols-outlined">beach_access</span>Plan Skip</button>`
       : skippedToday
-        ? `<button class="habit-pill habit-pill-skipped" onclick="toggleHabitToday('${_habitEsc(habit.id)}', 'open')">
-             <span class="material-symbols-outlined">snooze</span>Planned skip — undo
-           </button>`
+        ? `<button class="hb-chip skip" onclick="toggleHabitToday('${hid}', 'open')"><span class="material-symbols-outlined">snooze</span>Planned skip — undo</button>`
         : "";
-    const catchUpRow = canCatchUp
-      ? `<div class="habit-catchup-row">
-           <button class="habit-catchup-btn" onclick="catchUpHabitYesterday('${_habitEsc(habit.id)}')">
-             <span class="material-symbols-outlined">history</span>Catch up yesterday
-           </button>
-         </div>`
+    const catchUp = canCatchUp
+      ? `<button class="hb-catch" onclick="catchUpHabitYesterday('${hid}')"><span class="material-symbols-outlined">history</span>Catch up yesterday</button>`
       : "";
-    const calIconBtn = `<button class="habit-cal-icon-btn" onclick="openHabitCalendar('${_habitEsc(habit.id)}')" title="${_habitEsc(calLabel)}" aria-label="Open calendar">
-      <span class="material-symbols-outlined">calendar_today</span>
-    </button>`;
+    const week = _habitWeekTilesHtml(habit, true);
+    const noteLabel = todayComment ? "Note saved" : "Add note";
     return `
-      <article class="habit-card">
-        <div class="habit-card-top">
-          <button class="habit-card-identity" onclick="openHabitDetailModal('${_habitEsc(habit.id)}')">
-            <div class="habit-card-icon"${iconStyle}>
-              <span class="material-symbols-outlined">${icon}</span>
-            </div>
-            <div class="habit-card-info">
-              <span class="habit-card-name">${_habitEsc(habit.name)}</span>
-              ${habit.description ? `<span class="habit-card-desc">${_habitEsc(habit.description)}</span>` : ""}
-            </div>
-          </button>
-          <button class="habit-check-btn${checkBtnClass}" onclick="toggleHabitToday('${_habitEsc(habit.id)}', ${checkBtnAction})">
-            <span class="material-symbols-outlined">${checkBtnIcon}</span>
-            <span>${checkBtnLabel}</span>
-          </button>
+      <article class="hb-card" style="--c:${_habitCardColor(habit)};--c-ink:${_habitInk(habit.color || accent)}">
+        ${_habitCardTopHtml(habit, streak, `openHabitDetailModal('${hid}')`)}
+        ${catchUp}
+        ${week.html}
+        <div class="hb-meta">
+          <span class="hb-chip">${week.complete}/7 this week</span>
+          <span class="hb-chip gold"><span class="material-symbols-outlined">emoji_events</span>${count} completions</span>
+          ${skipChip}
         </div>
-        ${catchUpRow}
-        <div class="habit-pills-row">
-          <span class="habit-pill">
-            <span class="material-symbols-outlined">local_fire_department</span>${streak} current streak
-          </span>
-          <span class="habit-pill">
-            <span class="material-symbols-outlined">emoji_events</span>${count} completions
-          </span>
-          <button class="habit-pill habit-pill-note${todayComment ? " has-note" : ""}" onclick="openHabitNoteModal('${_habitEsc(habit.id)}')">
-            <span class="material-symbols-outlined">${todayComment ? "sticky_note_2" : "edit_note"}</span>${todayComment ? "Note saved" : "Add note"}
-          </button>
-          <button class="habit-pill habit-pill-notes-history" onclick="openHabitNotesHistory('${_habitEsc(habit.id)}')">
-            <span class="material-symbols-outlined">history_edu</span>All Notes
-          </button>
+        <div class="hb-row">
+          <button class="hb-done${doneCls}" onclick="toggleHabitToday('${hid}', ${doneAction})"><span class="material-symbols-outlined">${doneIcon}</span>${doneLabel}</button>
+          <button class="hb-ib${todayComment ? " on" : ""}" onclick="openHabitNoteModal('${hid}')" title="${noteLabel}" aria-label="${noteLabel}"><span class="material-symbols-outlined">${todayComment ? "sticky_note_2" : "edit_note"}</span></button>
+          <button class="hb-ib" onclick="openHabitNotesHistory('${hid}')" title="All Notes" aria-label="All Notes"><span class="material-symbols-outlined">history_edu</span></button>
+          <button class="hb-ib" onclick="openHabitCalendar('${hid}')" title="${_habitEsc(calLabel)}" aria-label="Open calendar"><span class="material-symbols-outlined">calendar_today</span></button>
         </div>
-        ${_habitWeeklyProgressHtml(habit, skipPill, calIconBtn, true)}
       </article>`;
   }).join("");
 
