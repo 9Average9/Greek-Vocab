@@ -358,10 +358,11 @@ function _appAnimateActiveWithPrevious(previous, enterClass, duration = 420) {
   target.classList.remove('app-screen-animating', 'app-slide-in-right', 'app-slide-in-left');
   previous?.classList.remove('app-screen-underlay', 'app-screen-animating', 'app-slide-in-right', 'app-slide-in-left');
 
-  // Forward (opening) slides over a solid theme backdrop — the incoming screen is
-  // opaque, so we do NOT reveal the previous screen underneath (that made Home
-  // show through behind pages like Lessons). Back navigation handles its own
-  // reveal of the destination.
+  // The previous screen stays in view underneath while the new one slides over
+  // it (a clean push). Without it the previous screen vanished at once and the
+  // themed backdrop flashed empty before the new screen arrived. The sliding
+  // screen is opaque while it moves, so nothing shows through it.
+  if (previous && previous !== target) previous.classList.add('app-screen-underlay');
   void target.offsetWidth;
   target.classList.add('app-screen-animating', enterClass);
 
