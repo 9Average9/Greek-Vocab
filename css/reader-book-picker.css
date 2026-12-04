@@ -216,6 +216,7 @@ body.dark #rhemaBookPickerOverlay .rhema-bp-hero::before {
    (it is used to scroll that book to the top when the sheet opens). */
 #rhemaBookPickerOverlay .rhema-book-list { position: relative; padding-left: 16px; padding-right: 16px; }
 #rhemaBookPickerOverlay .rhema-book-row {
+  --bp-solid: var(--bp-accent);
   gap: 14px;
   margin: 0 0 8px;
   padding: 13px 16px;
@@ -223,32 +224,83 @@ body.dark #rhemaBookPickerOverlay .rhema-bp-hero::before {
   border-radius: 14px;
   background: var(--bp-card);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  transition: background 0.2s ease, border-color 0.2s ease, border-radius 0.2s ease, box-shadow 0.2s ease;
 }
 #rhemaBookPickerOverlay .rhema-book-row:active { background: color-mix(in srgb, var(--bp-accent) 10%, var(--bp-card)); }
-#rhemaBookPickerOverlay .rhema-book-icon { font-size: 24px; color: var(--font-color); opacity: 0.75; }
-#rhemaBookPickerOverlay .rhema-book-name { font-size: 1.05rem; font-weight: 700; }
+#rhemaBookPickerOverlay .rhema-book-icon { font-size: 24px; color: var(--font-color); opacity: 0.75; transition: color 0.2s ease; }
+#rhemaBookPickerOverlay .rhema-book-name { font-size: 1.05rem; font-weight: 700; transition: color 0.2s ease; }
 #rhemaBookPickerOverlay .rhema-book-check {
   visibility: visible;
   font-size: 22px;
   color: var(--font-color);
   opacity: 0.6;
-  transition: transform 0.2s ease;
+  transition: transform 0.22s ease, color 0.2s ease;
 }
-#rhemaBookPickerOverlay .rhema-book-row.open .rhema-book-check { transform: rotate(90deg); }
+
+/* Three looks, so they can't be confused:
+   · a book you're NOT in: a plain card;
+   · the book you're READING: tinted, outlined, with a "Ch 5" bookmark tag;
+   · the book whose chapters you OPENED: filled with the theme color, joined
+     to its chapter panel below. (Reading it and opened: filled + the tag.) */
 #rhemaBookPickerOverlay .rhema-book-row.selected {
-  border-color: color-mix(in srgb, var(--bp-accent) 45%, transparent);
-  background: color-mix(in srgb, var(--bp-accent) 7%, var(--bp-card));
+  border-color: color-mix(in srgb, var(--bp-accent) 50%, transparent);
+  background: color-mix(in srgb, var(--bp-accent) 8%, var(--bp-card));
 }
-#rhemaBookPickerOverlay .rhema-book-row.selected .rhema-book-icon,
-#rhemaBookPickerOverlay .rhema-book-row.open .rhema-book-icon { color: var(--bp-accent); opacity: 1; }
-#rhemaBookPickerOverlay .rhema-book-row.selected .rhema-book-check { color: var(--bp-accent); opacity: 1; }
+#rhemaBookPickerOverlay .rhema-book-row.selected .rhema-book-icon { color: var(--bp-accent); opacity: 1; }
+#rhemaBookPickerOverlay .rhema-book-row.selected .rhema-book-name { color: var(--bp-accent); }
+#rhemaBookPickerOverlay .rhema-book-here {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  height: 26px;
+  padding: 0 9px 0 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bp-accent) 14%, var(--bp-card));
+  color: var(--bp-accent);
+  font-size: 0.74rem;
+  font-weight: 800;
+  white-space: nowrap;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+#rhemaBookPickerOverlay .rhema-book-here .material-symbols-outlined {
+  font-size: 16px;
+  font-variation-settings: 'FILL' 1;
+}
+
+#rhemaBookPickerOverlay .rhema-book-row.open {
+  border-color: var(--bp-solid);
+  border-radius: 14px 14px 0 0;
+  background: var(--bp-solid);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--bp-accent) 28%, transparent);
+}
+#rhemaBookPickerOverlay .rhema-book-row.open .rhema-book-icon,
+#rhemaBookPickerOverlay .rhema-book-row.open .rhema-book-name,
+#rhemaBookPickerOverlay .rhema-book-row.open .rhema-book-check { color: #fff; opacity: 1; }
+#rhemaBookPickerOverlay .rhema-book-row.open .rhema-book-check { transform: rotate(90deg); }
+#rhemaBookPickerOverlay .rhema-book-row.open .rhema-book-here {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+
+/* The chapter panel hangs under the opened book: same width, theme-tinted,
+   rounded at the bottom. Its spacing is margin (animated with its height) and
+   padding on the grid inside, so opening and closing never snap. */
+#rhemaBookPickerOverlay .rhema-book-chapters {
+  margin: -8px 0 10px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--bp-accent) 45%, transparent);
+  border-top: 0;
+  border-radius: 0 0 14px 14px;
+  background: color-mix(in srgb, var(--bp-accent) 6%, var(--bp-card));
+}
+#rhemaBookPickerOverlay .rhema-book-chapter-grid { padding: 12px 10px 14px; }
+
 #rhemaBookPickerOverlay .rhema-testament-sep {
   padding: 8px 4px 8px;
   border-bottom: 0;
   color: var(--bp-accent);
 }
-#rhemaBookPickerOverlay .rhema-book-chapters { margin: -2px 0 8px; }
-#rhemaBookPickerOverlay .rhema-book-chapter-grid { padding: 6px 2px 10px; }
 
 /* History entries: the same cards, with the clock in the theme color. */
 #rhemaBookPickerOverlay .rhema-history-item .rhema-book-icon { color: var(--bp-accent); opacity: 1; }
@@ -272,3 +324,5 @@ body.dark #rhemaBookPickerOverlay .rhema-bp-round-btn.active {
   background: color-mix(in srgb, var(--bp-accent) 58%, #000);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
 }
+html.is-dark #rhemaBookPickerOverlay .rhema-book-row,
+body.dark #rhemaBookPickerOverlay .rhema-book-row { --bp-solid: color-mix(in srgb, var(--bp-accent) 58%, #000); }
