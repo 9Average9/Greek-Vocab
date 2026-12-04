@@ -309,6 +309,41 @@ function _initRhemaChromeMetrics() {
   apply();
 }
 
+// Hide the bars on a deliberate scroll down, bring them back on a scroll up.
+// The two never flip within 350ms of each other (so jitter can't flicker
+// them), but a scroll that lands inside that pause is not dropped: it is
+// applied as soon as the pause ends. Before, a quick up-then-down left the bars
+// showing because the down scroll had already finished when the pause ran out.
+function _rhemaChromeApplyScroll(area, { userDriven = false, pullSpeed = 0, fromTimer = false } = {}) {
+  const dir = area._rhemaChromeDir || 0;
+  const y = Math.max(0, area.scrollTop || 0);
+  const max = Math.max(0, area.scrollHeight - area.clientHeight);
+  if ((area._rhemaChromeTravel || 0) < 28 || !dir) return;
+  if (_rhemaVerseSheetOpen?.() || y <= 18 || max < 140 || y >= max - 80) return;
+  const wantHide = dir === 1 && y > 80 && !_rhemaChromeHidden && userDriven;
+  const wantShow = dir === -1 && _rhemaChromeHidden;
+  if (!wantHide && !wantShow) return;
+  const now = Date.now();
+  const wait = 350 - (now - (area._rhemaChromeToggleAt || 0));
+  if (wait > 0) {
+    clearTimeout(area._rhemaChromeRetry);
+    area._rhemaChromeRetry = setTimeout(() => {
+      const recent = performance.now() - (area._rhemaInputAt || -1e9) < 1500 || performance.now() - (area._rhemaUserScrollAt || -1e9) < 400;
+      _rhemaChromeApplyScroll(area, { userDriven: recent, fromTimer: true });
+    }, wait + 10);
+    return;
+  }
+  clearTimeout(area._rhemaChromeRetry);
+  area._rhemaChromeToggleAt = now;
+  if (wantHide) {
+    _rhemaSetChromeHidden(true);
+  } else {
+    _rhemaSetChromeHidden(false);
+    if (!fromTimer && pullSpeed >= RHEMA_NAP.flickPxPerMs) rhemaNapWake();
+    else area._rhemaNapCheckUntil = performance.now() + 180;
+  }
+}
+
 function initRhemaVerseSwipe() {
   _initRhemaChromeMetrics();
   _rhemaNapInit();
@@ -373,20 +408,10 @@ function initRhemaVerseSwipe() {
       if (dir !== area._rhemaChromeDir) { area._rhemaChromeDir = dir; area._rhemaChromeTravel = 0; }
       area._rhemaChromeTravel = (area._rhemaChromeTravel || 0) + Math.abs(delta);
       if (area._rhemaChromeTravel < 28) return;
-      const now = Date.now();
-      if (now - (area._rhemaChromeToggleAt || 0) < 350) return;
       // User-driven: a recent touch/wheel, or the momentum that follows it.
       const userDriven = now0 - (area._rhemaInputAt || -1e9) < 1200 || now0 - (area._rhemaUserScrollAt || -1e9) < 250;
       if (userDriven) area._rhemaUserScrollAt = now0;
-      if (dir === 1 && y > 80 && !_rhemaChromeHidden && userDriven) {
-        area._rhemaChromeToggleAt = now;
-        _rhemaSetChromeHidden(true);
-      } else if (dir === -1 && _rhemaChromeHidden) {
-        area._rhemaChromeToggleAt = now;
-        _rhemaSetChromeHidden(false);
-        if (pullSpeed() >= RHEMA_NAP.flickPxPerMs) rhemaNapWake();
-        else area._rhemaNapCheckUntil = now0 + 180;
-      }
+      _rhemaChromeApplyScroll(area, { userDriven, pullSpeed: pullSpeed() });
     }, { passive: true });
   }
   if (area._hSwipeInit) return;
