@@ -1370,6 +1370,8 @@
   let _tour = null;
   window.rhemaWordStudyTour = function (uid, force) {
     if (!force && _ls.get(TOUR_KEY, '')) return;
+    // Not over the quick card: it runs the first time Study mode opens.
+    if (!force && document.getElementById('rhemaSheet')?.classList.contains('rhema-quick')) return;
     const root = document.getElementById(uid);
     if (!root || !root.offsetParent) return;
     if (_wsDepth === 'quick') rhemaWordStudyDepth(uid, 'study');

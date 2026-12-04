@@ -1,0 +1,134 @@
+/* ── Word sheet: the quick card ──────────────────────────────────────────────
+   A word tapped in the reader opens the word sheet as a small card beside the
+   word (js/reader/word-sheet.js adds .rhema-quick and places it). It shows the
+   Definition tab's answer card only: what the word means in this verse, which
+   meaning that is, and how your Bible words it. "Study mode" turns it back into
+   the full sheet. Selectors start at #rhemaModal #rhemaSheet so they win over
+   the sheet's phone and wide-screen rules. */
+
+#rhemaModal #rhemaSheet.rhema-quick {
+  top: auto;
+  bottom: auto;
+  right: auto;
+  min-height: 0;
+  height: auto;
+  border-radius: 22px;
+  border: 1px solid color-mix(in srgb, var(--font-color) 12%, transparent);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.26);
+  overflow: visible;
+  transform: scale(0.94);
+  opacity: 0;
+  visibility: hidden;
+  transition: transform 0.18s ease, opacity 0.14s ease, visibility 0s linear 0.18s;
+}
+#rhemaModal #rhemaSheet.rhema-quick.open {
+  transform: none;
+  opacity: 1;
+  visibility: visible;
+  transition: transform 0.24s cubic-bezier(0.34, 1.3, 0.64, 1), opacity 0.16s ease, visibility 0s linear 0s;
+}
+/* The little pointer to the word. */
+#rhemaModal #rhemaSheet.rhema-quick::after {
+  content: '';
+  position: absolute;
+  left: calc(var(--qa-x, 50%) - 9px);
+  width: 16px;
+  height: 16px;
+  background: inherit;
+  border: 1px solid color-mix(in srgb, var(--font-color) 12%, transparent);
+  border-radius: 3px;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+#rhemaModal #rhemaSheet.rhema-quick[data-side="above"]::after { bottom: -9px; border-top: 0; border-left: 0; }
+#rhemaModal #rhemaSheet.rhema-quick[data-side="below"]::after { top: -9px; border-bottom: 0; border-right: 0; }
+#rhemaModal #rhemaSheet.rhema-quick[data-side="none"]::after { display: none; }
+
+/* Header: the word, its number, Save. Copy and the tabs are Study-mode things. */
+#rhemaModal #rhemaSheet.rhema-quick .rhema-sheet-top { padding: 16px 52px 0 18px; gap: 10px; }
+#rhemaModal #rhemaSheet.rhema-quick .rhema-sheet-surface { font-size: 1.55rem; }
+#rhemaModal #rhemaSheet.rhema-quick .rhema-sheet-lemma { padding: 2px 18px 6px; }
+#rhemaModal #rhemaSheet.rhema-quick .sheet-x-close { top: 10px; right: 10px; }
+#rhemaModal #rhemaSheet.rhema-quick .rhema-copy-word-btn,
+#rhemaModal #rhemaSheet.rhema-quick .rhema-sheet-tabs,
+#rhemaModal #rhemaSheet.rhema-quick .rhema-sheet-handle,
+#rhemaModal #rhemaSheet.rhema-quick .rhema-wl-back { display: none !important; }
+#rhemaModal #rhemaSheet.rhema-quick .rhema-save-word-btn { margin-left: auto; }
+
+#rhemaModal #rhemaSheet.rhema-quick .rhema-tab-content {
+  flex: 0 1 auto;
+  min-height: 0;
+  padding: 0 14px;
+  border-radius: 0;
+}
+
+/* The answer card only: no study deck, lexicons, tours or depth below it. */
+#rhemaSheet.rhema-quick #rhemaTabContent .ws > :not(.ws-hero),
+#rhemaSheet.rhema-quick #rhemaTabContent > :not(.ws):not([id^="rhemaLxxOnly"]),
+#rhemaSheet.rhema-quick #rhemaTabContent .ws-hero > :not(.ws-answer):not(.ws-hsense):not(.ws-yours):not(.ws-def):not(.rhd-qmeans),
+#rhemaSheet.rhema-quick #rhemaTabContent .ws-yours .ws-linkish { display: none !important; }
+#rhemaSheet.rhema-quick #rhemaTabContent .ws-hero {
+  padding: 12px 14px 4px;
+  border-radius: 16px;
+}
+#rhemaSheet.rhema-quick #rhemaTabContent .ws-answer { margin: 0 0 8px; }
+#rhemaSheet.rhema-quick #rhemaTabContent .ws-answer strong { font-size: 1.6rem; line-height: 1.15; }
+#rhemaSheet.rhema-quick #rhemaTabContent .ws-hsense-b { cursor: default; font-size: .92rem; line-height: 1.45; }
+/* No meaning picked for this verse: the word's core meaning instead (its
+   first sentence), once the study arrives. */
+#rhemaSheet.rhema-quick #rhemaTabContent .ws-hero .ws-def { display: none; }
+#rhemaSheet.rhema-quick #rhemaTabContent .ws-hero .ws-hsense:empty ~ .ws-def:not(.ws-empty) { display: block; margin: 0 0 8px; }
+#rhemaSheet.rhema-quick #rhemaTabContent .ws-hero .ws-def > :not(p:first-child):not(.ws-shimmer) { display: none !important; }
+#rhemaSheet.rhema-quick #rhemaTabContent .ws-hero .ws-def > p:first-child { font-size: .92rem; line-height: 1.45; margin: 3px 0 0; }
+#rhemaSheet.rhema-quick #rhemaTabContent .ws-hero .ws-def::before {
+  content: 'Core meaning';
+  display: block;
+  font-size: .66rem; font-weight: 900; letter-spacing: .12em; text-transform: uppercase;
+  color: color-mix(in srgb, var(--font-color, #20303f) 55%, transparent);
+}
+#rhemaSheet.rhema-quick #rhemaTabContent .rhd-qmeans { margin: 0 0 8px; font-size: .9rem; line-height: 1.45; }
+#rhemaSheet:not(.rhema-quick) .rhd-qmeans { display: none; }
+
+/* Study mode button (quick card only). */
+.rhema-quick-foot { display: none; }
+#rhemaSheet.rhema-quick .rhema-quick-foot { display: block; padding: 10px 14px 14px; flex-shrink: 0; }
+.rhema-quick-study {
+  width: 100%;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  border: 0; border-radius: 14px; padding: 12px 14px;
+  font: inherit; font-weight: 800; font-size: .95rem;
+  background: var(--secondary-color); color: var(--btn-text-color, #fff);
+  cursor: pointer;
+}
+.rhema-quick-study .material-symbols-outlined { font-size: 20px; }
+.rhema-quick-study:active { transform: scale(0.98); }
+
+/* The backdrop stays light, with no blur, so the verse stays readable. */
+.rhema-sheet-backdrop.rhema-quick-bd {
+  background: rgba(8, 18, 28, 0.16) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* Study mode: "Quick view" back to the card, where "Back to search" sits. */
+.rhema-quick-back.hidden { display: none; }
+#rhemaSheet .rhd-qmeans:empty { display: none !important; }
+
+/* See the Greek / Hebrew word card: "Meaning here" under the gloss and grammar. */
+.wbw-pk-here { margin-top: 8px; padding: 8px 10px; border-radius: 12px; background: var(--wbw-soft, color-mix(in srgb, var(--secondary-color) 8%, transparent)); }
+.wbw-pk-here[hidden] { display: none; }
+.wbw-pk-here-k { display: block; font-size: .64rem; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; color: var(--wbw-muted, var(--muted-color)); }
+.wbw-pk .wbw-pk-here p { margin: 2px 0 0; font-size: .88rem; line-height: 1.42; }
+.wbw-pk-else { display: block; margin-top: 2px; font-size: .8rem; color: var(--wbw-muted, var(--muted-color)); }
+/* Dark pages lift the accent to a light color: keep the button's words readable. */
+html.is-dark .rhema-quick-study {
+  background: color-mix(in srgb, var(--secondary-color) 24%, #1f2937);
+  color: var(--secondary-color);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--secondary-color) 50%, transparent);
+}
+/* A dictionary note in place of the verse's English stays normal-sized. */
+#rhemaSheet.rhema-quick #rhemaTabContent .ws-answer-def strong { font-size: 1rem; font-weight: 700; line-height: 1.4; }
+/* A long core meaning: its first few lines (the rest is in Study mode). */
+#rhemaSheet.rhema-quick #rhemaTabContent .ws-hero .ws-def > p:first-child {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden;
+}

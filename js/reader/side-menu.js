@@ -342,6 +342,11 @@ function _rhemaStudyTools() {
     // Greek/Hebrew Only shows only while the original language is on screen.
     ...(!_rhemaShowEnglish ? [{ id: 'greek', label: `${orig} Only`, icon: 'translate', active: _rhemaGreekOnly, reason: '',
       action: () => toggleWheelTool('greek-only') }] : []),
+    // Words open as a quick card; this makes them open straight in Study mode.
+    { id: 'studymode', label: 'Study Mode', icon: 'school', active: _rhemaStudyDefault(), reason: '',
+      action: () => _rhemaPanelToast(rhemaToggleStudyDefault()
+        ? 'Words now open in Study mode.'
+        : 'Words now open as a quick card.') },
     { id: 'chapter', label: 'Chapter View', icon: 'article', active: _rhemaFullChapter, reason: '',
       action: () => toggleRhemaChapterMode() },
     { id: 'critical', label: _rhemaTextMode === 'critical' ? 'Majority Text' : 'Critical Text', icon: 'difference',
@@ -384,7 +389,7 @@ function _rhemaStudyToolsGridHtml() {
 function _rhemaStudyPanelHtml() {
   const tools = _rhemaStudyTools();
   const pick = ids => tools.filter(t => ids.includes(t.id)).map(_rhemaStudyTileHtml).join('');
-  const display = pick(['pos', 'font', 'greek']);
+  const display = pick(['pos', 'font', 'greek', 'studymode']);
   const textTiles = pick(['chapter', 'critical']);
   return `${_rhemaStudyToolsGridHtml()}
     <div class="rrp-section-label">Display</div>

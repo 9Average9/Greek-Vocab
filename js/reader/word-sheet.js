@@ -4,6 +4,10 @@
 // ── Word detail sheet ─────────────────────────────────────────────────────────
 
 function openRhemaSheet(wordIdx, verse, ochapter) {
+  // A tap on a word in the reader opens the quick card (unless Study mode is
+  // the default); every other way in opens the full sheet.
+  const fromTap = !!_rhemaQuickNext;
+  _rhemaQuickNext = null;
   if (!_rhemaData()) return;
   _rhemaHebReturn = null;
   // The word's real place in the original text. Taps from the Hebrew/Greek
@@ -49,15 +53,22 @@ function openRhemaSheet(wordIdx, verse, ochapter) {
 
   if (_rhemaIsLxxOnly(word, _rhemaActiveWordLayer)) _rhemaFillLxxOnlyHeader(window._rhemaWordCtx);
   _wlSelectedForm = null;
+  const sheet = document.getElementById('rhemaSheet');
+  const quick = fromTap && !_rhemaStudyDefault();
+  _rhemaQuickCtx = fromTap ? window._rhemaWordCtx : null;
+  _rhemaSheetSetQuick(quick);
   // Hebrew words open where "In this verse" lives (the word's meaning here,
   // its sound and its parts); Definition is one tap away.
-  showRhemaTab(_rhemaActiveWordLayer === 'hebrew' && _rhemaActiveTab === 'definition' ? 'parsing' : _rhemaActiveTab, word);
+  if (quick) _rhemaRenderQuick(word, true);
+  else showRhemaTab(_rhemaStudyTabFor(), word);
 
   // Study sandbox: show Save Verse and Add to Word Log buttons
   const saveBtn = document.getElementById('rhemaSaveToStudyBtn');
   if (saveBtn) saveBtn.classList.toggle('hidden', !_studySandboxId);
 
-  const sheet = document.getElementById('rhemaSheet');
+  if (quick) _rhemaQuickPlace();
+  _rhemaQuickBackSync();
+  if (sheet) void sheet.offsetWidth;
   sheet?.classList.add('open');
   document.getElementById('rhemaSheetBackdrop')?.classList.add('visible');
   document.querySelector('.rhema-sandbox-arrows')?.classList.remove('visible');
@@ -103,6 +114,11 @@ function closeRhemaSheet() {
   document.querySelectorAll('.rhema-word.selected').forEach(el => el.classList.remove('selected'));
   if (_studySandboxId) document.querySelector('.rhema-sandbox-arrows')?.classList.add('visible');
   document.getElementById('rhemaWlBackBtn')?.classList.add('hidden');
+  _rhemaQuickCtx = null;
+  _rhemaQuickBackSync();
+  // Once it has popped out, the sheet goes back to its full look, so anything
+  // else that opens it (Word Library, a word study link) gets the full sheet.
+  setTimeout(() => { if (sheet && !sheet.classList.contains('open') && _rhemaIsQuick()) _rhemaSheetSetQuick(false); }, 300);
   _rhemaActiveWord = null;
   _rhemaActiveWordLayer = null;
   window._rhemaWordCtx = null;
@@ -238,6 +254,153 @@ function rhemaCopyVerseFromMenu() {
 function _updateCopyVerseLabel() {
   const label = document.getElementById('wheelCopyLabel');
   if (label) label.textContent = _rhemaFullChapter ? 'Copy Chapter' : 'Copy Verse';
+}
+
+// ── Quick card ↔ Study mode ─────────────────────────────────────────────────
+// Tapping a word in the reader opens the sheet as a small card beside the
+// word: what it means in this verse and how your Bible words it. Study mode
+// is the full sheet (Definition, Parsing, Occurrences), unchanged. It doesn't
+// stick: the next word opens quick again, unless the menu's "Study Mode" tile
+// makes the full sheet the default. Both looks are the same sheet and the same
+// rendered word study; quick mode just shows its answer card.
+const RHEMA_STUDY_DEFAULT_KEY = 'rhemaWordStudyDefault';
+let _rhemaQuickNext = null;   // set by a reader tap, read by openRhemaSheet
+let _rhemaQuickCtx = null;    // the word opened by that tap (for Quick view)
+function _rhemaStudyDefault() {
+  try { return localStorage.getItem(RHEMA_STUDY_DEFAULT_KEY) === '1'; } catch { return false; }
+}
+function rhemaToggleStudyDefault() {
+  const on = !_rhemaStudyDefault();
+  try { on ? localStorage.setItem(RHEMA_STUDY_DEFAULT_KEY, '1') : localStorage.removeItem(RHEMA_STUDY_DEFAULT_KEY); } catch {}
+  return on;
+}
+function rhemaTapWord(el, i, verse, ochapter) {
+  _rhemaQuickNext = { el };
+  openRhemaSheet(i, verse, ochapter);
+}
+// The tab Study mode opens on (Hebrew words open on "In this verse").
+function _rhemaStudyTabFor() {
+  return _rhemaActiveWordLayer === 'hebrew' && _rhemaActiveTab === 'definition' ? 'parsing' : _rhemaActiveTab;
+}
+function _rhemaIsQuick() {
+  return !!document.getElementById('rhemaSheet')?.classList.contains('rhema-quick');
+}
+// Switch the sheet's look without animating between the two (the caller then
+// opens it, so it pops in as a card or slides up as a sheet).
+function _rhemaSheetSetQuick(quick) {
+  const sheet = document.getElementById('rhemaSheet');
+  if (!sheet) return;
+  _rhemaQuickInit(sheet);
+  sheet.style.transition = 'none';
+  if (!quick) ['top', 'bottom', 'left', 'width', 'maxHeight', 'transformOrigin'].forEach(k => { sheet.style[k] = ''; });
+  sheet.classList.toggle('rhema-quick', quick);
+  document.getElementById('rhemaSheetBackdrop')?.classList.toggle('rhema-quick-bd', quick);
+  void sheet.offsetWidth;
+  sheet.style.transition = '';
+}
+// The quick card is the Definition tab's answer card; the tab Study mode
+// returns to is kept.
+function _rhemaRenderQuick(word, fresh) {
+  const keep = _rhemaActiveTab;
+  const content = document.getElementById('rhemaTabContent');
+  if (fresh || keep !== 'definition' || !content?.querySelector('.ws-hero')) showRhemaTab('definition', word);
+  else _rhemaSyncSaveWordBtn();
+  _rhemaActiveTab = keep;
+  if (content) content.scrollTop = 0;
+}
+let _rhemaSafeTop = null;
+function _rhemaQuickPlace() {
+  const sheet = document.getElementById('rhemaSheet');
+  const host = sheet?.offsetParent;
+  if (!sheet || !host) return;
+  const word = document.querySelector('#rhemaVerseDisplay .rhema-word.selected');
+  const hr = host.getBoundingClientRect();
+  if (_rhemaSafeTop == null) {
+    const p = document.createElement('div');
+    p.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none';
+    document.body.appendChild(p); _rhemaSafeTop = p.offsetHeight || 0; p.remove();
+  }
+  const head = document.querySelector('#rhemaModal .rhema-header')?.getBoundingClientRect();
+  const topLimit = Math.max(hr.top + 10 + _rhemaSafeTop, head && head.bottom > hr.top && head.height ? head.bottom + 8 : 0);
+  const botLimit = hr.bottom - 18;
+  const W = Math.min(hr.width - 24, 440);
+  const r = word?.getBoundingClientRect();
+  const cx = r ? r.left + r.width / 2 : hr.left + hr.width / 2;
+  const left = Math.max(hr.left + 12, Math.min(hr.right - 12 - W, cx - W / 2));
+  const above = r ? (r.top - topLimit) > (botLimit - r.bottom) : false;
+  const gap = 12;
+  sheet.style.left = `${left - hr.left}px`;
+  sheet.style.width = `${W}px`;
+  if (!r) {
+    sheet.style.top = 'auto'; sheet.style.bottom = `${hr.bottom - botLimit}px`;
+    sheet.style.maxHeight = `${botLimit - topLimit}px`;
+  } else if (above) {
+    sheet.style.top = 'auto'; sheet.style.bottom = `${hr.bottom - r.top + gap}px`;
+    sheet.style.maxHeight = `${Math.max(180, r.top - gap - topLimit)}px`;
+  } else {
+    const top = Math.max(topLimit, r.bottom + gap);
+    sheet.style.bottom = 'auto'; sheet.style.top = `${top - hr.top}px`;
+    sheet.style.maxHeight = `${Math.max(180, botLimit - top)}px`;
+  }
+  const ax = Math.max(22, Math.min(W - 22, cx - left));
+  sheet.style.setProperty('--qa-x', `${ax}px`);
+  sheet.dataset.side = !r ? 'none' : above ? 'above' : 'below';
+  sheet.style.transformOrigin = `${ax}px ${above ? '100%' : '0%'}`;
+}
+// Quick card → full sheet, sliding up from the bottom. `keepDefinition`: a
+// tap on something in the answer card goes to that spot in the Definition.
+function rhemaQuickToStudy(keepDefinition) {
+  const sheet = document.getElementById('rhemaSheet');
+  const word = _rhemaActiveWord;
+  if (!sheet || !word || !_rhemaIsQuick()) return;
+  const tab = keepDefinition ? 'definition' : _rhemaStudyTabFor();
+  sheet.classList.remove('open');
+  _rhemaSheetSetQuick(false);
+  const content = document.getElementById('rhemaTabContent');
+  if (tab !== 'definition' || !content?.querySelector('.ws, .rhema-deep-answer')) showRhemaTab(tab, word);
+  else _rhemaActiveTab = 'definition';
+  if (content && !keepDefinition) content.scrollTop = 0;
+  _rhemaQuickBackSync();
+  void sheet.offsetWidth;
+  sheet.classList.add('open');
+  // First time in Study mode: the word study's short tour.
+  const root = tab === 'definition' && content?.querySelector('.ws[id^="ws"]');
+  if (root) setTimeout(() => window.rhemaWordStudyTour?.(root.id, false), 450);
+}
+// Study mode → back to the quick card beside the word.
+function rhemaStudyToQuick() {
+  const sheet = document.getElementById('rhemaSheet');
+  const word = _rhemaActiveWord;
+  if (!sheet || !word || _rhemaIsQuick()) return;
+  window.rhemaWordStudyTourClose?.();
+  sheet.classList.remove('open');
+  _rhemaSheetSetQuick(true);
+  _rhemaRenderQuick(word);
+  _rhemaQuickPlace();
+  _rhemaQuickBackSync();
+  void sheet.offsetWidth;
+  sheet.classList.add('open');
+}
+// "Quick view" shows in Study mode for a word tapped in the reader.
+function _rhemaQuickBackSync() {
+  const btn = document.getElementById('rhemaQuickBackBtn');
+  if (!btn) return;
+  const ok = !!_rhemaQuickCtx && _rhemaQuickCtx === window._rhemaWordCtx && !_rhemaIsQuick()
+    && !!document.querySelector('#rhemaVerseDisplay .rhema-word.selected')
+    && document.getElementById('rhemaWlBackBtn')?.classList.contains('hidden') !== false;
+  btn.classList.toggle('hidden', !ok);
+}
+function _rhemaQuickInit(sheet) {
+  if (sheet._quickInit) return;
+  sheet._quickInit = true;
+  // Tapping something inside the quick card's answer (a meaning, a link)
+  // opens Study mode at that spot, then the tap carries on.
+  sheet.addEventListener('click', e => {
+    if (!_rhemaIsQuick()) return;
+    if (e.target.closest('#rhemaTabContent') && e.target.closest('button, [onclick], a, summary')) rhemaQuickToStudy(true);
+  }, true);
+  // Keep the card beside its word if the screen size changes.
+  window.addEventListener('resize', () => { if (_rhemaIsQuick() && sheet.classList.contains('open')) _rhemaQuickPlace(); });
 }
 
 function initRhemaSwipeDown(sheet) {

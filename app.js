@@ -541,7 +541,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.703";
+const APP_VERSION = "3.0.704";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -564,6 +564,13 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.704 — Quick word card + Study mode</div>
+<ul>
+<li><strong>Quick word card</strong> &mdash; Tap a Greek or Hebrew word and a small card pops up right by it: what it means in this verse, the meaning it has here, and how your Bible words it.</li>
+<li><strong>Study mode</strong> &mdash; Press Study mode on the card for the full word sheet (Definition, Parsing, Occurrences), the same as before. <strong>Quick view</strong> takes you back to the card.</li>
+<li><strong>Always open in Study mode</strong> &mdash; Turn on the new Study Mode tile in Rhēma’s menu (Display) to skip the card. The Reading tools tour shows it.</li>
+<li><strong>See the Greek / Hebrew</strong> &mdash; The word card now also shows the word’s meaning in this verse.</li>
+</ul>
 <div class="un-version-label">v3.0.703 — No blink on the You page</div>
 <ul>
 <li>Fixed the blink when opening the You page. Right as the page finished sliding in, it briefly faded out and back in. It now slides in and stays put. Other pages that slide in from Home had the same blink and are fixed too.</li>
@@ -4958,6 +4965,7 @@ const VERSE_COACH_STEPS = [
 const READING_COACH_STEPS = [
   { before: _coachMenuShow(_menuSectionAfter('language')), target: _menuSectionAfter('language'), title: 'Language', body: 'Flip the chapter between English and Greek. In the Old Testament you can pick Hebrew or the Greek Old Testament too. In Greek, tap any word to see what it means.' },
   { before: _coachMenuShow(_menuSectionAfter('display')), target: _menuSectionAfter('display'), pose: 'inspect', title: 'Reading helpers', body: 'Parts of Speech adds a row of word types: tap one, like Verb, to color every verb. Font opens the text size and every font you can read in. When Greek is selected, Greek Only hides the small English under each Greek word. A grayed-out tile tells you what to turn on first.' },
+  { before: _coachMenuShow(() => document.querySelector('#rrpMainBody [data-tool="studymode"]')), target: () => _coachFirst(['#rrpMainBody [data-tool="studymode"]', _menuSectionAfter('display')]), pose: 'inspect', title: 'Study Mode', body: 'Tap a Greek or Hebrew word and a quick card pops up by it: what it means in this verse and how your Bible says it. Press <b>Study mode</b> on the card for everything (Quick view takes you back). Turn this on to open every word straight in Study mode.' },
   { before: _coachMenuShow(_menuSectionAfter('text')), target: _menuSectionAfter('text'), pose: 'think', title: 'Chapter or verse', body: 'Chapter View shows the whole chapter; turn it off to read one verse at a time. Critical Text switches the Greek New Testament between its two main manuscript traditions.' },
   { before: _coachMenuShow(_menuSectionAfter('study')), target: _menuSectionAfter('study'), title: 'More tools', body: 'The Word Library to look up Greek words, and Copy verse to grab several verses at once. (Cross references are on each verse: tap a verse.)' },
   { before: _coachMenuShow(_menuSectionAfter('marks')), target: _menuSectionAfter('marks'), pose: 'thumbs', title: 'Your saved stuff', body: 'Every highlight and note in one place. Tap one to jump to its verse. (Words you save are in the Word Log.)' },
