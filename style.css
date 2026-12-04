@@ -16425,21 +16425,6 @@ body.dark .rhema-reader-menu-btn {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--secondary-color) 35%, transparent);
 }
 .rrp-book-group.open .rrp-book-chev { transform: rotate(180deg); }
-.rrp-tile .material-symbols-outlined { font-size: 22px; color: var(--secondary-color); }
-.rrp-tile.on {
-  border-color: var(--secondary-color);
-  background: color-mix(in srgb, var(--secondary-color) 10%, var(--card-solid-color));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--secondary-color) 35%, transparent);
-}
-.rrp-tile.is-disabled .material-symbols-outlined { color: var(--muted-color); }
-@keyframes rrp-shake {
-  0%, 100% { transform: translateX(0); }
-  20% { transform: translateX(-5px); }
-  40% { transform: translateX(5px); }
-  60% { transform: translateX(-4px); }
-  80% { transform: translateX(4px); }
-}
-.rrp-tile.shake { animation: rrp-shake 0.4s ease; }
 .rrp-row-val + .rrp-chev { margin-left: 6px; }
 .rrp-seg-btn.on {
   background: var(--secondary-color);
@@ -16658,13 +16643,6 @@ body.dark .rhema-reader-menu-btn {
   .rhema-study-picker, .rhema-study-picker-overlay { transition-duration: 0.01ms !important; }
   .rsp-row { animation-duration: 0.01ms !important; opacity: 1; }
 }
-.rrp-study-btn .material-symbols-outlined {
-  font-size: 22px; color: var(--btn-text-color);
-  width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center;
-  background: linear-gradient(145deg, var(--secondary-color), color-mix(in srgb, var(--secondary-color) 80%, #000));
-  box-shadow: 0 3px 8px -2px color-mix(in srgb, var(--secondary-color) 55%, transparent);
-}
-
 /* ── A study tool hosted over the reader (slides in from the right) ── */
 .study-sandbox.tool-host {
   z-index: 1300;
@@ -34096,7 +34074,7 @@ body.you-sheet-open .you-hero-guide { opacity: 0; transition: opacity .2s; }
   --skin-label-spacing: .09em; --skin-label-transform: uppercase;
 }
 /* Shapes */
-:root[data-skin] :is(.home-habit-widget, .home-journey-widget, .home-action-tile, .you-card, .you-stat, .you-style, .sett-card, .modal-card, .rrp-tour, .ch-choice, .gn-card, .install-card) { border-radius: var(--skin-r-card) !important; }
+:root[data-skin] :is(.home-habit-widget, .home-journey-widget, .home-action-tile, .you-card, .you-stat, .you-style, .sett-card, .modal-card, .rrp-tour, .rrp-card, .ch-choice, .gn-card, .install-card) { border-radius: var(--skin-r-card) !important; }
 :root[data-skin] :is(.main-btn, .you-seg button, .you-pop-btns button, .install-go, .hpw-go, .ch-btn, .danger-btn, .you-stepper button, .gn-go, .gn-next, .auth-submit-btn) { border-radius: var(--skin-r-btn) !important; }
 :root[data-skin] :is(.you-ic, .ht-btn, .you-ib, .rhema-header .icon-btn, .rrp-row-icon, .install-n, .gn-re-n) { border-radius: var(--skin-r-icon) !important; }
 :root[data-skin] .you-sheet { border-radius: var(--skin-r-sheet) var(--skin-r-sheet) 0 0 !important; }
@@ -34608,7 +34586,7 @@ html body #bottomNav:is(.mercies-collapsed, .habits-collapsed, .home-collapsed) 
 @media (prefers-reduced-motion: reduce) { html body #bottomNav .bn-bubble { transition: opacity .2s ease; } }
 
 /* Readability touch-ups (light mode): small accent labels on tinted cards. */
-html:not(.is-dark):not([data-skin="chalkboard"]):not([data-skin="terminal"]) :is(.hhw-kicker, .rrp-tile em) { color: color-mix(in srgb, var(--secondary-color) 74%, #000) !important; }
+html:not(.is-dark):not([data-skin="chalkboard"]):not([data-skin="terminal"]) :is(.hhw-kicker) { color: color-mix(in srgb, var(--secondary-color) 74%, #000) !important; }
 html[data-skin="blueprint"]:not(.is-dark) :is(.hhw-sub, .rrp-seg-btn:not(.on)) { color: color-mix(in srgb, var(--muted-color) 78%, #000) !important; }
 /* Bars with dark surfaces (dark mode, Chalkboard, Terminal): brighter labels,
    and a softer bubble so the open tab's label stays readable on it. */

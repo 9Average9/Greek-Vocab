@@ -270,34 +270,6 @@
 }
 .rrp-book-items .rrp-mark-row:first-child { border-top: none; }
 
-/* ── Study menu: tool tiles (toggles with active + unavailable states) ── */
-.rrp-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; padding: 4px 14px 6px; }
-.rrp-tile {
-  position: relative;
-  display: flex; flex-direction: column; align-items: flex-start; gap: 9px;
-  padding: 12px 12px 11px;
-  border-radius: 15px;
-  cursor: pointer;
-  min-height: 76px;
-  background: var(--card-solid-color);
-  border: 1px solid var(--border-color);
-  color: var(--font-color);
-  text-align: left;
-  transition: transform 0.12s, background 0.15s, border-color 0.15s;
-}
-.rrp-tile > span:not(.material-symbols-outlined) { font-size: 0.8rem; font-weight: 650; line-height: 1.15; }
-.rrp-tile em {
-  position: absolute; top: 9px; right: 9px;
-  font-style: normal; font-size: 0.54rem; font-weight: 800;
-  letter-spacing: 0.04em; text-transform: uppercase;
-  color: var(--secondary-color);
-  background: color-mix(in srgb, var(--secondary-color) 12%, transparent);
-  padding: 2px 6px; border-radius: 6px;
-}
-.rrp-tile:not(.is-disabled):active { transform: scale(0.97); }
-/* Unavailable tool: clouded out; shakes on tap (no state change) */
-.rrp-tile.is-disabled { opacity: 0.45; filter: grayscale(0.35); cursor: not-allowed; }
-
 /* Row trailing value (e.g. current version / language) */
 .rrp-row-val { font-size: 0.78rem; font-weight: 700; color: var(--secondary-color); margin-left: auto; flex-shrink: 0; }
 
@@ -340,22 +312,6 @@
   pointer-events: none;
   transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.32,0.72,0,1);
 }
-
-/* ── Study tools 2×2 grid (side menu, shown when a study is active) ── */
-.rrp-study-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 4px 14px 6px; }
-.rrp-study-btn {
-  display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
-  padding: 14px 13px;
-  border-radius: 16px; cursor: pointer;
-  background: linear-gradient(150deg, color-mix(in srgb, var(--secondary-color) 11%, var(--card-solid-color)), var(--card-solid-color));
-  border: 1px solid color-mix(in srgb, var(--secondary-color) 22%, var(--border-color));
-  color: var(--font-color);
-  text-align: left; min-height: 82px;
-  box-shadow: 0 2px 8px -3px color-mix(in srgb, var(--secondary-color) 34%, transparent);
-  transition: transform 0.12s, box-shadow 0.15s;
-}
-.rrp-study-btn:active { transform: scale(0.97); }
-.rrp-study-btn > span:not(.material-symbols-outlined) { font-size: 0.9rem; font-weight: 750; }
 
 /* ── Rhēma's guide in the side menu (see _rrpPlaceGuide) ── */
 .rrp-pane-main { position: relative; }
@@ -453,7 +409,101 @@
 .rrp-fp-tile.active .rrp-fp-name { color: var(--secondary-color); }
 @media (max-width: 340px) { .rrp-fp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
-/* Dark-mode touch-ups found by the contrast audit (small accent-colored text). */
-html.is-dark .rrp-tile em { color: color-mix(in srgb, var(--secondary-color) 68%, #fff); }
-:root[data-skin="chalkboard"]:not(.is-dark) .rrp-tile em, :root[data-skin="terminal"]:not(.is-dark) .rrp-tile em { color: color-mix(in srgb, var(--secondary-color) 55%, #fff); }
-:root[data-skin="chalkboard"]:not(.is-dark) .rrp-tile em { background: rgba(0, 0, 0, .28); }
+/* ── Side menu cards (v3.0.706): a big title, then rounded white cards ──────
+   Each card has a title (the .rrp-section-label the tours look for) and rows
+   with small colored icon squares; toggles show a switch. */
+.rhema-reader-panel .rrp-pane-main > .rrp-header {
+  border-bottom: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + 18px) 18px 8px;
+  align-items: flex-end;
+}
+.rrp-titles { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.rrp-pane-main .rrp-title { font-size: 1.56rem; font-weight: 900; line-height: 1.1; letter-spacing: -0.01em; }
+.rrp-subtitle { margin-top: 3px; font-size: .8rem; font-weight: 700; color: var(--muted-color); }
+.rrp-subtitle:empty { display: none; }
+#rrpMainBody { padding: 6px 14px 0; }
+.rrp-card {
+  background: var(--card-solid-color);
+  border-radius: 22px;
+  border: 1px solid color-mix(in srgb, var(--secondary-color) 14%, transparent);
+  box-shadow: 0 6px 20px rgba(30, 60, 120, .07);
+  padding: 12px;
+  margin-bottom: 12px;
+}
+html.is-dark .rrp-card { border-color: color-mix(in srgb, var(--font-color) 10%, transparent); box-shadow: none; }
+.rrp-card > .rrp-section-label {
+  padding: 2px 2px 10px;
+  align-items: center;
+  font-size: 1rem; font-weight: 900; letter-spacing: 0; text-transform: none;
+  color: var(--font-color);
+}
+.rrp-ct { display: inline-flex; align-items: center; gap: 7px; }
+.rrp-ct .material-symbols-outlined { font-size: 20px; color: var(--secondary-color); }
+.rrp-ico {
+  --c: var(--secondary-color);
+  width: 34px; height: 34px; border-radius: 11px; flex-shrink: 0;
+  display: grid; place-items: center;
+  background: color-mix(in srgb, var(--c) 16%, var(--card-solid-color));
+  color: var(--c);
+}
+.rrp-ico .material-symbols-outlined { font-size: 19px; }
+html.is-dark .rrp-ico { background: color-mix(in srgb, var(--c) 26%, var(--card-solid-color)); color: color-mix(in srgb, var(--c) 55%, #fff); }
+/* Rows */
+.rrp-srow {
+  display: flex; align-items: center; gap: 11px; width: 100%;
+  min-height: 50px; padding: 8px 4px;
+  background: none; border: 0; border-radius: 0;
+  border-top: 1px solid color-mix(in srgb, var(--font-color) 8%, transparent);
+  color: var(--font-color); font: inherit; text-align: left; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.rrp-card-body > .rrp-srow:first-child,
+.rrp-card-body > [data-group]:first-child > .rrp-srow:first-child { border-top: 0; }
+.rrp-srow:not(.is-disabled):active { opacity: .7; }
+.rrp-srow-l { flex: 1; min-width: 0; font-size: .94rem; font-weight: 750; line-height: 1.2; }
+.rrp-srow-l small { display: block; margin-top: 2px; font-size: .72rem; font-weight: 600; color: var(--muted-color); }
+.rrp-srow-val {
+  max-width: 46%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: .8rem; font-weight: 700; color: var(--muted-color);
+}
+.rrp-srow .rrp-chev { flex-shrink: 0; }
+.rrp-srow.is-disabled { cursor: not-allowed; }
+.rrp-srow.is-disabled > :not(.rrp-srow-l), .rrp-srow.is-disabled .rrp-srow-l > :not(small) { opacity: .45; }
+.rrp-srow.is-disabled .rrp-srow-l { color: color-mix(in srgb, var(--font-color) 45%, transparent); }
+/* Switch */
+.rrp-sw {
+  position: relative; flex-shrink: 0;
+  width: 44px; height: 26px; border-radius: 13px;
+  background: color-mix(in srgb, var(--font-color) 16%, transparent);
+  transition: background .18s;
+}
+.rrp-sw::after {
+  content: ''; position: absolute; top: 3px; left: 3px;
+  width: 20px; height: 20px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .25);
+  transition: left .18s cubic-bezier(.32, .72, 0, 1);
+}
+.rrp-srow.on .rrp-sw { background: var(--secondary-color); }
+.rrp-srow.on .rrp-sw::after { left: 21px; }
+.rrp-srow.shake, .rrp-srow.is-disabled.shake { animation: rrpShake .4s ease; }
+@keyframes rrpShake { 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
+/* Your study: four in a row */
+.rrp-study-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.rrp-study-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 2px 0; background: none; border: 0; cursor: pointer;
+  color: var(--font-color); font: inherit; font-size: .72rem; font-weight: 800; line-height: 1.15;
+  text-align: center; -webkit-tap-highlight-color: transparent;
+}
+.rrp-study-btn .rrp-ico { width: 50px; height: 50px; border-radius: 16px; }
+.rrp-study-btn .rrp-ico .material-symbols-outlined { font-size: 25px; }
+.rrp-study-btn:active .rrp-ico { transform: scale(.94); }
+/* Language */
+.rrp-card .rrp-seg { margin: 0; border: 0; border-radius: 14px; background: color-mix(in srgb, var(--font-color) 6%, transparent); }
+.rrp-card .rrp-seg-btn { padding: 9px 4px; border-radius: 11px; font-size: .88rem; font-weight: 800; font-family: inherit; }
+.rrp-card .rrp-seg-btn.on { background: var(--card-solid-color); color: var(--secondary-color); box-shadow: 0 1px 6px rgba(0, 0, 0, .12); }
+html.is-dark .rrp-card .rrp-seg-btn.on { background: color-mix(in srgb, var(--secondary-color) 30%, var(--card-solid-color)); color: #fff; }
+/* Reader mode: text size + font picker inside cards */
+.rrp-card .rrp-fontsize { padding: 2px 2px 4px; }
+.rrp-card .rrp-fontpicker { padding: 0 0 2px; }
+.rrp-card .rrp-fs-btn { background: color-mix(in srgb, var(--font-color) 5%, var(--card-solid-color)); }

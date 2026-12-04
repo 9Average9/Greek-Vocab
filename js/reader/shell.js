@@ -843,8 +843,6 @@ function _syncRhemaFontSheetPick() {
 function openRhemaReaderPanel() {
   const ov = document.getElementById('rhemaReaderPanelOverlay');
   if (!ov) return;
-  const title = document.getElementById('rrpMainTitle');
-  if (title) title.textContent = _rhemaReadMode ? 'Reader' : 'Study tools';
   _renderRhemaPanelMain();
   showReaderPanelSection('main');
   _rhemaNapAway();
@@ -880,6 +878,7 @@ function _renderRhemaPanelMain() {
   const el = document.getElementById('rrpMainBody');
   if (!el) return;
   el.innerHTML = (_rhemaReadMode ? _rhemaReadPanelHtml() : _rhemaStudyPanelHtml()) + '<div class="rrp-guide-room" aria-hidden="true"></div>';
+  _rhemaSyncPanelHeader();
   _renderRhemaReaderFontList();
   _syncRhemaReaderFontSizeUi();
 }
