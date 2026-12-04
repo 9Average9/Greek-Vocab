@@ -343,9 +343,11 @@ function initRhemaVerseSwipe() {
         _rhemaSetChromeHidden(false);
         return;
       }
-      if (max < area.clientHeight * 0.75 || y >= max - 80) {
-        // Short content, or the end of the chapter: hiding the bars there
-        // gains nothing and they're about to be needed for navigation.
+      if (max < 140 || y >= max - 80) {
+        // Almost nothing to scroll, or the end of the chapter: hiding the bars
+        // there gains nothing and they're about to be needed for navigation.
+        // (This used to need 3/4 of a screen of extra text, so chapters a bit
+        // longer than the screen never hid the bars: it felt random.)
         return;
       }
       // Deliberate-motion gate: the bars only toggle after ~28px of travel in
