@@ -541,7 +541,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.692";
+const APP_VERSION = "3.0.693";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -564,6 +564,10 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.693 — Reference in the top bar</div>
+<ul>
+<li>The book and chapter now sit in the top bar where “Rhēma” was. Tap it to go anywhere. Long names like “1 Thessalonians 5” shrink to fit, so they are never cut off.</li><li>The Bible version chip sits next to search. The separate row of pills under the bar is gone, so the scroll handle on the side is no longer covered.</li>
+</ul>
 <div class="un-version-label">v3.0.692 — Top bar hides reliably</div>
 <ul>
 <li>Scrolling down now hides the reader's top bar in shorter chapters too. Before, chapters only a little longer than the screen kept it showing.</li>

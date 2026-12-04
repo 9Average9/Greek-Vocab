@@ -135,7 +135,12 @@ function _syncRhemaChapterUi() {
     versionBtn.title = `Bible version: ${_rhemaReaderVersion()}. Tap to choose another version.`;
   }
   if (versionLabel) versionLabel.textContent = _rhemaReaderVersion();
+  const hdrVer = document.getElementById('rhemaHdrVersionLabel');
+  if (hdrVer) hdrVer.textContent = _rhemaReaderVersion();
+  const hdrVerBtn = document.getElementById('rhemaHdrVersionBtn');
+  if (hdrVerBtn) hdrVerBtn.title = `Bible version: ${_rhemaReaderVersion()}. Tap to choose another version.`;
   document.getElementById('rhemaVersePillBtn')?.classList.toggle('hidden', _rhemaFullChapter);
+  document.getElementById('rhemaHdrVerseBtn')?.classList.toggle('hidden', _rhemaFullChapter);
   _syncRhemaLxxBtn();
 }
 
@@ -337,8 +342,17 @@ function syncRhemaPicker() {
   const bookName = _rhemaBookName(_rhemaBook);
   const b = document.getElementById('rhemaPillBook');
   const v = document.getElementById('rhemaPillVerse');
-  if (b) b.textContent = _rhemaIntroMode ? `${bookName} · Intro` : `${bookName} ${_rhemaChapter}`;
+  const ref = _rhemaIntroMode ? `${bookName} · Intro` : `${bookName} ${_rhemaChapter}`;
+  if (b) b.textContent = ref;
   if (v) v.textContent = 'v' + _rhemaVerse;
+  // The top bar shows where you are (it replaced the reference row).
+  const t = document.getElementById('rhemaTitleMain');
+  if (t && t.textContent !== ref) {
+    t.textContent = ref;
+    if (typeof _rhemaFitTitle === 'function') _rhemaFitTitle();
+  }
+  const hv = document.getElementById('rhemaHdrVerseLabel');
+  if (hv) hv.textContent = 'v' + _rhemaVerse;
 }
 
 function openRhemaBookPicker() {

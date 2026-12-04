@@ -295,14 +295,10 @@ function _rhemaStopStudyListeners() {
 function _syncRhemaStudyHeader() {
   const main = document.getElementById('rhemaTitleMain');
   const sub = document.getElementById('rhemaTitleSub');
-  if (_studySandboxId && _activeSandboxStudy) {
-    if (main) main.textContent = _activeSandboxStudy.name || 'Study';
-    if (sub) sub.textContent = 'Study';
-  } else {
-    if (main) main.textContent = 'Rhēma';
-    // Just the name on the reader; the empty line under it is hidden.
-    if (sub) sub.textContent = '';
-  }
+  // The title is the book and chapter (syncRhemaPicker keeps it current); in a
+  // study, the study's name sits under it. Otherwise that line is hidden.
+  if (sub) sub.textContent = _studySandboxId && _activeSandboxStudy ? (_activeSandboxStudy.name || 'Study') : '';
+  if (main && typeof syncRhemaPicker === 'function' && _rhemaData?.()) syncRhemaPicker();
 }
 function _syncRhemaStudyPill() {} // the Studies pill is retired
 

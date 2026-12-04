@@ -172,11 +172,26 @@ function _ssNapPlace() {
 
 // Sit just right of the title text, leaning on it; hide if the header
 // buttons leave no room.
+// Long references ("1 Thessalonians 5") step the title down in size until the
+// whole book name and chapter fit; they are never cut off with "…".
+function _rhemaFitTitle() {
+  const t = document.getElementById('rhemaTitleMain');
+  if (!t || !t.closest('.rhema-title-ref') || !t.offsetParent) return;
+  t.style.fontSize = '';
+  let size = parseFloat(getComputedStyle(t).fontSize) || 20;
+  while (t.scrollWidth > t.clientWidth + 1 && size > 9) {
+    size -= 0.5;
+    t.style.fontSize = size + 'px';
+  }
+}
+
 function _rhemaNapPlace() {
+  _rhemaFitTitle();
   const g = _rhemaNapEl();
   if (!g) return;
   const header = g.closest('.rhema-header');
-  const title = document.getElementById('rhemaTitleMain');
+  // Lean on the whole reference button (text and its arrow).
+  const title = document.getElementById('rhemaTitleRef') || document.getElementById('rhemaTitleMain');
   const sub = document.getElementById('rhemaTitleSub');
   const actions = header?.querySelector('.rhema-header-actions');
   if (window.RHEMA_MV_SLOT || !header || !title || !title.offsetParent) { g.classList.remove('placed'); return; }
@@ -217,7 +232,7 @@ function _rhemaNapInit() {
   if (typeof ResizeObserver !== 'undefined' && header) {
     const ro = new ResizeObserver(() => _rhemaNapPlace());
     ro.observe(header);
-    header.querySelectorAll('.rhema-title-block, .rhema-header-actions, #rhemaTitleMain').forEach(el => ro.observe(el));
+    header.querySelectorAll('.rhema-title-block, .rhema-header-actions, #rhemaTitleRef').forEach(el => ro.observe(el));
   }
   const block = header?.querySelector('.rhema-title-block');
   if (block && typeof MutationObserver !== 'undefined') new MutationObserver(() => _rhemaNapPlace()).observe(block, { childList: true, subtree: true, characterData: true });
