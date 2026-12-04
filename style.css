@@ -114,9 +114,8 @@ body {
   aspect-ratio: 1 / 1;
 }
 
-/* The progress ring sits behind the icon artwork so the open Bible overlaps
-   the ring's lower edge, exactly like the app icon. */
-.app-launch-emblem .app-launch-ring-svg,
+/* Just the app icon: the launch is quick enough that it needs no progress ring
+   or status line. */
 .app-launch-emblem .app-launch-emblem-art {
   position: absolute;
   inset: 0;
@@ -129,22 +128,6 @@ body {
   object-fit: contain;
 }
 
-.app-launch-status {
-  position: relative;
-  z-index: 3;
-  margin-top: 30px;
-  width: min(72vw, 360px);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  text-align: center;
-  color: color-mix(in srgb, var(--font-color) 82%, transparent);
-  font-size: 0.82rem;
-  font-weight: 900;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
 
 /* Status bar background — solid bar behind iOS status bar so content never bleeds under the notch */
 #statusBarBg {
@@ -33888,7 +33871,6 @@ body.dark .rhema-wbw-tab.on, html.dark .rhema-wbw-tab.on { background: color-mix
 .wbw-key-own { font-weight: 700; text-decoration: underline dotted #d97706; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 /* Launch bar in dark mode: the icon's blue, so it shows against the dark sky. */
 html.dark #appLaunchRing, body.dark #appLaunchRing { stroke: #6cb8f5; }
-html.dark .app-launch-ring-track, body.dark .app-launch-ring-track { stroke: #ffffff; stroke-opacity: .12; }
 .gn-re-ready .material-symbols-outlined { color: #2e9d57; --font-color: #2e9d57; font-size: 22px; }
 .gn-re-tip .material-symbols-outlined { color: var(--gn-acc); --font-color: var(--gn-acc); font-size: 20px; }
 .gn-re-good .material-symbols-outlined { color: #2e9d57; --font-color: #2e9d57; font-size: 22px; }
