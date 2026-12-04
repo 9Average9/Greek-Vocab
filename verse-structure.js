@@ -943,6 +943,7 @@ const VS_LS_BLOCK_CAP_PFX = 'vs_blockcap2_'; // + trans → learned per-version 
 const _vsChapterMem = new Map();      // "TRANS|BOOK|CH" → { verseNum: text }
 const _vsChapterInFlight = new Map(); // block fetches keyed by target chapter
 const _vsIdbKnownKeys = new Set();    // chapter keys known to exist in IndexedDB
+let _vsDbOk = false;                  // true once IndexedDB opened (chapters persist)
 let _vsDbPromise = null;
 
 function _vsDb() {
@@ -960,13 +961,17 @@ function _vsDb() {
       };
       req.onsuccess = () => {
         const db = req.result;
+        _vsDbOk = true;
         // Load the key registry once so the window builder can skip chapters
-        // already on-device without an async round trip per chapter.
+        // already on-device without an async round trip per chapter. Resolve
+        // only after it has loaded: a whole-version download (or the picker's
+        // "saved" count) that checked the registry before this finished saw
+        // saved chapters as missing.
         try {
           const tx = db.transaction('chapters', 'readonly').objectStore('chapters').getAllKeys();
-          tx.onsuccess = () => (tx.result || []).forEach((k) => _vsIdbKnownKeys.add(String(k)));
-        } catch {}
-        resolve(db);
+          tx.onsuccess = () => { (tx.result || []).forEach((k) => _vsIdbKnownKeys.add(String(k))); resolve(db); };
+          tx.onerror = () => resolve(db);
+        } catch { resolve(db); }
       };
       req.onerror = () => resolve(null);
     } catch { resolve(null); }
@@ -1307,6 +1312,9 @@ function _vsRemapChapters(info, own) {
 // Recent failed block fetches ("TRANS|BOOK|CH" → timestamp) so a render loop
 // can't hammer the API retrying a chapter that just failed.
 const _vsChapterFailAt = new Map();
+// Successful responses that still did not contain the chapter ("TRANS|BOOK|CH"
+// → count). Repeated ones mean the version itself lacks that chapter.
+const _vsChapterEmptyOk = new Map();
 
 // Fetches the block containing targetCh. One network call caches many chapters.
 async function _vsFetchChapterBlock(trans, book, targetCh) {
@@ -1375,6 +1383,8 @@ async function _vsFetchChapterBlock(trans, book, targetCh) {
         try { localStorage.setItem(VS_LS_BLOCK_CAP_PFX + trans, String(Math.max(30, versesGot))); } catch {}
       }
       const result = _vsChapterFromMemory(trans, book, targetCh);
+      if (result) _vsChapterEmptyOk.delete(flightKey);
+      else _vsChapterEmptyOk.set(flightKey, (_vsChapterEmptyOk.get(flightKey) || 0) + 1);
       // Back off only on a truly empty response; if the call cached SOME
       // chapters (e.g. truncation ate the target), the immediate retry's
       // window starts at the target and will land it.
@@ -1571,39 +1581,165 @@ function _vsBooksForTrans(trans) {
   return order.filter(b => _vsBookInScope(trans, b) && _vsChapterList(b).length);
 }
 
+// Chapters a version does not have at all (the API answers, but never with
+// that chapter). Kept so a download can finish instead of chasing them.
+const VS_LS_ABSENT = 'vs_absent_chapters';
+function _vsAbsentAll() {
+  try { return JSON.parse(localStorage.getItem(VS_LS_ABSENT) || '{}') || {}; } catch { return {}; }
+}
+function _vsMarkAbsent(key) {
+  const trans = key.split('|')[0];
+  const all = _vsAbsentAll();
+  const list = new Set(all[trans] || []);
+  list.add(key);
+  all[trans] = [...list];
+  try { localStorage.setItem(VS_LS_ABSENT, JSON.stringify(all)); } catch {}
+}
+
+// "Saved" means stored on the device (IndexedDB), not just held in memory for
+// this session: a chapter whose write failed used to count as downloaded until
+// the app restarted, then the version showed as part-downloaded again.
+function _vsChapterSaved(trans, book, ch) {
+  const key = _vsChapterKey(trans, book, ch);
+  if (_vsIdbKnownKeys.has(key)) return true;
+  if (!_vsDbOk && _vsChapterMem.has(key)) return true; // no IndexedDB here: memory is all there is
+  return (_vsAbsentAll()[trans] || []).includes(key);
+}
+
 function _vsVersionCacheStats(trans) {
   let total = 0, cached = 0;
+  const absent = new Set(_vsAbsentAll()[trans] || []);
   for (const b of _vsBooksForTrans(trans)) {
     for (const ch of _vsChapterList(b)) {
       total++;
-      if (_vsChapterKnownCached(trans, b, String(ch))) cached++;
+      const key = _vsChapterKey(trans, b, String(ch));
+      if (_vsIdbKnownKeys.has(key) || absent.has(key) || (!_vsDbOk && _vsChapterMem.has(key))) cached++;
     }
   }
   return { cached, total };
 }
 
+let _vsSleep = (ms) => new Promise(r => setTimeout(r, ms)); // (tests shorten the waits)
+
+// Wait while the app is in the background or the phone is offline. iOS pauses
+// a backgrounded web app and its requests fail; carrying on would mark chapter
+// after chapter as failed. Polls as a backstop in case an event is missed.
+async function _vsWaitUsable() {
+  const usable = () => !(typeof document !== 'undefined' && document.hidden) &&
+    !(typeof navigator !== 'undefined' && navigator.onLine === false);
+  while (!usable()) await _vsSleep(1500);
+}
+
+// Fetch and STORE one chapter, retrying with short waits. True when it is on
+// the device (or known to be missing from this version).
+async function _vsBulkSaveChapter(trans, book, ch) {
+  const key = _vsChapterKey(trans, book, ch);
+  for (let attempt = 0; attempt < 4; attempt++) {
+    if (_vsChapterSaved(trans, book, ch)) return true;
+    if (_vsTransLimited(trans)) return false;
+    await _vsWaitUsable();
+    _vsChapterFailAt.delete(key); // the 60-second cooldown is for the reader, not a download
+    let verses = null;
+    try { verses = await _vsEnsureChapter(trans, book, ch); } catch {}
+    if (verses) {
+      if (!_vsDbOk) return true;
+      if (!_vsIdbKnownKeys.has(key)) await _vsDbPut(key, verses);
+      if (_vsIdbKnownKeys.has(key)) return true;
+    } else if ((_vsChapterEmptyOk.get(key) || 0) >= 3) {
+      _vsMarkAbsent(key);
+      return true;
+    }
+    await _vsSleep(700 * (attempt + 1));
+  }
+  return _vsChapterSaved(trans, book, ch);
+}
+
+// Downloads every chapter of a version to the device. Keeps going through
+// failed requests, app switches and dropped connections: missed chapters are
+// retried in further passes until all are saved. Gives up only when a pass
+// saves nothing at all several times running (or the API limit is hit).
+// Resolves true when every chapter is on the device.
 async function _vsDownloadWholeVersion(trans, onProgress) {
   // Streaming-only versions (ESV) may not be saved to the device — no bulk download.
   if (_vsBulkTrans || !VS_API_TRANSLATIONS.includes(trans) || VS_VERSION_INFO[trans]?.stream) return false;
   _vsBulkTrans = trans;
   try {
-    await _vsDb(); // wake IndexedDB so the cached-chapter registry is loaded
-    for (const book of _vsBooksForTrans(trans)) {
-      for (const ch of _vsChapterList(book).map(String)) {
-        if (_vsIsApiLimited()) return false;
-        if (_vsChapterKnownCached(trans, book, ch)) continue;
-        await _vsEnsureChapter(trans, book, ch);
+    try { if (typeof navigator !== 'undefined') navigator.storage?.persist?.(); } catch {}
+    await _vsDb(); // wake IndexedDB so the saved-chapter registry is loaded
+    const chapters = [];
+    for (const book of _vsBooksForTrans(trans)) for (const ch of _vsChapterList(book)) chapters.push([book, String(ch)]);
+    let idlePasses = 0;
+    for (;;) {
+      const missing = chapters.filter(([b, c]) => !_vsChapterSaved(trans, b, c));
+      if (!missing.length) return true;
+      if (_vsTransLimited(trans) || idlePasses >= 4) return false;
+      let saved = 0;
+      for (const [book, ch] of missing) {
+        if (_vsChapterSaved(trans, book, ch)) continue; // a neighbor's block brought it in
+        if (_vsTransLimited(trans)) return false;
+        if (await _vsBulkSaveChapter(trans, book, ch)) saved++;
         if (onProgress) onProgress(_vsVersionCacheStats(trans));
       }
+      idlePasses = saved ? 0 : idlePasses + 1;
+      if (!saved) await _vsSleep(3000 * idlePasses);
     }
-    return _vsVersionCacheStats(trans).cached >= _vsVersionCacheStats(trans).total;
   } finally { _vsBulkTrans = null; }
 }
 
+// ── Download queue ────────────────────────────────────────────────────────────
+// A download the user starts is remembered until it finishes, so closing the
+// app or losing signal never leaves a version half-saved: the next launch
+// picks it back up. Versions tapped while another downloads wait their turn.
+const VS_LS_BULK_QUEUE = 'vs_bulk_queue';
+function _vsBulkQueue() {
+  try { const q = JSON.parse(localStorage.getItem(VS_LS_BULK_QUEUE) || '[]'); return Array.isArray(q) ? q : []; } catch { return []; }
+}
+function _vsBulkQueueSet(q) {
+  try { localStorage.setItem(VS_LS_BULK_QUEUE, JSON.stringify(q)); } catch {}
+}
+function _vsBulkEmit(code, state, stats) {
+  try {
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+      window.dispatchEvent(new CustomEvent('vs-bulk', { detail: { code, state, stats: stats || _vsVersionCacheStats(code) } }));
+    }
+  } catch {}
+}
+let _vsBulkRunning = null;
+function _vsQueueWholeVersion(code) {
+  const q = _vsBulkQueue();
+  if (!q.includes(code)) { q.push(code); _vsBulkQueueSet(q); }
+  _vsBulkEmit(code, _vsBulkTrans === code ? 'downloading' : 'queued');
+  return _vsRunBulkQueue();
+}
+function _vsBulkState(code) {
+  if (_vsBulkTrans === code) return 'downloading';
+  return _vsBulkQueue().includes(code) ? 'queued' : '';
+}
+function _vsRunBulkQueue() {
+  if (_vsBulkRunning) return _vsBulkRunning;
+  _vsBulkRunning = (async () => {
+    try {
+      for (;;) {
+        const q = _vsBulkQueue().filter(c => VS_API_TRANSLATIONS.includes(c) && !VS_VERSION_INFO[c]?.stream);
+        if (!q.length) { _vsBulkQueueSet([]); return; }
+        const code = q[0];
+        if (_vsTransLimited(code)) { _vsBulkEmit(code, 'limited'); return; } // resumes on a later launch
+        _vsBulkEmit(code, 'downloading');
+        const done = await _vsDownloadWholeVersion(code, (stats) => _vsBulkEmit(code, 'downloading', stats));
+        if (!done && _vsTransLimited(code)) { _vsBulkEmit(code, 'limited'); return; }
+        _vsBulkQueueSet(_vsBulkQueue().filter(c => c !== code));
+        _vsBulkEmit(code, done ? 'done' : 'failed');
+      }
+    } finally { _vsBulkRunning = null; }
+  })();
+  return _vsBulkRunning;
+}
+
 // Warm the IndexedDB registry shortly after launch so cache stats are accurate
-// the first time a picker renders.
+// the first time a picker renders, then resume any unfinished download.
 if (typeof indexedDB !== 'undefined' && typeof setTimeout !== 'undefined') {
   setTimeout(() => { try { _vsDb(); } catch {} }, 2500);
+  setTimeout(() => { try { if (_vsBulkQueue().length) _vsRunBulkQueue(); } catch {} }, 6000);
 }
 
 // Drop translation chips for versions not in the registry — the ESV chip ships

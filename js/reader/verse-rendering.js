@@ -799,71 +799,119 @@ function toggleRhemaEnglish() {
 // The old MSB<->BSB toggle now opens the full version picker.
 function toggleRhemaEnglishVersion() { openRhemaVersionPicker(); }
 
-let _rhemaVerSheetTab = 'main'; // 'main' | 'more'
+let _rhemaVerSheetTab = 'main'; // 'main' | 'more' | 'study'
 
-// Download-whole-version control shown beside each API version. States:
-// idle (download icon) → active (live percent) → done (pin icon).
-function _rhemaVerDlHtml(code) {
-  // Streaming-only versions (ESV) may not be saved to the device — no control.
-  if (typeof VS_VERSION_INFO !== 'undefined' && VS_VERSION_INFO[code]?.stream) return '';
-  if (typeof _vsVersionCacheStats !== 'function') return '';
-  const stats = _vsVersionCacheStats(code);
-  if (!stats.total) return '';
-  if (stats.cached >= stats.total) {
-    return `<span class="rhema-ver-dl done" title="Saved on this device"><span class="material-symbols-outlined">offline_pin</span></span>`;
+// ── Version picker ──────────────────────────────────────────────────────────
+// Picture header, Versions / More / Study tabs, and one card per version: a
+// badge with its abbreviation, the full name, a line saying where it reads
+// from (built in, saved on the phone, online, downloading…), and on the right
+// the current-version check or the download control. Downloads run through
+// the queue in verse-structure.js, which finishes the whole version on its own
+// and reports progress with 'vs-bulk' events that repaint the card live.
+const _rhemaVpIc = (n) => `<span class="material-symbols-outlined">${n}</span>`;
+
+function _rhemaVpInfo(code) {
+  const v = typeof VS_VERSION_INFO !== 'undefined' ? VS_VERSION_INFO[code] : null;
+  const limited = typeof _vsIsApiLimited === 'function' && _vsIsApiLimited();
+  const dis = !!v && !v.local && (typeof _vsTransLimited === 'function' ? _vsTransLimited(code) : limited);
+  const stats = v && !v.local && !v.stream && typeof _vsVersionCacheStats === 'function' ? _vsVersionCacheStats(code) : null;
+  const state = typeof _vsBulkState === 'function' ? _vsBulkState(code) : '';
+  const pct = stats && stats.total ? Math.floor(stats.cached / stats.total * 100) : 0;
+  const saved = !!stats && stats.total > 0 && stats.cached >= stats.total;
+  return { v, dis, stats, state, pct, saved };
+}
+
+function _rhemaVpStatusHtml(code) {
+  const { v, dis, state, pct, saved } = _rhemaVpInfo(code);
+  if (!v) return '';
+  const tags = (v.study ? '<em class="rhema-vp-chip">Study</em>' : '') +
+    (v.scope ? `<em class="rhema-vp-chip">${v.scope === 'nt' ? 'NT only' : 'OT only'}</em>` : '');
+  let line;
+  if (v.local) line = `${_rhemaVpIc('smartphone')}Built in`;
+  else if (dis) line = `${_rhemaVpIc('block')}Unavailable right now`;
+  else if (v.stream) line = `${_rhemaVpIc('cloud')}Reads online only`;
+  else if (saved) line = `${_rhemaVpIc('offline_pin')}Saved on your phone`;
+  else if (state === 'downloading') line = `${_rhemaVpIc('downloading')}Downloading… ${pct}%`;
+  else if (state === 'queued') line = `${_rhemaVpIc('schedule')}Waiting to download`;
+  else line = `${_rhemaVpIc('cloud')}Reads online${pct ? ` · ${pct}% saved` : ''} · tap ↓ to save`;
+  return `<span class="rhema-vp-status">${line}</span>${tags}`;
+}
+
+function _rhemaVpRightHtml(code, cur) {
+  const { v, dis, state, pct, saved } = _rhemaVpInfo(code);
+  if (!v) return '';
+  if (code === cur) return `<span class="rhema-vp-ok">${_rhemaVpIc('check')}</span>`;
+  if (v.local || v.stream || dis) return '';
+  if (saved) return `<span class="rhema-vp-saved" title="Saved on this device">${_rhemaVpIc('offline_pin')}</span>`;
+  if (state === 'downloading' || state === 'queued') {
+    const C = 94.25; // 2πr, r = 15
+    const off = C * (1 - (state === 'queued' ? 0 : pct / 100));
+    return `<span class="rhema-vp-ring${state === 'queued' ? ' queued' : ''}" title="${state === 'queued' ? 'Waiting to download' : 'Downloading'}">
+      <svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" class="trk"/><circle cx="18" cy="18" r="15" class="bar" style="stroke-dasharray:${C};stroke-dashoffset:${off.toFixed(1)}"/></svg>
+      <span class="rhema-vp-ring-txt">${state === 'queued' ? _rhemaVpIc('schedule') : pct}</span></span>`;
   }
-  const active = typeof _vsBulkTrans !== 'undefined' && _vsBulkTrans === code;
-  const pct = Math.floor(stats.cached / stats.total * 100);
-  return `<span class="rhema-ver-dl${active ? ' active' : ''}" id="rhemaVerDl-${code}" role="button" title="Download the whole version to this device"
-    onclick="event.stopPropagation(); rhemaDownloadWholeVersion('${code}')">${active ? pct + '%' : '<span class="material-symbols-outlined">download_for_offline</span>'}</span>`;
+  return `<span class="rhema-vp-dl" role="button" aria-label="Download ${code} to this phone" title="Download the whole version to this phone"
+    onclick="event.stopPropagation(); rhemaDownloadWholeVersion('${code}')">${_rhemaVpIc('download')}</span>`;
+}
+
+function _rhemaVersionOptHtml(v, cur) {
+  const { dis } = _rhemaVpInfo(v.code);
+  const long = v.code.length > 4 ? ' long' : '';
+  return `<button class="rhema-vp-row${v.code === cur ? ' cur' : ''}" data-code="${v.code}" ${dis ? 'disabled' : ''} onclick="rhemaPickReaderVersion('${v.code}')">
+    <span class="rhema-vp-badge${long}">${v.code}</span>
+    <span class="rhema-vp-nm"><b>${v.name}</b><small class="rhema-vp-line">${_rhemaVpStatusHtml(v.code)}</small></span>
+    <span class="rhema-vp-right">${_rhemaVpRightHtml(v.code, cur)}</span>
+  </button>`;
+}
+
+// Repaint one card's status and right side (download progress, done, queued).
+function _rhemaVpRepaint(code) {
+  const row = document.querySelector(`#rhemaVersionSheet .rhema-vp-row[data-code="${code}"]`);
+  if (!row) return;
+  const cur = _rhemaReaderVersion();
+  const line = row.querySelector('.rhema-vp-line');
+  const right = row.querySelector('.rhema-vp-right');
+  if (line) line.innerHTML = _rhemaVpStatusHtml(code);
+  if (right) right.innerHTML = _rhemaVpRightHtml(code, cur);
+}
+
+if (typeof window !== 'undefined' && !window._rhemaVpBulkListener) {
+  window._rhemaVpBulkListener = true;
+  window.addEventListener('vs-bulk', (e) => {
+    const { code, state } = e.detail || {};
+    if (!code) return;
+    _rhemaVpRepaint(code);
+    if (typeof _showStudyToast !== 'function') return;
+    if (state === 'done') _showStudyToast(`${code} is fully saved on this phone`);
+    else if (state === 'failed') _showStudyToast(`${code} couldn’t finish downloading. Check your connection and tap ↓ to try again.`);
+    else if (state === 'limited') _showStudyToast(`Downloads are paused until the version limit resets. ${code} will finish then.`);
+  });
 }
 
 function rhemaDownloadWholeVersion(code) {
-  if (typeof _vsDownloadWholeVersion !== 'function') return;
-  if (typeof _vsBulkTrans !== 'undefined' && _vsBulkTrans) return; // one at a time
-  if (typeof _vsIsApiLimited === 'function' && _vsIsApiLimited()) return;
-  const el = () => document.getElementById('rhemaVerDl-' + code);
-  const paint = (stats) => {
-    const e = el();
-    if (!e) return;
-    e.classList.add('active');
-    e.textContent = Math.floor(stats.cached / Math.max(1, stats.total) * 100) + '%';
-  };
-  if (typeof _vsVersionCacheStats === 'function') paint(_vsVersionCacheStats(code));
-  if (typeof _showStudyToast === 'function') _showStudyToast(`Downloading ${code} — you can keep using the app`);
-  _vsDownloadWholeVersion(code, paint).then((done) => {
-    const e = el();
-    if (e) {
-      e.classList.remove('active');
-      if (done) { e.classList.add('done'); e.innerHTML = '<span class="material-symbols-outlined">offline_pin</span>'; }
-      else e.innerHTML = '<span class="material-symbols-outlined">download_for_offline</span>';
-    }
-    if (done && typeof _showStudyToast === 'function') _showStudyToast(`${code} is fully saved on this device`);
-  }).catch(() => {});
+  if (typeof _vsQueueWholeVersion !== 'function') return;
+  if (typeof _vsTransLimited === 'function' && _vsTransLimited(code)) return;
+  const busy = typeof _vsBulkTrans !== 'undefined' && _vsBulkTrans && _vsBulkTrans !== code;
+  _vsQueueWholeVersion(code);
+  _rhemaVpRepaint(code);
+  if (typeof _showStudyToast === 'function') {
+    _showStudyToast(busy ? `${code} will download next` : `Downloading ${code}. You can keep using the app.`);
+  }
 }
 
-function _rhemaVersionOptHtml(v, cur, limited) {
-  // ESV's daily Crossway limit is independent of api.bible's monthly one.
-  const dis = !v.local && (typeof _vsTransLimited === 'function' ? _vsTransLimited(v.code) : limited);
-  const tags =
-    (v.study ? '<em class="rhema-ver-tag rhema-ver-tag-study">Study</em>' : '') +
-    (v.stream ? '<em class="rhema-ver-tag">Online</em>' : '') +
-    (v.scope ? `<em class="rhema-ver-tag">${v.scope === 'nt' ? 'New Testament' : 'Old Testament'}</em>` : '');
-  return `<button class="rhema-cmp-ver-opt${v.code === cur ? ' active' : ''}" ${dis ? 'disabled' : ''} onclick="rhemaPickReaderVersion('${v.code}')">
-    <span><span class="rhema-ver-abbr">${v.code}${tags}</span><small class="rhema-ver-note">${v.name}${dis ? ' — unavailable right now' : ''}</small></span>
-    <span class="rhema-ver-optright">${v.code === cur ? '<span class="material-symbols-outlined">check</span>' : ''}${v.local || dis ? '' : _rhemaVerDlHtml(v.code)}</span>
-  </button>`;
+function _rhemaVpList(tab) {
+  const all = typeof VS_VERSIONS !== 'undefined' ? VS_VERSIONS : [];
+  if (tab === 'study') return all.filter(v => v.study);
+  return all.filter(v => !!v.more === (tab === 'more'));
 }
 
 function openRhemaVersionPicker(tab) {
   closeRhemaSheet?.();
   const cur = _rhemaReaderVersion();
-  if (tab === 'main' || tab === 'more') _rhemaVerSheetTab = tab;
+  if (tab === 'main' || tab === 'more' || tab === 'study') _rhemaVerSheetTab = tab;
   else _rhemaVerSheetTab = (typeof VS_VERSION_INFO !== 'undefined' && VS_VERSION_INFO[cur]?.more) ? 'more' : 'main';
-  const limited = typeof _vsIsApiLimited === 'function' && _vsIsApiLimited();
-  const all = typeof VS_VERSIONS !== 'undefined' ? VS_VERSIONS : [];
-  const list = all.filter(v => !!v.more === (_rhemaVerSheetTab === 'more'));
   let sheet = document.getElementById('rhemaVersionSheet');
+  const fresh = !sheet;
   if (!sheet) {
     sheet = document.createElement('div');
     sheet.id = 'rhemaVersionSheet';
@@ -871,15 +919,54 @@ function openRhemaVersionPicker(tab) {
     sheet.addEventListener('click', (e) => { if (e.target === sheet) closeRhemaVersionPicker(); });
     document.body.appendChild(sheet);
   }
-  sheet.innerHTML = `<div class="rhema-cmp-ver-card rhema-ver-card-scroll">
-    <div class="rhema-cmp-ver-title">Bible Version</div>
-    <div class="rhema-ver-tabs">
-      <button class="rhema-ver-tab${_rhemaVerSheetTab === 'main' ? ' active' : ''}" onclick="openRhemaVersionPicker('main')">Versions</button>
-      <button class="rhema-ver-tab${_rhemaVerSheetTab === 'more' ? ' active' : ''}" onclick="openRhemaVersionPicker('more')">Additional versions</button>
-    </div>
-    ${list.map(v => _rhemaVersionOptHtml(v, cur, limited)).join('')}
-  </div>`;
+  const tabBtn = (t, icon, label) => `<button type="button" role="tab" aria-selected="${_rhemaVerSheetTab === t}" class="rhema-vp-tab${_rhemaVerSheetTab === t ? ' active' : ''}" onclick="openRhemaVersionPicker('${t}')">${_rhemaVpIc(icon)}${label}</button>`;
+  const list = _rhemaVpList(_rhemaVerSheetTab);
+  const card = sheet.querySelector('.rhema-vp-card');
+  const body = `<div class="rhema-vp-tabs" role="tablist">${tabBtn('main', 'menu_book', 'Versions')}${tabBtn('more', 'library_books', 'More')}${tabBtn('study', 'school', 'Study')}</div>
+    <div class="rhema-vp-list">${list.map(v => _rhemaVersionOptHtml(v, cur)).join('')}</div>`;
+  if (card) {
+    // Switching tabs: keep the header, swap the tabs and list.
+    card.querySelector('.rhema-vp-body').innerHTML = body;
+  } else {
+    sheet.innerHTML = `<div class="rhema-cmp-ver-card rhema-vp-card" onclick="event.stopPropagation()">
+      <div class="rhema-vp-hero">
+        <img alt="" aria-hidden="true" class="rhema-vp-hero-img" decoding="async" src="assets/reader/version-picker-hero.webp">
+        <span class="rhema-vp-handle"></span>
+        <div class="rhema-vp-hero-text">${_rhemaVpIc('auto_stories')}<div class="rhema-vp-hero-words"><span class="rhema-vp-title">Versions</span><span class="rhema-vp-sub">Choose how you<br>read Scripture</span></div></div>
+      </div>
+      <div class="rhema-vp-body">${body}</div>
+    </div>`;
+    _rhemaVpInitSwipe(sheet);
+  }
+  if (fresh) void sheet.offsetHeight;
   requestAnimationFrame(() => sheet.classList.add('open'));
+  // The current version's card in view when the list is long.
+  requestAnimationFrame(() => {
+    const listEl = sheet.querySelector('.rhema-vp-list');
+    const curRow = listEl?.querySelector('.rhema-vp-row.cur');
+    if (listEl) listEl.scrollTop = curRow ? Math.max(0, curRow.offsetTop - 8) : 0;
+  });
+}
+
+// Swipe the picture header down to close (there is no X).
+function _rhemaVpInitSwipe(sheet) {
+  const hero = sheet.querySelector('.rhema-vp-hero');
+  const card = sheet.querySelector('.rhema-vp-card');
+  if (!hero || !card) return;
+  let y0 = 0, dy = 0, on = false;
+  hero.addEventListener('touchstart', (e) => { y0 = e.touches[0].clientY; dy = 0; on = true; card.style.transition = 'none'; }, { passive: true });
+  hero.addEventListener('touchmove', (e) => {
+    if (!on) return;
+    dy = e.touches[0].clientY - y0;
+    if (dy > 0) { e.preventDefault(); card.style.transform = `translateY(${dy}px)`; }
+  }, { passive: false });
+  hero.addEventListener('touchend', () => {
+    if (!on) return;
+    on = false;
+    card.style.transition = '';
+    card.style.transform = '';
+    if (dy > 80) closeRhemaVersionPicker();
+  });
 }
 function closeRhemaVersionPicker() {
   document.getElementById('rhemaVersionSheet')?.classList.remove('open');

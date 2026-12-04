@@ -541,7 +541,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.694";
+const APP_VERSION = "3.0.695";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -564,6 +564,10 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.695 — New version picker and reliable downloads</div>
+<ul>
+<li>The Bible version picker has a new look: your picture of the guide reading, Versions / More / Study tabs, and each version as a card that says whether it's built in, saved on your phone or read online.</li><li>Downloading a version now finishes on its own. Dropped connections, switching apps or closing the app no longer stop it partway. It retries, picks back up when you return, and only says it's saved once every chapter is stored on your phone. Tapping a second version while one downloads puts it next in line.</li>
+</ul>
 <div class="un-version-label">v3.0.694 — New Select Book sheet</div>
 <ul>
 <li>Select Book has a new look: a picture header with the guide flying to the open Bible, All / OT / NT tabs, and books shown as cards, all in your theme colors.</li><li>The round clock button beside the tabs opens History, and History uses the same card style. Swipe down or tap outside to close. There is no X button any more.</li>

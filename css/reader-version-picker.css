@@ -1,0 +1,287 @@
+/* ── Rhēma version picker ──
+   Same family as Select Book (reader-book-picker.css): a picture header, a
+   rounded panel with tabs, and the versions as cards. Each card has a badge
+   with the abbreviation, the full name, a line saying where the text comes
+   from, and the check / download control. Colors come from the theme. */
+
+#rhemaVersionSheet .rhema-vp-card {
+  --vp-accent: var(--secondary-color);
+  --vp-bg: color-mix(in srgb, var(--secondary-color) 5%, var(--card-solid-color, var(--card-color)));
+  --vp-card: var(--card-solid-color, var(--card-color));
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: min(86svh, 780px);
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 28px 28px 0 0;
+  background: var(--vp-bg);
+  color: var(--font-color);
+  box-shadow: 0 -10px 34px rgba(0, 0, 0, 0.18);
+}
+
+/* Picture header: the guide reading, with the version pills on the right. */
+#rhemaVersionSheet .rhema-vp-hero {
+  position: relative;
+  flex: none;
+  height: 148px;
+  overflow: hidden;
+  touch-action: none;
+}
+#rhemaVersionSheet .rhema-vp-hero-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 100% 45%;
+  pointer-events: none;
+  user-select: none;
+}
+#rhemaVersionSheet .rhema-vp-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--vp-bg) 88%, transparent) 0%,
+    color-mix(in srgb, var(--vp-bg) 60%, transparent) 32%,
+    transparent 58%);
+  pointer-events: none;
+}
+html.is-dark #rhemaVersionSheet .rhema-vp-hero-img,
+body.dark #rhemaVersionSheet .rhema-vp-hero-img { filter: brightness(0.72) saturate(0.9); }
+html.is-dark #rhemaVersionSheet .rhema-vp-hero::before,
+body.dark #rhemaVersionSheet .rhema-vp-hero::before {
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--vp-bg) 92%, transparent) 0%,
+    color-mix(in srgb, var(--vp-bg) 70%, transparent) 36%,
+    transparent 64%);
+}
+#rhemaVersionSheet .rhema-vp-handle {
+  position: absolute;
+  z-index: 2;
+  top: 10px;
+  left: 50%;
+  width: 40px;
+  height: 5px;
+  margin-left: -20px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+}
+#rhemaVersionSheet .rhema-vp-hero-text {
+  position: absolute;
+  z-index: 2;
+  left: 18px;
+  top: 34px;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+#rhemaVersionSheet .rhema-vp-hero-text > .material-symbols-outlined {
+  margin-top: 2px;
+  font-size: 30px;
+  color: var(--vp-accent);
+}
+#rhemaVersionSheet .rhema-vp-hero-words { display: flex; flex-direction: column; gap: 3px; }
+#rhemaVersionSheet .rhema-vp-title {
+  font-family: 'Fraunces', Georgia, 'Times New Roman', serif;
+  font-size: 1.7rem;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  color: var(--font-color);
+}
+#rhemaVersionSheet .rhema-vp-sub {
+  font-size: 0.8rem;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  color: var(--muted-color);
+}
+
+/* The panel rises over the bottom of the picture. */
+#rhemaVersionSheet .rhema-vp-body {
+  position: relative;
+  z-index: 3;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin-top: -20px;
+  padding-top: 14px;
+  border-radius: 24px 24px 0 0;
+  background: var(--vp-bg);
+  box-shadow: 0 -6px 16px color-mix(in srgb, var(--vp-accent) 8%, transparent);
+}
+
+/* Versions / More / Study */
+#rhemaVersionSheet .rhema-vp-tabs {
+  display: flex;
+  gap: 8px;
+  padding: 0 16px 12px;
+  flex: none;
+}
+#rhemaVersionSheet .rhema-vp-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid color-mix(in srgb, var(--vp-accent) 12%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--vp-accent) 9%, var(--vp-card));
+  color: var(--font-color);
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+#rhemaVersionSheet .rhema-vp-tab .material-symbols-outlined { font-size: 19px; color: var(--vp-accent); }
+#rhemaVersionSheet .rhema-vp-tab.active {
+  border-color: transparent;
+  background: var(--vp-accent);
+  color: #fff;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--vp-accent) 32%, transparent);
+}
+#rhemaVersionSheet .rhema-vp-tab.active .material-symbols-outlined { color: #fff; }
+
+/* The versions, as cards. */
+#rhemaVersionSheet .rhema-vp-list {
+  position: relative; /* offsetTop of the current card is measured from here */
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 0 16px calc(28px + env(safe-area-inset-bottom, 0px));
+}
+#rhemaVersionSheet .rhema-vp-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: 0 0 8px;
+  padding: 10px 14px 10px 10px;
+  border: 1px solid color-mix(in srgb, var(--border-color) 55%, transparent);
+  border-radius: 14px;
+  background: var(--vp-card);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  color: var(--font-color);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+#rhemaVersionSheet .rhema-vp-row:active { background: color-mix(in srgb, var(--vp-accent) 10%, var(--vp-card)); }
+#rhemaVersionSheet .rhema-vp-row[disabled] { opacity: 0.5; cursor: default; }
+#rhemaVersionSheet .rhema-vp-row.cur {
+  border-color: color-mix(in srgb, var(--vp-accent) 50%, transparent);
+  background: color-mix(in srgb, var(--vp-accent) 7%, var(--vp-card));
+}
+#rhemaVersionSheet .rhema-vp-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 54px;
+  height: 44px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--vp-accent) 12%, var(--vp-card));
+  color: var(--vp-accent);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+#rhemaVersionSheet .rhema-vp-badge.long { font-size: 0.64rem; letter-spacing: 0; }
+#rhemaVersionSheet .rhema-vp-row.cur .rhema-vp-badge { background: var(--vp-accent); color: #fff; }
+#rhemaVersionSheet .rhema-vp-nm { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+#rhemaVersionSheet .rhema-vp-nm b {
+  font-size: 0.96rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#rhemaVersionSheet .rhema-vp-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--muted-color);
+}
+#rhemaVersionSheet .rhema-vp-status { display: inline-flex; align-items: center; gap: 4px; }
+#rhemaVersionSheet .rhema-vp-status .material-symbols-outlined { font-size: 14px; }
+#rhemaVersionSheet .rhema-vp-chip {
+  font-style: normal;
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--vp-accent) 12%, var(--vp-card));
+  color: var(--vp-accent);
+}
+
+/* Right side: current check, saved pin, download button, progress ring. */
+#rhemaVersionSheet .rhema-vp-right { display: inline-flex; align-items: center; flex: none; }
+#rhemaVersionSheet .rhema-vp-ok {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--vp-accent);
+  color: #fff;
+  box-shadow: 0 3px 8px color-mix(in srgb, var(--vp-accent) 35%, transparent);
+}
+#rhemaVersionSheet .rhema-vp-ok .material-symbols-outlined { font-size: 20px; }
+#rhemaVersionSheet .rhema-vp-saved { color: var(--vp-accent); opacity: 0.8; display: inline-flex; }
+#rhemaVersionSheet .rhema-vp-saved .material-symbols-outlined { font-size: 24px; }
+#rhemaVersionSheet .rhema-vp-dl {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--vp-accent) 38%, transparent);
+  color: var(--vp-accent);
+  cursor: pointer;
+}
+#rhemaVersionSheet .rhema-vp-dl:active { transform: scale(0.92); }
+#rhemaVersionSheet .rhema-vp-dl .material-symbols-outlined { font-size: 20px; }
+#rhemaVersionSheet .rhema-vp-ring {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  color: var(--vp-accent);
+}
+#rhemaVersionSheet .rhema-vp-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+#rhemaVersionSheet .rhema-vp-ring circle { fill: none; stroke-width: 3; }
+#rhemaVersionSheet .rhema-vp-ring .trk { stroke: color-mix(in srgb, var(--vp-accent) 18%, transparent); }
+#rhemaVersionSheet .rhema-vp-ring .bar { stroke: var(--vp-accent); stroke-linecap: round; transition: stroke-dashoffset 0.4s ease; }
+#rhemaVersionSheet .rhema-vp-ring-txt { position: relative; font-size: 0.62rem; font-weight: 800; }
+#rhemaVersionSheet .rhema-vp-ring-txt .material-symbols-outlined { font-size: 16px; }
+
+/* Dark mode: theme colors are pale there, so filled pieces use a deeper
+   shade to keep white labels readable. */
+html.is-dark #rhemaVersionSheet .rhema-vp-tab.active,
+body.dark #rhemaVersionSheet .rhema-vp-tab.active,
+html.is-dark #rhemaVersionSheet .rhema-vp-row.cur .rhema-vp-badge,
+body.dark #rhemaVersionSheet .rhema-vp-row.cur .rhema-vp-badge,
+html.is-dark #rhemaVersionSheet .rhema-vp-ok,
+body.dark #rhemaVersionSheet .rhema-vp-ok {
+  background: color-mix(in srgb, var(--vp-accent) 58%, #000);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
