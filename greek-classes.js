@@ -23,7 +23,9 @@
     quiz: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4.5" width="14" height="17" rx="2.5"/><path d="M9 4.5V3h6v1.5M8 11l1.6 1.6L12 10M14 11.5h2.5M8 16l1.6 1.6L12 15M14 16.5h2.5"/></svg>'
   };
   const LEAVES = [[24, 18, -30], [21, 32, -38], [20, 46, -44], [21, 60, -52], [25, 74, -60], [31, 86, -68], [38, 96, -76]];
-  const laurel = flip => `<svg class="gc-laurel${flip ? ' gc-flip' : ''}" viewBox="0 0 60 110" aria-hidden="true"><path class="gc-laurel-stem" d="M46 104C22 88 14 58 22 10"/>${LEAVES.map(([x, y, r]) => `<ellipse cx="${x - 7}" cy="${y}" rx="8" ry="3.6" transform="rotate(${r} ${x - 7} ${y})"/><ellipse cx="${x + 7}" cy="${y + 3}" rx="8" ry="3.6" transform="rotate(${-r - 140} ${x + 7} ${y + 3})"/>`).join('')}</svg>`;
+  // The right-hand branch is mirrored inside the drawing (not with a CSS flip),
+  // so a sway animation can't shift it sideways off center.
+  const laurel = flip => `<svg class="gc-laurel${flip ? ' gc-laurel-r' : ''}" viewBox="0 0 60 110" aria-hidden="true"><g${flip ? ' transform="matrix(-1 0 0 1 60 0)"' : ''}><path class="gc-laurel-stem" d="M46 104C22 88 14 58 22 10"/>${LEAVES.map(([x, y, r]) => `<ellipse cx="${x - 7}" cy="${y}" rx="8" ry="3.6" transform="rotate(${r} ${x - 7} ${y})"/><ellipse cx="${x + 7}" cy="${y + 3}" rx="8" ry="3.6" transform="rotate(${-r - 140} ${x + 7} ${y + 3})"/>`).join('')}</g></svg>`;
 
   // Faint Greek words scattered behind each screen.
   const DECO = [
