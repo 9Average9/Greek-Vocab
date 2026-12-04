@@ -567,3 +567,6 @@ html.is-dark .gp-xp { color: #4ade80; }
 @media (prefers-reduced-motion: reduce) {
   .gp-badge, .gp-flame, .gp-glyph, .gp-mix .gp-go, .gp-art .gc-laurel, .gp-segs i.cur { animation: none !important; }
 }
+
+/* Lessons tab opened from the bottom bar: cards are simply there (no rise). */
+.gc-still .gc-class-card, .gc-still .gp-cls, .gc-still .gp-row { animation: none; }

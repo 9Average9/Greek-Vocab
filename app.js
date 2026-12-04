@@ -541,7 +541,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.707";
+const APP_VERSION = "3.0.708";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -564,6 +564,10 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.708 — Smooth switch to Lessons</div>
+<ul>
+<li>Tapping Lessons no longer makes the bottom bar disappear and pop back, and the Lessons page no longer flashes. Home and Lessons now switch in place, like tabs.</li>
+</ul>
 <div class="un-version-label">v3.0.707 — Font opens the font sheet</div>
 <ul>
 <li>The Reader menu's Font button now opens the same font sheet as Study tools (text size and every font). The font sheet itself is unchanged.</li>
