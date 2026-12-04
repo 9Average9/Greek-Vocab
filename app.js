@@ -541,7 +541,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.699";
+const APP_VERSION = "3.0.700";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -564,6 +564,10 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.700 — Simpler loading screen</div>
+<ul>
+<li>The loading screen is now just the Rhēma icon. The loading circle and the “Opening the Word” text are gone, since the app opens quickly now.</li>
+</ul>
 <div class="un-version-label">v3.0.699 — Opens almost instantly</div>
 <ul>
 <li>Rhēma now opens almost instantly. If you were signed in last time, the loading screen shows for only a moment and you go straight into the reader with your chapter. Sign-in and syncing finish quietly behind it.</li><li>The app opens from the copy saved on your phone instead of waiting on the internet first. A new update downloads in the background and is applied the next time you leave the app, so you'll see it on your next open.</li>
