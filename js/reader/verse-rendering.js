@@ -426,7 +426,7 @@ function _renderVerseWords(words, verse, ochapter) {
       const variantTag = variant
         ? `<button class="rhema-variant-tag" onclick="event.stopPropagation();showRhemaVariant('${variant.label}', '${_escapeRhemaAttr(variant.text)}')" title="Text variant">var</button>`
         : '';
-      return `<span class="${cls}"${style} data-idx="${i}" onclick="openRhemaSheet(${i}${vArg})"><span class="rhema-greek-text rhema-original-text${isHebrew ? ' rhema-hebrew-text' : ''}">${isHebrew ? _rhemaHebShown(w, true) : _rhemaDisplaySurface(w[0])}</span>${variantTag}</span>` +
+      return `<span class="${cls}"${style} data-idx="${i}" onclick="rhemaTapWord(this,${i}${vArg})"><span class="rhema-greek-text rhema-original-text${isHebrew ? ' rhema-hebrew-text' : ''}">${isHebrew ? _rhemaHebShown(w, true) : _rhemaDisplaySurface(w[0])}</span>${variantTag}</span>` +
              (i < words.length - 1 && !(isHebrew && _rhemaHebJoined(w)) ? '<span class="rhema-word-space"> </span>' : '');
     }).join('');
   } else {
@@ -463,7 +463,7 @@ function _renderVerseWords(words, verse, ochapter) {
       const variantTag = variant
         ? `<button class="rhema-variant-tag" onclick="event.stopPropagation();showRhemaVariant('${variant.label}', '${_escapeRhemaAttr(variant.text)}')" title="Text variant">var</button>`
         : '';
-      return `<span class="${cls}"${style} data-idx="${i}" onclick="openRhemaSheet(${i}${vArg})"><span class="rhema-greek-text rhema-original-text${isHebrew ? ' rhema-hebrew-text' : ''}">${isHebrew ? _rhemaHebShown(w) : _rhemaDisplaySurface(w[0])}</span>${variantTag}${glossHtml}</span>`;
+      return `<span class="${cls}"${style} data-idx="${i}" onclick="rhemaTapWord(this,${i}${vArg})"><span class="rhema-greek-text rhema-original-text${isHebrew ? ' rhema-hebrew-text' : ''}">${isHebrew ? _rhemaHebShown(w) : _rhemaDisplaySurface(w[0])}</span>${variantTag}${glossHtml}</span>`;
     }).join('');
   }
 }

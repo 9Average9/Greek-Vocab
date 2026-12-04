@@ -1169,6 +1169,7 @@ function _rhemaBackBtn(icon, label) {
   if (!btn) return;
   btn.innerHTML = `<span class="material-symbols-outlined">${icon}</span><span>${_escapeRhemaAttr(label)}</span>`;
   btn.classList.remove('hidden');
+  if (typeof _rhemaQuickBackSync === 'function') _rhemaQuickBackSync();
 }
 function rhemaOpenGreekFromHebrew(g) {
   if (!window.RhemaLexicon?.[g] || typeof rhemaOpenWordStudy !== 'function') return;
@@ -1276,7 +1277,7 @@ async function _rhdFillHere(uid, strongs, ctx) {
   const where = _rhemaHebEngRefLabel(ctx.book, ctx.chapter, ctx.verse);
   const bsb = _rhemaHebCtxBsb(ctx);
   const ans = document.getElementById(`${uid}-answer`);
-  if (ans && bsb) ans.innerHTML = `<span class="ws-answer-k">In ${esc(where)}</span><strong>${esc(bsb)}</strong>`;
+  if (ans && bsb) { ans.innerHTML = `<span class="ws-answer-k">In ${esc(where)}</span><strong>${esc(bsb)}</strong>`; ans.classList.remove('ws-answer-def'); }
   // Meaning here: only when this verse's English clearly points to one meaning.
   const labels = entry?.prose?.senseLabels || [];
   const si = _rhemaHebSenseHere(entry, ctx);
@@ -1285,6 +1286,10 @@ async function _rhdFillHere(uid, strongs, ctx) {
     const others = labels.filter((_, i) => i !== si);
     hs.innerHTML = `<span class="ws-answer-k">Meaning here</span><div class="ws-hsense-b rhd-hsense-b"><b>${esc(labels[si])}</b> — picked from how this verse is translated. Elsewhere this word can mean: ${esc(others.join(' · '))}.</div>`;
   }
+  // Quick card only (when no single meaning is picked for this verse): the
+  // word study's meanings, so the card still says what the word can mean.
+  const qm = document.getElementById(`${uid}-qmeans`);
+  if (qm && si < 0 && labels.length) qm.innerHTML = `<span class="ws-answer-k">${labels.length > 1 ? 'Can mean' : 'Meaning'}</span><div>${esc(labels.join(' · '))}</div>`;
   _rhemaHebMarkRange(root, si);
   // How the reader's own Bible words it.
   const he = _rhemaHebEnglish(ctx.book, ctx.chapter, ctx.verse, ctx.idx);
@@ -1486,11 +1491,12 @@ function renderHebrewDefinition(strongs) {
         <span class="ws-translit">${esc(lex.pronounce || lex.translit || '')}</span>
         <span class="ws-hero-r"><span class="ws-g">H${esc(strongs)}</span></span>
       </div>
-      <div class="ws-answer" id="${uid}-answer">${hereEn
+      <div class="ws-answer${hereEn ? '' : ' ws-answer-def'}" id="${uid}-answer">${hereEn
         ? `<span class="ws-answer-k">In ${esc(_rhemaHebEngRefLabel(ctx.book, ctx.chapter, ctx.verse))}</span><strong>${esc(hereEn)}</strong>`
         : quick ? `<span class="ws-answer-k">Quick definition</span><strong>${esc(quick)}</strong>` : ''}</div>
       <div class="ws-hsense" id="${uid}-hsense"></div>
       <div class="ws-yours" id="${uid}-yours"></div>
+      <div class="rhd-qmeans" id="${uid}-qmeans"></div>
       <div class="rhd-lxxhere" id="${uid}-lxxhere"></div>
       <div class="rhema-deep-answer hidden" id="${answerId}"></div>
       <div class="ws-glance rhd-glance" id="${uid}-glance"></div>

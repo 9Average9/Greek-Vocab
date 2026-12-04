@@ -212,7 +212,49 @@ function _rhemaWbwCardHtml(info, opts) {
     `<p>${opts.here ? `<b>${esc(opts.here)}</b>` : ''}${info.lemma ? `${opts.here ? ' · ' : ''}from <span class="${heb ? 'rhema-hebrew-text' : 'wbw-gk'}" dir="auto">${esc(info.lemma)}</span>` : ''}${info.gloss ? `${opts.here || info.lemma ? ', ' : ''}<i>${esc(info.gloss)}</i>` : ''}</p>` +
     (opts.part ? `<p class="wbw-pk-gram">“${esc(opts.here)}” is part of this ${heb ? 'Hebrew' : 'Greek'} word.</p>` : '') +
     (info.gram ? `<p class="wbw-pk-gram">${esc(info.gram)}</p>` : '') +
+    (opts.hereSlot || '') +
     `<button type="button" class="wbw-pk-go" onclick="${opts.study}">Study this word<span class="material-symbols-outlined">arrow_forward</span></button></div>`;
+}
+// "Meaning here" on a card: the same meaning the word sheet shows for this
+// verse. Greek: the word study's meaning that lists this verse. Hebrew: the
+// meaning read from how this verse is translated. Nothing when neither is
+// known (the card's gloss stands). Filled in once the study has loaded.
+let _rhemaWbwHereSeq = 0;
+function _rhemaWbwHereSlot(layer, book, oc, ov, idx, word) {
+  if (layer === 'lxx' || !word || oc == null || ov == null) return '';
+  let strongs = '';
+  try { strongs = String((_rhemaResolveWord(word, book, oc) || word)[1] || ''); } catch { strongs = String(word[1] || ''); }
+  if (!/^\d+$/.test(strongs)) return '';
+  const id = `wbwHere${++_rhemaWbwHereSeq}`;
+  const ctx = { book, chapter: String(oc), verse: String(ov), idx: Number(idx) };
+  setTimeout(() => _rhemaWbwFillHere(id, layer, strongs, ctx), 0);
+  return `<div class="wbw-pk-here" id="${id}" hidden></div>`;
+}
+async function _rhemaWbwFillHere(id, layer, strongs, ctx) {
+  const esc = _escapeRhemaAttr;
+  let html = '';
+  try {
+    if (layer === 'hebrew') {
+      const [entry] = await Promise.all([
+        loadDeepHebrewLexiconEntry(strongs).catch(() => null),
+        _rhemaLoadHebIL(ctx.book).catch(() => null)]);
+      const labels = entry?.prose?.senseLabels || [];
+      const si = _rhemaHebSenseHere(entry, ctx);
+      if (si >= 0) {
+        const others = labels.filter((_, i) => i !== si);
+        html = `<b>${esc(labels[si])}</b>${others.length ? `<span class="wbw-pk-else">Elsewhere it can mean: ${esc(others.join(' · '))}</span>` : ''}`;
+      }
+    } else {
+      const entry = await loadDeepLexiconEntry(strongs).catch(() => null);
+      const ref = `${ctx.book} ${ctx.chapter}:${ctx.verse}`;
+      const sense = (entry?.study?.senses || []).find(x => (x.refs || []).includes(ref));
+      if (sense) html = `<b>${esc(sense.label)}</b> — ${esc(sense.definition)}`;
+    }
+  } catch {}
+  const el = document.getElementById(id);
+  if (!el || !html) return;
+  el.innerHTML = `<span class="wbw-pk-here-k">Meaning here</span><p>${html}</p>`;
+  el.hidden = false;
 }
 function _rhemaWbwShowPeek(id, html) {
   const peek = document.getElementById(id);
@@ -246,7 +288,8 @@ function rhemaWbwPick(k) {
   const html = pc.orig.slice(0, 3).map(i => {
     const il = L.layer === 'hebrew' ? _rhemaHebILWord(L.p.book, L.oc, L.ov, i) : null;
     const info = _rhemaWbwInfoFor(L, i, il);
-    return _rhemaWbwCardHtml(info, { heb: L.layer === 'hebrew', here: pc.text, part: pc.part, study: `rhemaLookupOpen(0,${i})` });
+    return _rhemaWbwCardHtml(info, { heb: L.layer === 'hebrew', here: pc.text, part: pc.part, study: `rhemaLookupOpen(0,${i})`,
+      hereSlot: _rhemaWbwHereSlot(L.layer, L.p.book, L.oc, L.ov, i, L.words[i]) });
   }).join('');
   _rhemaWbwShowPeek('rhemaWbwPeek', (pc.orig.length > 1 ? `<p class="wbw-pk-many">“${esc(pc.text)}” is ${pc.orig.length} ${lang} words:</p>` : '') + html);
 }
@@ -1023,7 +1066,10 @@ function _rhemaWbwdCard(i) {
   let here = '';
   if (st.L) here = st.L.pieces.filter(pc => pc.orig.includes(i)).map(pc => pc.text).join(' … ');
   if (!here && v.text && v.kind !== 'none') here = v.text;
-  return _rhemaWbwCardHtml(info, { heb: st.isHebrew, here, study: `_rhemaInterlinearOpenWord(${i})` }) +
+  let oc = st.L?.oc, ov = st.L?.ov;
+  if (oc == null && st.layer !== 'lxx') { try { [oc, ov] = _rhemaOrigRef(p.book, p.chapter, p.verse); } catch {} }
+  return _rhemaWbwCardHtml(info, { heb: st.isHebrew, here, study: `_rhemaInterlinearOpenWord(${i})`,
+    hereSlot: _rhemaWbwHereSlot(st.layer, p.book, oc, ov, i, words[i]) }) +
     (!here && st.L ? `<p class="wbw-pk-gram wbw-pk-note">${st.layer === 'lxx'
       ? `No word-for-word partner in the ${_escapeRhemaAttr(st.versionLabel || 'English')}: the Greek adds it or says it its own way.`
       : `The ${_escapeRhemaAttr(st.versionLabel || 'version')} has no separate word for this one.`}</p>` : '');
