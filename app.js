@@ -541,7 +541,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.709";
+const APP_VERSION = "3.0.710";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -564,6 +564,10 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.710 — Reader keeps your place on launch</div>
+<ul>
+<li>When the app opens into the Bible reader and you start scrolling right away, it no longer snaps you back to the verse it opened on. Highlights and word glosses still load in the background, and the reader keeps your place while they arrive.</li>
+</ul>
 <div class="un-version-label">v3.0.709 — Knowledge Check badge centered</div>
 <ul>
 <li>The clipboard on the Knowledge Check page now sits centered between the two laurel branches.</li>

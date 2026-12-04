@@ -542,8 +542,47 @@ function _rhemaEngNoteHtml(book, chapter, hasEng, hasOrig) {
   return box(`Many English Bibles, including this one, don't have ${_escapeRhemaAttr(_rhemaBookName(book))} ${chapter}. It's in ${lxx ? 'the Septuagint' : 'the Hebrew'}. Switch the language to read it.`);
 }
 
+// ── Keep your place through background redraws ─────────────────────────────
+// The reader opens at once at the saved verse, then redraws as things arrive in
+// the background (your highlights from the account, word glosses, ...). Those
+// redraws used to scroll back to the saved verse, pulling you back if you had
+// already started reading. Now: when the chapter, verse and view are the same as
+// the last time the reader placed you, and you have scrolled since, a redraw
+// keeps the verse at the top of the screen right where it is. Going somewhere
+// (another chapter or verse, English/original) still places you as before.
+function _rhemaPlaceKey() {
+  return [_rhemaBook, _rhemaChapter, _rhemaVerse, _rhemaShowEnglish ? 'en' : getCurrentOriginalLanguageLayer(), _rhemaFullChapter ? 'ch' : 'v'].join('|');
+}
+function _rhemaVisibleBlocks() {
+  const en = document.getElementById('rhemaEnglishDisplay');
+  const box = _rhemaShowEnglish && !_rhemaSyntaxMode && en ? en : document.getElementById('rhemaVerseDisplay');
+  return box ? [...box.querySelectorAll('.rhema-chapter-block[data-verse]')] : [];
+}
+function _rhemaCaptureReadingPlace() {
+  const body = document.querySelector('#rhemaModal .rhema-body');
+  if (!body || !_rhemaFullChapter || body._rhemaPlacedKey !== _rhemaPlaceKey()) return null;
+  if (Math.abs((body.scrollTop || 0) - (body._rhemaPlacedTop || 0)) < 4) return null; // not scrolled since
+  const chrome = document.getElementById('rhemaTopChrome');
+  const viewTop = body.getBoundingClientRect().top + (chrome ? chrome.offsetHeight : 0);
+  const block = _rhemaVisibleBlocks().find(b => b.getBoundingClientRect().bottom > viewTop + 1);
+  if (!block) return null;
+  return { verse: block.dataset.verse, offset: _rhemaBlockScrollTop(body, block) - body.scrollTop };
+}
+function _rhemaRestoreReadingPlace(body, keep) {
+  const block = _rhemaVisibleBlocks().find(b => b.dataset.verse === keep.verse);
+  if (!block) return false;
+  body.scrollTop = Math.max(0, _rhemaBlockScrollTop(body, block) - keep.offset);
+  body._rhemaLastChromeScrollTop = body.scrollTop || 0;
+  return true;
+}
+function _rhemaMarkPlaced(body) {
+  body._rhemaPlacedKey = _rhemaPlaceKey();
+  body._rhemaPlacedTop = body.scrollTop || 0;
+}
+
 function renderRhemaVerse() {
   if (!_rhemaData()) return;
+  const keepPlace = _rhemaCaptureReadingPlace();
   // The syntax tree and Who Does What were retired, so a saved position or
   // study can't strand the reader in them.
   if (_rhemaSyntaxMode) _rhemaSyntaxMode = false;
@@ -695,11 +734,14 @@ function renderRhemaVerse() {
         _rhemaSetChromeHidden?.(false);
         return;
       }
+      // A background redraw after you've scrolled: stay where you are.
+      if (keepPlace && _rhemaRestoreReadingPlace(body, keepPlace)) return;
       // A fresh chapter open starts at the top; only scroll when jumping to a
       // focused verse or resuming somewhere mid-chapter.
       if (!focusVerse && _rhemaVerse === String(verseNums[0])) {
         body.scrollTop = 0;
         body._rhemaLastChromeScrollTop = body.scrollTop || 0;
+        _rhemaMarkPlaced(body);
         _rhemaSetChromeHidden?.(false);
         return;
       }
@@ -707,6 +749,7 @@ function renderRhemaVerse() {
       const target = visibleDisplay.querySelector(`.rhema-chapter-block[data-verse="${_rhemaVerse}"]`);
       if (target) body.scrollTop = Math.max(0, _rhemaBlockScrollTop(body, target) - 12);
       body._rhemaLastChromeScrollTop = body.scrollTop || 0;
+      _rhemaMarkPlaced(body);
       _rhemaSetChromeHidden?.(false);
     });
   } else {
