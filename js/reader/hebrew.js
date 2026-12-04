@@ -1288,8 +1288,15 @@ async function _rhdFillHere(uid, strongs, ctx) {
   }
   // Quick card only (when no single meaning is picked for this verse): the
   // word study's meanings, so the card still says what the word can mean.
+  // No English of its own here (אֵת, the object marker, and other small
+  // words): when the word study gives it one meaning ("Direct object
+  // marker"), that leads instead of the dictionary's note on where it comes from.
+  if (ans && !bsb && labels.length === 1) {
+    ans.innerHTML = `<span class="ws-answer-k">Meaning</span><strong>${esc(labels[0])}</strong>`;
+    ans.classList.remove('ws-answer-def');
+  }
   const qm = document.getElementById(`${uid}-qmeans`);
-  if (qm && si < 0 && labels.length) qm.innerHTML = `<span class="ws-answer-k">${labels.length > 1 ? 'Can mean' : 'Meaning'}</span><div>${esc(labels.join(' · '))}</div>`;
+  if (qm && si < 0 && labels.length && !(ans && !bsb && labels.length === 1)) qm.innerHTML = `<span class="ws-answer-k">${labels.length > 1 ? 'Can mean' : 'Meaning'}</span><div>${esc(labels.join(' · '))}</div>`;
   _rhemaHebMarkRange(root, si);
   // How the reader's own Bible words it.
   const he = _rhemaHebEnglish(ctx.book, ctx.chapter, ctx.verse, ctx.idx);
