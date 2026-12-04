@@ -541,7 +541,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.697";
+const APP_VERSION = "3.0.698";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -564,6 +564,10 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.698 — New Home picture, lighter images</div>
+<ul>
+<li>New Home header picture: the open Bible and lantern on the rock above the valley.</li><li>Pictures are smaller, so the app downloads faster and uses less space on your phone. The Home background pictures went from 1.6 MB to 1 MB with no visible change, and the new header is 37 KB.</li>
+</ul>
 <div class="un-version-label">v3.0.697 — Download the version you're reading</div>
 <ul>
 <li>The version you're reading now has its own download button next to its check, so you can save it to your phone without switching to another version first. You keep reading it while it downloads.</li>
