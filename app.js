@@ -541,7 +541,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.706";
+const APP_VERSION = "3.0.707";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -564,6 +564,10 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.707 — Font opens the font sheet</div>
+<ul>
+<li>The Reader menu's Font button now opens the same font sheet as Study tools (text size and every font). The font sheet itself is unchanged.</li>
+</ul>
 <div class="un-version-label">v3.0.706 — New look for the side menu</div>
 <ul>
 <li>Rhēma's side menu has a new look: a big title with the chapter and language under it, and rounded cards for Your study, Language, Display, and Study &amp; marks.</li><li>Your study is one row of four colored buttons: Phrasing, Word Log, Trails, Workspace.</li><li>Display settings are rows with switches. Font shows your current font and size. A setting you can't use right now is grayed out and says why (like “New Testament only”).</li><li>The Reader menu uses the same cards.</li>

@@ -503,7 +503,3 @@ html.is-dark .rrp-ico { background: color-mix(in srgb, var(--c) 26%, var(--card-
 .rrp-card .rrp-seg-btn { padding: 9px 4px; border-radius: 11px; font-size: .88rem; font-weight: 800; font-family: inherit; }
 .rrp-card .rrp-seg-btn.on { background: var(--card-solid-color); color: var(--secondary-color); box-shadow: 0 1px 6px rgba(0, 0, 0, .12); }
 html.is-dark .rrp-card .rrp-seg-btn.on { background: color-mix(in srgb, var(--secondary-color) 30%, var(--card-solid-color)); color: #fff; }
-/* Reader mode: text size + font picker inside cards */
-.rrp-card .rrp-fontsize { padding: 2px 2px 4px; }
-.rrp-card .rrp-fontpicker { padding: 0 0 2px; }
-.rrp-card .rrp-fs-btn { background: color-mix(in srgb, var(--font-color) 5%, var(--card-solid-color)); }
