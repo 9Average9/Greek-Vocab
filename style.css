@@ -30068,8 +30068,14 @@ body.app-launch-motion .bottom-nav {
 }
 
 .screen.app-screen-underlay {
-  /* The real previous screen, shown underneath the one sliding in (clean push). */
+  /* The real previous screen, shown underneath the one sliding in (clean push).
+     It is no longer .active, so cancel the offset inactive screens get, or it
+     would jump down as the slide starts. */
+  margin: 0 !important;
   z-index: 1000;
+}
+html body #homeScreen.app-screen-underlay { margin: 0 !important; }
+.screen.app-screen-underlay {
   opacity: 1 !important;
   pointer-events: none;
 }
