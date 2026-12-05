@@ -538,7 +538,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.717";
+const APP_VERSION = "3.0.718";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -561,6 +561,10 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.718 — One Inbox button, custom habit days</div>
+<ul>
+<li>Home has one new people-and-bell button. It opens a full-screen Inbox with three tabs: Alerts, Friends and Find.</li><li>Alerts: friend requests, study invites and cheers, grouped New and Earlier, with Accept, Join and Cheer right on each one. The red count sits on the bell.</li><li>Friends: requests, your friends with their current streaks, a search box, and Share to invite someone. Find: search for people and add them.</li><li>Habits: pick the exact days for a habit (for example only Thursdays). Other days are rest days and never count as missed; streaks and weekly counts follow your days.</li><li>Editing a habit now uses the same step-by-step screen as making one, with Save at the top.</li>
+</ul>
 <div class="un-version-label">v3.0.717 — Notifications that work</div>
 <ul>
 <li><strong>Calendar removed</strong> &mdash; The Home calendar button and the group calendar are gone. Study reminders are still in You &rarr; Reminders.</li>
@@ -3838,9 +3842,10 @@ window.__onAuthStateReady = async (user) => {
     await _loadMyStudies();
     _startHabitsListener();
     _startEncouragementListener(user.uid);
-    // If friends modal was opened while auth was still loading, populate it now
-    if (document.getElementById("friendsModal")?.classList.contains("open")) {
-      switchFriendsTab(_friendsTab);
+    // If the inbox was opened while auth was still loading, fill it now.
+    if (document.getElementById("notifPanel")?.classList.contains("open")) {
+      _renderInbox();
+      _frRerender();
     }
 
     // Auto opt-in to XP board for all logged-in users
@@ -3904,11 +3909,7 @@ window.__onAuthStateReady = async (user) => {
       updateFriendsBadge();
       // Incoming requests are part of the inbox (and its badge).
       _inboxRefresh();
-      const modal = document.getElementById("friendsModal");
-      if (modal?.classList.contains("open")) {
-        if (_friendsTab === "friends") renderFriendsList();
-        else renderFriendRequests();
-      }
+      _frRerender();
 
       // Sync server streak + lastStudyDate → localStorage, then advance for today's login
       if (typeof data.streak === "number") localStorage.setItem("studyStreakDays", String(data.streak));

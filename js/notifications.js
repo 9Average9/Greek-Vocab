@@ -90,7 +90,7 @@ function _inboxUnreadCount() {
 function _inboxRefresh() {
   _inboxRebuild();
   _updateNotifBadge();
-  if (document.getElementById('notifPanel')?.classList.contains('open')) _renderInbox();
+  if (document.getElementById('notifPanel')?.classList.contains('open') && _inboxTab === 'alerts') _renderInbox();
 }
 
 function _syncPwaNotificationBadge(unread) {
@@ -107,6 +107,11 @@ function _updateNotifBadge() {
   if (badge) {
     badge.textContent = unread > 99 ? '99+' : String(unread || '');
     badge.classList.toggle('hidden', unread === 0);
+  }
+  const tabCount = document.getElementById('ibAlertsCount');
+  if (tabCount) {
+    tabCount.textContent = unread > 99 ? '99+' : String(unread || '');
+    tabCount.classList.toggle('hidden', unread === 0);
   }
   _syncPwaNotificationBadge(unread);
 }
@@ -206,18 +211,29 @@ function _inboxEncouraged(n) {
   try { return localStorage.getItem(`habitEncourage:${_inboxDateKey(n)}:${n.fromUid}:${n.habitId}`) === 'sent'; } catch { return false; }
 }
 
+// A letter avatar in a steady color per person, with a small tag for the kind.
+const INBOX_AVATAR_HUES = [221, 262, 330, 160, 32, 192, 12, 280];
+function _inboxAvatarHTML(n, v) {
+  const name = String(n.fromName || '').trim();
+  const letter = _inboxEsc((name.match(/\p{L}|\p{N}/u) || ['?'])[0].toUpperCase());
+  let h = 0;
+  for (const ch of String(n.fromUid || name)) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+  const hue = INBOX_AVATAR_HUES[h % INBOX_AVATAR_HUES.length];
+  return `<div class="notif-icon nb-icon nb-av" style="--nb-h:${hue}" aria-hidden="true">${letter}<span class="nb-tag"><span class="material-symbols-outlined">${v.icon}</span></span></div>`;
+}
+
 function _inboxItemHTML(n) {
   const v = _inboxView(n);
-  const unread = n.needsReply || !n.read;
+  const unread = n.needsReply || !n.read || _inboxNewIds.has(n.id);
   const actions = v.actions.map(a =>
     `<button type="button" class="nb-act${a.primary ? ' primary' : ''}${a.done ? ' done' : ''}" data-act="${a.act}"${a.done ? ' disabled' : ''}>${_inboxEsc(a.label)}</button>`
   ).join('');
   const dismissAct = n.type === 'friendRequest' ? 'decline-friend' : n.type === 'studyInvite' ? 'decline-study' : n.type === 'studyCollabRequest' ? 'deny-collab' : 'dismiss';
   return `<div class="notif-item nb-item nb-${v.tone}${unread ? ' unread' : ''}" data-id="${_inboxEsc(n.id)}">
-    <div class="notif-icon nb-icon"><span class="material-symbols-outlined">${v.icon}</span></div>
+    ${_inboxAvatarHTML(n, v)}
     <div class="notif-body">
       <div class="nb-text">${v.text}</div>
-      ${n.synthetic ? '' : `<div class="nb-time">${_inboxAgo(n.ms)}</div>`}
+      ${n.synthetic ? '<div class="nb-time">Friend request</div>' : `<div class="nb-time">${_inboxAgo(n.ms)}</div>`}
       ${actions ? `<div class="notif-fr-actions nb-acts">${actions}</div>` : ''}
     </div>
     <button type="button" class="notif-x-btn" data-act="${dismissAct}" aria-label="Dismiss"><span class="material-symbols-outlined">close</span></button>
@@ -226,16 +242,53 @@ function _inboxItemHTML(n) {
 
 // ── Panel ─────────────────────────────────────────────────────────────────────
 
-function openNotifications() {
+let _inboxTab = 'alerts';
+let _inboxNewIds = new Set();   // ids that were unread when the inbox opened
+
+// Open the inbox on a tab: 'alerts' (default), 'friends' or 'find'.
+function openNotifications(tab) {
   const panel = document.getElementById('notifPanel');
   if (!panel) return;
-  panel.classList.add('open');
-  _renderInbox();
+  const wasOpen = panel.classList.contains('open');
+  if (!wasOpen) {
+    _inboxRebuild();
+    _inboxNewIds = new Set(_notifItems.filter(n => n.needsReply || !n.read).map(n => n.id));
+    panel.classList.add('open');
+    document.documentElement.classList.add('ib-open');
+  }
+  inboxTab(typeof tab === 'string' ? tab : (wasOpen ? _inboxTab : 'alerts'));
   _inboxMarkSeen();
 }
 
 function closeNotifications() {
-  document.getElementById('notifPanel')?.classList.remove('open');
+  const panel = document.getElementById('notifPanel');
+  if (!panel?.classList.contains('open')) return;
+  panel.classList.remove('open');
+  document.documentElement.classList.remove('ib-open');
+  document.activeElement?.blur?.();
+}
+
+function inboxTab(tab) {
+  if (!['alerts', 'friends', 'find'].includes(tab)) tab = 'alerts';
+  _inboxTab = tab;
+  const panel = document.getElementById('notifPanel');
+  if (!panel) return;
+  panel.querySelectorAll('.ib-seg [data-ib]').forEach(b => {
+    const on = b.dataset.ib === tab;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  panel.querySelectorAll('.ib-pane').forEach(p => p.classList.toggle('on', p.dataset.ib === tab));
+  const body = document.getElementById('ibBody');
+  if (body) body.scrollTop = 0;
+  if (tab === 'alerts') { _renderInbox(); return; }
+  const signedIn = !!window.Auth?.getCurrentUser();
+  if (!signedIn && typeof _authReady !== 'undefined' && _authReady) {
+    const el = document.getElementById(tab === 'find' ? 'findFriendsList' : 'friendsListEl');
+    if (el) el.innerHTML = '<div class="fr-empty"><span class="material-symbols-outlined">login</span><p>Sign in to add friends</p></div>';
+    return;
+  }
+  if (typeof switchFriendsTab === 'function') switchFriendsTab(tab);
 }
 
 // Back-compat name: older code loads the list this way.
@@ -252,7 +305,11 @@ function _renderInbox() {
     listEl.innerHTML = '<div class="notif-empty nb-empty"><span class="material-symbols-outlined">notifications</span><p>You’re all caught up.</p><small>Friend requests, study invites and cheers from friends show up here.</small></div>';
     return;
   }
-  listEl.innerHTML = _notifItems.map(_inboxItemHTML).join('');
+  const fresh = _notifItems.filter(n => _inboxNewIds.has(n.id) || n.needsReply);
+  const earlier = _notifItems.filter(n => !(_inboxNewIds.has(n.id) || n.needsReply));
+  listEl.innerHTML =
+    (fresh.length ? `<p class="ib-lbl">New</p><div class="nb-group">${fresh.map(_inboxItemHTML).join('')}</div>` : '') +
+    (earlier.length ? `<p class="ib-lbl">${fresh.length ? 'Earlier' : 'Recent'}</p><div class="nb-group">${earlier.map(_inboxItemHTML).join('')}</div>` : '');
   if (!listEl._nbBound) {
     listEl._nbBound = true;
     listEl.addEventListener('click', _inboxOnClick);
@@ -317,7 +374,6 @@ async function _inboxOnClick(e) {
       _inboxRefresh(); _renderInbox();
       return;
     case 'profile':
-      closeNotifications();
       showFriendSheet?.(n.fromUid);
       return;
     case 'join-study':
@@ -503,9 +559,7 @@ function rhemaOpenFromParams(params, delay = 0) {
     if (open === 'inbox' || open === 'notifications') {
       openNotifications();
     } else if (open === 'friends') {
-      closeNotifications();
-      showFriendsModal();
-      if (params.get('tab') && typeof switchFriendsTab === 'function') switchFriendsTab(params.get('tab'));
+      openNotifications(params.get('tab') === 'find' ? 'find' : 'friends');
     } else if (open === 'study') {
       const studyId = params.get('studyId');
       if (studyId && typeof openStudySandbox === 'function') {

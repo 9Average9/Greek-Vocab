@@ -24,7 +24,7 @@ function _frStatus(uid) {
 
 function updateFriendsBadge() {
   const count = (friendRequestsIn || []).length;
-  ["commFriendsBadge", "friendsReqTabBadge", "homeFriendsBadge"].forEach(id => {
+  ["commFriendsBadge", "friendsReqTabBadge"].forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
     el.textContent = count > 0 ? String(count) : "";
@@ -32,135 +32,182 @@ function updateFriendsBadge() {
   });
 }
 
-function showFriendsModal() {
+// Friends live in the Inbox now (its Friends and Find tabs). These names stay
+// for the older buttons and links that open them.
+function showFriendsModal(tab) {
   if (_isDesktopStudyShell()) return;
   const user = window.Auth?.getCurrentUser();
-  if (!user) {
-    if (!_authReady) {
-      // Firebase auth still initializing — show modal with loading placeholder
-      document.getElementById("friendsModal")?.classList.add("open");
-      const activePane = document.querySelector(".friends-tab-pane.active");
-      if (activePane) activePane.innerHTML = '<div class="fr-loading">Loading...</div>';
-      return;
-    }
-    showAuthModal?.();
-    return;
-  }
-  document.getElementById("friendsModal")?.classList.add("open");
-  switchFriendsTab(_friendsTab);
+  if (!user && _authReady) { showAuthModal?.(); return; }
+  openNotifications(tab === "find" ? "find" : "friends");
 }
 
-function hideFriendsModal() {
-  document.getElementById("friendsModal")?.classList.remove("open");
-}
-
-function friendsOverlayClick(e) {
-  if (e.target.id === "friendsModal") hideFriendsModal();
-}
+function hideFriendsModal() { closeNotifications(); }
 
 function switchFriendsTab(tab) {
-  _friendsTab = tab;
-  document.querySelectorAll(".friends-tab-btn").forEach(b =>
-    b.classList.toggle("active", b.dataset.tab === tab)
-  );
-  document.querySelectorAll(".friends-tab-pane").forEach(p =>
-    p.classList.toggle("active", p.dataset.tab === tab)
-  );
-  const sw = document.getElementById("friendsSearchWrap");
-  if (sw) sw.style.display = tab === "find" ? "" : "none";
-  if (tab === "friends")  renderFriendsList();
-  if (tab === "find")     renderFindFriends(_browseSearch);
-  if (tab === "requests") {
-    renderFriendRequests();
+  if (tab === "requests") tab = "friends";
+  _friendsTab = tab === "find" ? "find" : "friends";
+  if (!window.Auth?.getCurrentUser()) {
+    const pane = document.querySelector(`#notifPanel .ib-pane[data-ib="${_friendsTab}"] .fr-list:last-of-type`);
+    if (pane) pane.innerHTML = '<div class="fr-loading">Loading...</div>';
+    return;
   }
+  _frRerender();
+}
+
+// Repaint whichever friends tab is showing.
+function _frRerender() {
+  if (!document.getElementById("notifPanel")?.classList.contains("open")) return;
+  if (typeof _inboxTab !== "undefined" && _inboxTab === "alerts") return;
+  if (_friendsTab === "find") renderFindFriends(_browseSearch);
+  else { renderFriendRequests(); renderFriendsList(); }
+}
+
+function _frLocalDay(offset = 0) {
+  const d = new Date(); d.setDate(d.getDate() + offset);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+// A short line under a friend's name: when they last studied, else their rank.
+function _frSubline(u) {
+  const last = String(u.lastStudyDate || "").slice(0, 10);
+  if (last && last === _frLocalDay(0)) return "Studied today";
+  if (last && last === _frLocalDay(-1)) return "Studied yesterday";
+  return _frRank(u.xp);
+}
+
+// A streak only counts while it's current (studied today or yesterday).
+function _frStreak(u) {
+  const last = String(u.lastStudyDate || "").slice(0, 10);
+  const live = last === _frLocalDay(0) || last === _frLocalDay(-1);
+  return live ? (Number(u.streak) || 0) : 0;
 }
 
 function _frCardHTML(u, status) {
   const name = _frEsc(u.displayName || u.username || "User");
-  const rank = _frRank(u.xp);
+  const uid = _frEsc(u.uid);
   let actions = "";
   if (status === "friend") {
-    actions = `<button class="fr-action-btn fr-remove" onclick="event.stopPropagation();removeFriendAction('${u.uid}')">Remove</button>`;
+    const st = _frStreak(u);
+    actions = `<span class="fr-streak${st ? "" : " off"}" aria-label="${st}-day streak"><span class="material-symbols-outlined">local_fire_department</span>${st}</span>`;
   } else if (status === "outgoing") {
-    actions = `<button class="fr-action-btn fr-pending" onclick="event.stopPropagation();cancelRequestAction('${u.uid}')">Pending ×</button>`;
+    actions = `<button class="fr-action-btn fr-pending" onclick="event.stopPropagation();cancelRequestAction('${uid}')">Pending ×</button>`;
   } else if (status === "incoming") {
-    actions = `<button class="fr-action-btn fr-accept" data-accept-uid="${u.uid}" onclick="event.stopPropagation();acceptRequestAction('${u.uid}')">Accept</button>
-               <button class="fr-action-btn fr-decline" onclick="event.stopPropagation();declineRequestAction('${u.uid}')">Decline</button>`;
+    actions = `<button class="fr-action-btn fr-accept" data-accept-uid="${uid}" onclick="event.stopPropagation();acceptRequestAction('${uid}')">Accept</button>
+               <button class="fr-action-btn fr-decline" aria-label="Decline" onclick="event.stopPropagation();declineRequestAction('${uid}')"><span class="material-symbols-outlined">close</span></button>`;
   } else {
-    actions = `<button class="fr-action-btn fr-add" onclick="event.stopPropagation();sendRequestAction('${u.uid}')"><span class="material-symbols-outlined">person_add</span></button>`;
+    actions = `<button class="fr-action-btn fr-add" onclick="event.stopPropagation();sendRequestAction('${uid}')"><span class="material-symbols-outlined">person_add</span>Add</button>`;
   }
-  return `<div class="fr-card" onclick="showFriendSheet('${u.uid}')">
+  return `<div class="fr-card" data-name="${name.toLowerCase()}" onclick="showFriendSheet('${uid}')">
     <div class="fr-card-avatar">${_renderAvatar(_frAvatarValue(u))}</div>
-    <div class="fr-card-info"><span class="fr-card-name">${name}</span><span class="fr-card-rank">${rank}</span></div>
+    <div class="fr-card-info"><span class="fr-card-name">${name}</span><span class="fr-card-rank">${_frEsc(_frSubline(u))}</span></div>
     <div class="fr-card-actions">${actions}</div>
   </div>`;
+}
+
+function _frSetLabel(id, text, show = true) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = text;
+  el.hidden = !show;
 }
 
 async function renderFriendsList() {
   const el = document.getElementById("friendsListEl");
   if (!el) return;
+  _frSetLabel("ibFriendsLbl", friendsList.length ? `Friends · ${friendsList.length}` : "Friends");
   if (!friendsList.length) {
-    el.innerHTML = `<div class="fr-empty"><span class="material-symbols-outlined">group_off</span><p>No friends yet</p><p class="fr-empty-sub">Tap Find to discover people</p></div>`;
+    el.innerHTML = `<div class="fr-empty"><span class="material-symbols-outlined">group</span><p>No friends yet</p><p class="fr-empty-sub">Find people in the Find tab, or share your link.</p></div>`;
     return;
   }
-  el.innerHTML = `<div class="fr-loading">Loading...</div>`;
+  if (!el.querySelector(".fr-card")) el.innerHTML = `<div class="fr-loading">Loading...</div>`;
   try {
     const users = (await Promise.all(friendsList.map(uid => window.Friends?.getUser(uid))))
       .filter(Boolean)
-      .sort((a, b) => (a.displayName || a.username || '').localeCompare(b.displayName || b.username || ''));
+      .sort((a, b) => (_frStreak(b) - _frStreak(a)) || (a.displayName || a.username || '').localeCompare(b.displayName || b.username || ''));
     el.innerHTML = users.map(u => _frCardHTML(u, "friend")).join("") || `<div class="fr-empty"><p>Couldn't load friends</p></div>`;
+    inboxFilterFriends(document.getElementById("ibFriendFilter")?.value || "");
   } catch {
     el.innerHTML = `<div class="fr-empty"><p>Couldn't load — <button class="lb-retry-btn" onclick="renderFriendsList()">Retry</button></p></div>`;
   }
 }
 
+// Narrow the Friends tab to names containing the typed text.
+function inboxFilterFriends(q) {
+  const needle = String(q || "").trim().toLowerCase();
+  document.querySelectorAll("#friendsListEl .fr-card, #requestsInList .fr-card, #requestsOutList .fr-card").forEach(c => {
+    c.hidden = !!needle && !(c.dataset.name || "").includes(needle);
+  });
+}
+
+let _frFindSeq = 0;
 async function renderFindFriends(q = "") {
   const el = document.getElementById("findFriendsList");
   if (!el) return;
+  const seq = ++_frFindSeq;
   el.innerHTML = `<div class="fr-loading">Loading...</div>`;
   const me = window.Auth?.getCurrentUser();
   if (!me) return;
+  _frSetLabel("ibFindLbl", q.trim() ? "Results" : "People on Rhēma");
   try {
     const users = q.trim()
       ? await (window.Friends?.searchUsers(q.trim(), me.uid) || Promise.resolve([]))
       : await (window.Friends?.getAllUsers(me.uid) || Promise.resolve([]));
+    if (seq !== _frFindSeq) return;
     const visible = users.filter(u => !friendsList.includes(u.uid));
     if (!visible.length) {
-      el.innerHTML = `<div class="fr-empty"><span class="material-symbols-outlined">search_off</span><p>No users found</p></div>`;
+      el.innerHTML = `<div class="fr-empty"><span class="material-symbols-outlined">search_off</span><p>No one found</p><p class="fr-empty-sub">Names match from the start and are case-sensitive.</p></div>`;
       return;
     }
     el.innerHTML = visible.map(u => _frCardHTML(u, _frStatus(u.uid))).join("");
   } catch {
-    el.innerHTML = `<div class="fr-empty"><p>Couldn't load — <button class="lb-retry-btn" onclick="renderFindFriends('${q}')">Retry</button></p></div>`;
+    if (seq !== _frFindSeq) return;
+    el.innerHTML = `<div class="fr-empty"><p>Couldn't load — <button class="lb-retry-btn" onclick="renderFindFriends(_browseSearch)">Retry</button></p></div>`;
   }
 }
 
 async function renderFriendRequests() {
   const inEl  = document.getElementById("requestsInList");
   const outEl = document.getElementById("requestsOutList");
-  const outLabel = document.getElementById("frOutgoingLabel");
   if (!inEl || !outEl) return;
 
+  _frSetLabel("ibReqLbl", `Requests · ${friendRequestsIn.length}`, friendRequestsIn.length > 0);
   if (!friendRequestsIn.length) {
-    inEl.innerHTML = `<div class="fr-empty-sm">No incoming requests</div>`;
+    inEl.innerHTML = "";
   } else {
-    inEl.innerHTML = `<div class="fr-loading">Loading...</div>`;
+    if (!inEl.querySelector(".fr-card")) inEl.innerHTML = `<div class="fr-loading">Loading...</div>`;
     try {
       const users = (await Promise.all(friendRequestsIn.map(uid => window.Friends?.getUser(uid)))).filter(Boolean);
       inEl.innerHTML = users.map(u => _frCardHTML(u, "incoming")).join("");
     } catch { inEl.innerHTML = `<div class="fr-empty-sm">Couldn't load — <button class="lb-retry-btn" onclick="renderFriendRequests()">Retry</button></div>`; }
   }
 
-  if (outLabel) outLabel.style.display = friendRequestsOut.length ? "" : "none";
+  _frSetLabel("frOutgoingLabel", `Sent · ${friendRequestsOut.length}`, friendRequestsOut.length > 0);
   if (!friendRequestsOut.length) {
     outEl.innerHTML = "";
   } else {
-    outEl.innerHTML = `<div class="fr-loading">Loading...</div>`;
+    if (!outEl.querySelector(".fr-card")) outEl.innerHTML = `<div class="fr-loading">Loading...</div>`;
     try {
       const users = (await Promise.all(friendRequestsOut.map(uid => window.Friends?.getUser(uid)))).filter(Boolean);
       outEl.innerHTML = users.map(u => _frCardHTML(u, "outgoing")).join("");
     } catch { outEl.innerHTML = `<div class="fr-empty-sm">Couldn't load</div>`; }
   }
+  inboxFilterFriends(document.getElementById("ibFriendFilter")?.value || "");
+}
+
+// Share a link to the app so a friend can join and find you.
+async function inboxShareInvite() {
+  const url = "https://9average9.github.io/Greek-Vocab/";
+  const name = localStorage.getItem("authDisplayName") || "";
+  const text = name
+    ? `Study the Bible with me on Rhēma. Add me as a friend: ${name}`
+    : "Study the Bible with me on Rhēma.";
+  try {
+    if (navigator.share) { await navigator.share({ title: "Rhēma", text, url }); return; }
+  } catch (e) { if (e?.name === "AbortError") return; }
+  try {
+    await navigator.clipboard.writeText(`${text} ${url}`);
+    _showStudyToast?.("Link copied");
+  } catch { _showStudyToast?.(url); }
 }
 
 async function showFriendSheet(uid) {
@@ -234,16 +281,14 @@ async function sendRequestAction(uid) {
   // Optimistic update — show Pending immediately
   friendRequestsOut = [...new Set([...friendRequestsOut, uid])];
   updateFriendsBadge();
-  if (_friendsTab === "find")     renderFindFriends(_browseSearch);
-  if (_friendsTab === "requests") renderFriendRequests();
+  _frRerender();
   const myName = localStorage.getItem("authDisplayName") || "Someone";
   const ok = await window.Friends.sendRequest(me.uid, uid, myName);
   if (!ok) {
     // Rollback on failure
     friendRequestsOut = friendRequestsOut.filter(id => id !== uid);
     updateFriendsBadge();
-    if (_friendsTab === "find")     renderFindFriends(_browseSearch);
-    if (_friendsTab === "requests") renderFriendRequests();
+    _frRerender();
   }
 }
 
@@ -253,8 +298,7 @@ async function cancelRequestAction(uid) {
   if (await window.Friends.cancelRequest(me.uid, uid)) {
     friendRequestsOut = friendRequestsOut.filter(id => id !== uid);
     updateFriendsBadge();
-    if (_friendsTab === "find")     renderFindFriends(_browseSearch);
-    if (_friendsTab === "requests") renderFriendRequests();
+    _frRerender();
   }
 }
 
@@ -273,9 +317,7 @@ async function acceptRequestAction(uid) {
   friendRequestsIn = friendRequestsIn.filter(id => id !== uid);
   friendsList = [...new Set([...friendsList, uid])];
   updateFriendsBadge();
-  if (_friendsTab === "friends")  renderFriendsList();
-  if (_friendsTab === "requests") renderFriendRequests();
-  if (_friendsTab === "find")     renderFindFriends(_browseSearch);
+  _frRerender();
   const myName = localStorage.getItem("authDisplayName") || "Someone";
   _syncFriendRequestNotifs();
   const ok = await window.Friends.acceptRequest(me.uid, uid, myName);
@@ -287,9 +329,7 @@ async function acceptRequestAction(uid) {
     friendsList = friendsList.filter(id => id !== uid);
     updateFriendsBadge();
     _syncFriendRequestNotifs();
-    if (_friendsTab === "friends")  renderFriendsList();
-    if (_friendsTab === "requests") renderFriendRequests();
-    if (_friendsTab === "find")     renderFindFriends(_browseSearch);
+    _frRerender();
   }
 }
 
@@ -300,7 +340,7 @@ async function declineRequestAction(uid) {
     friendRequestsIn = friendRequestsIn.filter(id => id !== uid);
     updateFriendsBadge();
     _syncFriendRequestNotifs();
-    renderFriendRequests();
+    _frRerender();
   }
 }
 
@@ -310,8 +350,7 @@ async function removeFriendAction(uid) {
   if (await window.Friends.removeFriend(me.uid, uid)) {
     friendsList = friendsList.filter(id => id !== uid);
     updateFriendsBadge();
-    if (_friendsTab === "friends") renderFriendsList();
-    if (_friendsTab === "find")    renderFindFriends(_browseSearch);
+    _frRerender();
   }
 }
 

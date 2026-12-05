@@ -115,6 +115,13 @@ button.hb-day { cursor: pointer; }
 .hb-day.success i { background: var(--c); color: var(--c-ink, #fff); }
 .hb-day.skipped i { background: color-mix(in srgb, #ea7a12 20%, transparent); color: #ea7a12; }
 .hb-day.missed i { background: color-mix(in srgb, #dc2626 14%, transparent); color: #dc2626; }
+.hb-day.rest i { background: transparent; border: 1.5px dashed color-mix(in srgb, var(--font-color) 14%, transparent); color: color-mix(in srgb, var(--muted-color) 70%, transparent); }
+.hb-day.rest i .material-symbols-outlined { font-size: 14px; }
+.hb-chip.plan .material-symbols-outlined { color: var(--c); }
+:is(#habitsPage, #friendHabitsModal) .hb-chip.plan .material-symbols-outlined { color: var(--c) !important; }
+.hb-card .hb-done.rest { background: color-mix(in srgb, var(--c) 12%, transparent); color: var(--font-color); }
+/* Rest days on the month calendar: not planned, so faded and never red. */
+.habit-cal-day.rest { opacity: .38; background: transparent !important; }
 .hb-day em { width: 4px; height: 4px; border-radius: 50%; }
 .hb-day.has-note em { background: var(--c); }
 
@@ -260,11 +267,18 @@ body.hw-open { overflow: hidden; }
 #habitCreateModal .hw-nav:active { transform: scale(.9); }
 #habitCreateModal .hw-nav .material-symbols-outlined { font-size: 22px; color: var(--hw-t) !important; }
 #habitCreateModal .hw-prog { flex: 1; display: flex; gap: 6px; }
-#habitCreateModal .hw-prog i { flex: 1; height: 5px; border-radius: 9px; background: color-mix(in srgb, var(--hw-c) 16%, transparent); position: relative; overflow: hidden; }
+#habitCreateModal .hw-prog i { width: 100%; height: 5px; border-radius: 9px; background: color-mix(in srgb, var(--hw-c) 16%, transparent); position: relative; overflow: hidden; }
 #habitCreateModal .hw-prog i::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--hw-c); transform: scaleX(0); transform-origin: left; transition: transform .45s cubic-bezier(.2, .9, .25, 1), background .3s; }
-#habitCreateModal[data-step="1"] .hw-prog i:nth-child(1)::after,
-#habitCreateModal[data-step="2"] .hw-prog i:nth-child(-n+2)::after,
-#habitCreateModal[data-step="3"] .hw-prog i::after { transform: scaleX(1); }
+#habitCreateModal[data-step="1"] .hw-prog button:nth-child(1) i::after,
+#habitCreateModal[data-step="2"] .hw-prog button:nth-child(-n+2) i::after,
+#habitCreateModal[data-step="3"] .hw-prog button i::after { transform: scaleX(1); }
+/* The bars are buttons: editing a habit can jump straight to a step. */
+#habitCreateModal .hw-prog button { flex: 1; display: flex; align-items: center; padding: 10px 0; margin: -10px 0; border: 0; background: none; cursor: default; pointer-events: none; -webkit-tap-highlight-color: transparent; }
+#habitCreateModal.editing .hw-prog button { cursor: pointer; pointer-events: auto; }
+#habitCreateModal .hw-save { flex: none; height: 42px; padding: 0 18px; border: 0; border-radius: 999px; cursor: pointer; font: inherit; font-size: .9rem; font-weight: 800; background: var(--hw-c); color: var(--hw-ink) !important; box-shadow: 0 6px 16px color-mix(in srgb, var(--hw-c) 30%, transparent); -webkit-tap-highlight-color: transparent; transition: transform .15s; }
+#habitCreateModal .hw-save:active { transform: scale(.94); }
+#habitCreateModal .hw-save[hidden] { display: none; }
+#habitCreateModal .hw-save:disabled { opacity: .6; }
 
 /* The live card */
 #habitCreateModal .hw-card { flex: none; position: relative; overflow: hidden; margin-top: 16px; padding: 16px; border-radius: 24px; color: var(--hw-ink) !important;
@@ -302,7 +316,7 @@ body.hw-open { overflow: hidden; }
 #habitCreateModal .hw-input { display: block; width: 100%; margin-top: 18px; height: 60px; padding: 0 18px; border: 0; border-radius: 18px; outline: none; font: inherit; font-size: 1.15rem; font-weight: 700; color: var(--font-color); background: var(--hw-surface);
   box-shadow: 0 0 0 2px var(--hw-c), 0 12px 26px color-mix(in srgb, var(--hw-c) 14%, transparent); -webkit-appearance: none; appearance: none; }
 #habitCreateModal .hw-input::placeholder { color: var(--muted-color); font-weight: 600; opacity: .8; }
-#habitCreateModal .hw-input.shake { animation: hwShake .4s; }
+#habitCreateModal :is(.hw-input, .hw-days).shake { animation: hwShake .4s; }
 #habitCreateModal .hw-note { height: 88px; margin-top: 0; padding: 14px 16px; font-size: 1rem; font-weight: 600; line-height: 1.4; resize: none; box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--hw-c) 30%, transparent); }
 #habitCreateModal .hw-note:focus { box-shadow: 0 0 0 2px var(--hw-c), 0 10px 22px color-mix(in srgb, var(--hw-c) 12%, transparent); }
 #habitCreateModal .hw-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
@@ -340,10 +354,21 @@ body.hw-open { overflow: hidden; }
   background: var(--hw-c); color: var(--hw-ink); box-shadow: 0 16px 30px color-mix(in srgb, var(--hw-c) 32%, transparent), inset 0 1px 0 rgba(255, 255, 255, .25); -webkit-tap-highlight-color: transparent; transition: transform .15s, opacity .25s, background .3s; }
 #habitCreateModal .hw-cta :is(span) { color: inherit !important; }
 #habitCreateModal .hw-cta:active { transform: scale(.97); }
-#habitCreateModal .hw-cta.wait { opacity: .55; }
+#habitCreateModal :is(.hw-cta, .hw-save).wait { opacity: .55; }
 #habitCreateModal .hw-cta:disabled { opacity: .6; }
 #habitCreateModal .hw-csv { margin-top: 12px; border: 0; background: none; cursor: pointer; font: inherit; font-size: .82rem; font-weight: 650; color: var(--muted-color); }
 #habitCreateModal .hw-csv[hidden] { display: none; }
+#habitCreateModal .hw-del { margin-top: 12px; border: 0; background: none; cursor: pointer; font: inherit; font-size: .86rem; font-weight: 750; color: #dc2626 !important; display: flex; align-items: center; justify-content: center; gap: 6px; }
+#habitCreateModal .hw-del .material-symbols-outlined { font-size: 18px; color: inherit !important; }
+#habitCreateModal .hw-del[hidden] { display: none; }
+/* Pick days: seven round toggles under the How often switch */
+#habitCreateModal .hw-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 10px; }
+#habitCreateModal .hw-days[hidden] { display: none; }
+#habitCreateModal .hw-days button { aspect-ratio: 1; max-height: 46px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--font-color) 14%, transparent); background: transparent; cursor: pointer; font: inherit; font-size: .82rem; font-weight: 800; color: var(--muted-color) !important; -webkit-tap-highlight-color: transparent; transition: background .2s, color .2s, border-color .2s, transform .15s; padding: 0; }
+#habitCreateModal .hw-days button.on { background: var(--hw-c); border-color: var(--hw-c); color: var(--hw-ink) !important; }
+#habitCreateModal .hw-days button:active { transform: scale(.9); }
+#habitCreateModal .hw-days-hint { margin: 10px 2px 0; }
+#habitCreateModal .hw-days-hint:empty { display: none; }
 /* Short phones: a tighter card and heading so each step still fits. */
 @media (max-height: 700px) {
   #habitCreateModal .hw-card { margin-top: 12px; padding: 13px 14px; }

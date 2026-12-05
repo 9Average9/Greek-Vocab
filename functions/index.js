@@ -717,6 +717,11 @@ function zonedTimeToUtc({ year, month, day, hour, minute }, timeZone) {
 }
 
 function reminderAllowsWeekday(frequency, weekday) {
+  // "days:1,4": only those weekdays (0 = Sunday), a habit's own planned days.
+  if (typeof frequency === "string" && frequency.startsWith("days:")) {
+    const idx = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(weekday);
+    return frequency.slice(5).split(",").map(Number).includes(idx);
+  }
   const isWeekday = ["Mon", "Tue", "Wed", "Thu", "Fri"].includes(weekday);
   const isWeekend = ["Sat", "Sun"].includes(weekday);
   if (frequency === "weekdays") return isWeekday;
