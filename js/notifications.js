@@ -68,7 +68,10 @@ function _inboxRebuild() {
   for (const m of _inboxMsgs) {               // newest first
     if (!_inboxShown(m)) continue;
     const n = { ...m, msgId: m.id, ms: _inboxMsgMs(m), needsReply: false };
-    if (m.type === 'friendRequest') {
+    if (m.type === 'friendRequest' && m.test) {
+      // From the test tool: waiting until answered, and never touches friends.
+      n.needsReply = !m.answered; n.read = !!m.answered;
+    } else if (m.type === 'friendRequest') {
       // The newest request from each person; its state comes from the account.
       if (seenRequests.has(m.fromUid)) continue;
       seenRequests.add(m.fromUid);
@@ -423,6 +426,17 @@ async function _inboxOnClick(e) {
     const uid = window.Auth?.getCurrentUser()?.uid;
     if (uid && n.msgId) window.Studies?.updateMsg?.(uid, n.msgId, fields);
   };
+  if (n.test && act !== 'dismiss') {
+    // Test notifications: the buttons show their result but change nothing.
+    const answers = { 'accept-friend': 'accepted', 'join-study': 'joined', 'decline-study': 'declined', 'approve-collab': 'approved', 'deny-collab': 'denied' };
+    if (act === 'decline-friend') { leave(); setTimeout(() => _inboxRemove(n), 180); }
+    else if (answers[act]) _inboxAnswer(n, answers[act]);
+    else if (act === 'cheer') note({ cheered: true });
+    else if (act === 'encourage-back') note({ sentBack: true });
+    _showStudyToast('Test only, nothing was sent or changed');
+    _inboxRefresh(); _renderInbox();
+    return;
+  }
   switch (act) {
     case 'accept-friend':
       // It stays, as "You and … are now friends".
@@ -654,4 +668,125 @@ function initNotificationRouting() {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') _updateNotifBadge();
   });
+}
+
+// ── Test notifications (You → Test notifications) ─────────────────────────────
+// Hidden until unlocked (tap the version line in About Rhēma 7 times). Every test
+// goes only to your own account, from "Test Friend", through the real path, so
+// the banner, the Inbox row and the app-icon number all show as they would.
+const NOTIF_TESTS = [
+  { group: 'Friends', items: [
+    { id: 'friendRequest',  icon: 'person_add', label: 'Friend request', sample: 'Sent you a friend request' },
+    { id: 'friendAccepted', icon: 'how_to_reg', label: 'Request accepted', sample: 'Accepted your friend request' },
+    { id: 'encouragement',  icon: 'notifications_active', label: 'Encourage to study', sample: 'Is encouraging you to keep studying' },
+  ]},
+  { group: 'Habits', items: [
+    { id: 'habitCompleted', icon: 'task_alt', label: 'Friend finished a habit', sample: 'Completed “Bible reading” today', extra: () => ({ habitId: 'test-habit', habitName: 'Bible reading', date: _notifTestDay(), sentOn: _notifTestDay() }) },
+    { id: 'habitCheer', type: 'habitEncouragement', icon: 'celebration', label: 'Cheer', sample: 'Is cheering you on for completing “Bible reading”', extra: () => ({ habitId: 'test-habit', habitName: 'Bible reading', reason: 'completed' }) },
+    { id: 'habitEncourage', type: 'habitEncouragement', icon: 'volunteer_activism', label: 'Keep going', sample: 'Is encouraging you to keep going with “Bible reading”', extra: () => ({ habitId: 'test-habit', habitName: 'Bible reading', reason: 'encourage' }) },
+    { id: 'habitAccountabilityAdded', icon: 'group', label: 'Accountability partner', sample: 'Added you as an accountability partner for “Bible reading”', extra: () => ({ habitId: 'test-habit', habitName: 'Bible reading' }) },
+    { id: 'habitSkipped', icon: 'bedtime', label: 'Planned rest', sample: 'Inbox only, no push', extra: () => ({ habitId: 'test-habit', habitName: 'Bible reading', date: _notifTestDay() }) },
+  ]},
+  { group: 'Studies', items: [
+    { id: 'studyInvite', icon: 'group_add', label: 'Study invite', sample: 'Invited you to the study “Romans 8”', extra: () => ({ studyId: 'test-study', studyName: 'Romans 8' }) },
+    { id: 'studyCollabRequest', icon: 'person_add', label: 'Join request', sample: 'Wants to join your study “Romans 8”', extra: () => ({ studyId: 'test-study', studyName: 'Romans 8' }) },
+    { id: 'studyCollabApproved', icon: 'check_circle', label: 'Request approved', sample: 'Approved your request to join “Romans 8”', extra: () => ({ studyId: 'test-study', studyName: 'Romans 8' }) },
+  ]},
+  { group: 'Community', items: [
+    { id: 'communityPost', icon: 'forum', label: 'New post', sample: 'Shared a prayer post with you', extra: () => ({ postKind: 'prayer', postTitle: 'Test prayer' }) },
+    { id: 'postReaction', icon: 'favorite', label: 'Reaction', sample: 'Reacted ❤️ to “Test prayer”', extra: () => ({ emoji: '❤️', postTitle: 'Test prayer' }) },
+    { id: 'postComment', icon: 'chat_bubble', label: 'Comment', sample: 'Commented on “Test prayer”', extra: () => ({ postTitle: 'Test prayer' }) },
+    { id: 'postPrayer', icon: 'volunteer_activism', label: 'Prayed for you', sample: 'Prayed for your post “Test prayer”', extra: () => ({ postTitle: 'Test prayer' }) },
+    { id: 'mercyPostedTagged', icon: 'auto_awesome', label: 'Praise about you', sample: 'Posted a Praise about you', extra: () => ({ postTitle: 'Test praise' }) },
+    { id: 'mercyComment', icon: 'chat', label: 'Praise comment', sample: 'Commented on “Test praise”', extra: () => ({ postTitle: 'Test praise' }) },
+  ]},
+  { group: 'Reminders · push only', items: [
+    { id: 'studyReminder', push: true, icon: 'alarm', label: 'Study reminder', sample: 'Take a few minutes to study today' },
+    { id: 'habitReminder', push: true, icon: 'repeat', label: 'Habit reminder', sample: 'Bible reading · a reminder message' },
+    { id: 'readingPlan', push: true, icon: 'auto_stories', label: 'Reading plan', sample: 'Today’s reading: John 3' },
+    { id: 'interpretations', push: true, icon: 'lightbulb', label: 'Interpretations ready', sample: 'Romans 8:1 · Your interpretations are ready' },
+  ]},
+];
+
+function _notifTestDay() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function notifTestToolsOn() {
+  try { return localStorage.getItem('rhemaTestTools') === '1'; } catch { return false; }
+}
+
+function _notifTestSyncRow() {
+  const row = document.getElementById('youRowTest');
+  if (row) row.hidden = !notifTestToolsOn();
+}
+
+// 7 taps on the version line in About Rhēma turns the tool on (or off).
+let _notifTestTaps = 0, _notifTestTapTimer = null;
+function notifTestVersionTap() {
+  _notifTestTaps++;
+  clearTimeout(_notifTestTapTimer);
+  _notifTestTapTimer = setTimeout(() => { _notifTestTaps = 0; }, 1500);
+  if (_notifTestTaps < 7) return;
+  _notifTestTaps = 0;
+  const on = !notifTestToolsOn();
+  try { localStorage.setItem('rhemaTestTools', on ? '1' : '0'); } catch {}
+  _notifTestSyncRow();
+  _showStudyToast(on ? 'Test notifications added to You' : 'Test notifications hidden');
+}
+
+function notifTestDelayOn() {
+  try { return localStorage.getItem('rhemaTestDelay') !== '0'; } catch { return true; }
+}
+function notifTestSetDelay(on) {
+  try { localStorage.setItem('rhemaTestDelay', on ? '1' : '0'); } catch {}
+}
+
+function renderNotifTests() {
+  const el = document.getElementById('youTestList');
+  if (!el) return;
+  const delay = document.getElementById('notifTestDelay');
+  if (delay) delay.checked = notifTestDelayOn();
+  el.innerHTML = NOTIF_TESTS.map(g => `<p class="you-lbl">${_inboxEsc(g.group)}</p><div class="you-card you-rows">${
+    g.items.map(t => `<button class="you-row nt-row" type="button" data-test="${t.id}" onclick="notifTestSend('${t.id}', this)"><span class="you-ic"><span class="material-symbols-outlined">${t.icon}</span></span><span class="you-rt"><b>${_inboxEsc(t.label)}</b><small>${_inboxEsc(t.sample)}</small></span><span class="nt-send"><span class="material-symbols-outlined">send</span></span></button>`).join('')
+  }</div>`).join('');
+}
+
+async function notifTestSend(id, btn) {
+  const me = window.Auth?.getCurrentUser();
+  if (!me) { _showStudyToast('Sign in first'); return; }
+  const t = NOTIF_TESTS.flatMap(g => g.items).find(x => x.id === id);
+  if (!t || btn?.classList.contains('nt-busy')) return;
+  const delaySec = notifTestDelayOn() ? 8 : 0;
+  const mark = (icon, cls) => {
+    if (!btn) return;
+    btn.classList.remove('nt-busy', 'nt-ok', 'nt-bad');
+    if (cls) btn.classList.add(cls);
+    btn.querySelector('.nt-send').innerHTML = `<span class="material-symbols-outlined">${icon}</span>`;
+  };
+  mark('hourglass_top', 'nt-busy');
+  let ok;
+  if (t.push) {
+    const res = await window.FCM?.sendTestPush?.(t.id, delaySec);
+    ok = !!res;
+    if (res && !res.sent) { mark('error', 'nt-bad'); _showStudyToast('No phone is set up for notifications on this account yet'); return; }
+  } else {
+    ok = await window.FCM?.sendInboxTest?.(me.uid, t.type || t.id, { ...(t.extra ? t.extra() : {}), ...(delaySec ? { testDelaySec: delaySec } : {}) });
+  }
+  if (!ok) { mark('error', 'nt-bad'); _showStudyToast('Could not send. Try again.'); return; }
+  mark('check_circle', 'nt-ok');
+  _showStudyToast(t.id === 'habitSkipped' ? 'Sent to your Inbox (no push for this one)'
+    : delaySec ? 'Sending in about 8 seconds. Lock your phone or leave the app to see it.' : 'Sent');
+  setTimeout(() => mark('send'), 6000);
+}
+
+async function notifTestClear() {
+  const uid = window.Auth?.getCurrentUser()?.uid;
+  const ids = _inboxMsgs.filter(m => m.test).map(m => m.id);
+  if (!uid || !ids.length) { _showStudyToast('No test notifications to delete'); return; }
+  ids.forEach(id => _inboxHidden.add(id));
+  await window.Studies?.deleteMsgs?.(uid, ids);
+  _inboxRefresh();
+  _showStudyToast(`Deleted ${ids.length} test notification${ids.length === 1 ? '' : 's'}`);
 }
