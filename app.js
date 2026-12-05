@@ -538,7 +538,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.720";
+const APP_VERSION = "3.0.721";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -561,6 +561,11 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.721 — Test notifications</div>
+<ul>
+<li>New hidden tool to send yourself a test of every kind of notification, from a pretend "Test Friend", to check the banner, Inbox and app-icon number</li>
+<li>Test notifications don't change anything when tapped, and one button deletes them all</li>
+</ul>
 <div class="un-version-label">v3.0.720 — New friend profile; simpler notifications</div>
 <ul>
 <li>Friend profile has a new look with more info: streak, XP, habits, rank progress, and when they last studied</li>

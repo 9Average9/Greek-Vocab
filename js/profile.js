@@ -385,6 +385,8 @@ function youRefresh() {
   set('youStatHighlights', c.hi); set('youStatNotes', c.notes); set('youStatWords', c.words); set('youStatTrails', c.trails);
   document.getElementById('youStreakPill')?.classList.toggle('hidden', !(getStreakDays?.() > 0));
   _youRenderPlan();
+  if (typeof _notifTestSyncRow === 'function') _notifTestSyncRow();
+  if (_youSheet === 'Test' && typeof renderNotifTests === 'function') renderNotifTests();
   // Section summaries say what's set right now.
   const dark = localStorage.getItem('darkMode') === 'true';
   const skin = _youCurrentSkin(), theme = _youCurrentTheme();

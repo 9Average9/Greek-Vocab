@@ -763,6 +763,15 @@ function mercyDateKey(ms = Date.now(), timeZone = "UTC") {
   return `${local.year}-${String(local.month).padStart(2, "0")}-${String(local.day).padStart(2, "0")}`;
 }
 
+// Push wording for the app's own reminders (shared with the test tool).
+const STUDY_REMINDER_COPY = { title: "Study reminder", body: "Take a few minutes to study today" };
+function readingPlanCopy(ref) {
+  return { title: "Reading Plan", body: ref ? `Today's reading: ${ref}` : "Today's reading is ready" };
+}
+function interpReadyCopy(ref) {
+  return { title: ref, body: "Your interpretations are ready" };
+}
+
 const HABIT_REMINDER_MESSAGES = [
   "You better not forget to do {name} today!",
   "Don't be a loser and give up on {name} — complete it!",
@@ -897,10 +906,7 @@ exports.sendScheduledReminders = functions.pubsub
       await userDoc.ref.update(update);
 
       const result = await sendToUserTokens(userDoc.ref, tokens, {
-        notification: {
-          title: "Study reminder",
-          body: "Take a few minutes to study today"
-        },
+        notification: STUDY_REMINDER_COPY,
         webpush: { fcmOptions: { link: APP_URL }, notification: { icon: APP_ICON, vibrate: [200, 100, 200] } }
       }, `study reminder ${userDoc.id}`);
       console.log(`${userDoc.id}: ${result.successCount} sent, ${result.failureCount} failed`);
@@ -1026,8 +1032,7 @@ exports.sendScheduledReminders = functions.pubsub
             // Only the reference line: the day's note can be any length, and a push
             // body must stay small.
             const ref = String(info.comment || "").replace(/^📖\s*/, "").split("\n")[0].trim().slice(0, 160);
-            title = "Reading Plan";
-            body = ref ? `Today's reading: ${ref}` : "Today's reading is ready";
+            ({ title, body } = readingPlanCopy(ref));
             link = appLink("open=reading-plan");
           }
           slotUpdates.push(
@@ -1172,7 +1177,10 @@ async function inboxBadgeCount(targetUid, userData) {
     snap.docs.forEach(d => {
       const m = d.data() || {};
       if (!m.type || INBOX_HIDDEN_TYPES.test(m.type) || inboxMsgMs(m) < INBOX_SINCE_MS) return;
-      if (m.type === "friendRequest") {
+      if (m.type === "friendRequest" && m.test) {
+        // A test request from the test tool: waiting until it's answered.
+        if (!m.answered) count++;
+      } else if (m.type === "friendRequest") {
         if (seenRequests.has(m.fromUid)) return;
         seenRequests.add(m.fromUid);
         if (pending.has(m.fromUid)) count++;
@@ -1233,7 +1241,7 @@ exports.onEncouragementCreated = functions.firestore
     } else if (type === "friendAccepted") {
       title = fromName;
       body = "Accepted your friend request";
-      await shareRecentCommunityPostsBetweenFriends(targetUid, msg.fromUid);
+      if (!msg.test) await shareRecentCommunityPostsBetweenFriends(targetUid, msg.fromUid);
     } else if (type === "studyCollabRequest") {
       title = fromName;
       body = `Wants to join your study "${msg.studyName || "a study"}"`;
@@ -1302,6 +1310,11 @@ exports.onEncouragementCreated = functions.firestore
     const tokens = userData.fcmTokens || [];
     if (!tokens.length) { await done(); return null; }
 
+    // The test tool can ask for a short wait, so there's time to leave the app
+    // and see the banner the way it arrives from a real friend.
+    if (msg.test && msg.testDelaySec) {
+      await new Promise(r => setTimeout(r, Math.min(10, Math.max(0, Number(msg.testDelaySec) || 0)) * 1000));
+    }
     await purgeOldInbox(targetUid);
     const badge = await inboxBadgeCount(targetUid, userData);
     const result = await sendToUserTokens(userSnap.ref, tokens, {
@@ -2270,10 +2283,7 @@ async function interpNotify(uid, sel, ref) {
     if (!tokens.length) return;
     const q = `b=${encodeURIComponent(sel.book)}&c=${sel.chapter}&s=${sel.startVerse}&e=${sel.endVerse}`;
     await sendToUserTokens(userRef, tokens, {
-      notification: {
-        title: ref,
-        body: "Your interpretations are ready"
-      },
+      notification: interpReadyCopy(ref),
       data: {
         open: "interp", book: sel.book, chapter: String(sel.chapter),
         startVerse: String(sel.startVerse), endVerse: String(sel.endVerse), ref
@@ -2706,3 +2716,31 @@ exports.challengeMyTheology = functions
     const saved = await db.collection(CH_COLLECTION).add(doc);
     return { id: saved.id, ...doc, createdAt: Date.now() };
   });
+
+// Test tool (You → Test notifications): sends one of the app's own reminder
+// pushes to the caller's own phones only, with the same wording as the real one.
+const TEST_PUSH_KINDS = new Set(["studyReminder", "habitReminder", "readingPlan", "interpretations"]);
+exports.sendTestPush = functions.https.onCall(async (data, context) => {
+  const uid = context.auth && context.auth.uid;
+  if (!uid) throw new functions.https.HttpsError("unauthenticated", "Sign in first.");
+  const kind = String((data && data.kind) || "");
+  if (!TEST_PUSH_KINDS.has(kind)) throw new functions.https.HttpsError("invalid-argument", "Unknown test.");
+  const userRef = db.collection("users").doc(uid);
+  const snap = await userRef.get();
+  const tokens = (snap.exists && snap.data().fcmTokens) || [];
+  if (!tokens.length) return { sent: 0, reason: "noTokens" };
+  const delay = Math.min(10, Math.max(0, Number(data && data.delaySec) || 0));
+  if (delay) await new Promise(r => setTimeout(r, delay * 1000));
+  let copy, open = "";
+  if (kind === "studyReminder") copy = STUDY_REMINDER_COPY;
+  else if (kind === "habitReminder") { copy = { title: "Bible reading", body: randomHabitReminderMessage("Bible reading") }; open = "open=habits"; }
+  else if (kind === "readingPlan") { copy = readingPlanCopy("John 3"); open = "open=reading-plan"; }
+  else copy = interpReadyCopy("Romans 8:1");
+  const link = open ? appLink(open) : APP_URL;
+  const result = await sendToUserTokens(userRef, tokens, {
+    notification: copy,
+    data: { type: `test-${kind}`, link },
+    webpush: { fcmOptions: { link }, notification: { icon: APP_ICON, tag: `test-${kind}-${Date.now()}`, vibrate: [200, 100, 200] } }
+  }, `test push ${kind} ${uid}`);
+  return { sent: (result && result.successCount) || 0 };
+});

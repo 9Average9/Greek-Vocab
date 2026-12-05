@@ -2516,7 +2516,25 @@ function fcmListenForeground(callback) {
   if (messaging) onMessage(messaging, callback);
 }
 
+// Test tool: one of the app's own reminder pushes, sent to my phones only.
+async function fcmSendTestPush(kind, delaySec = 0) {
+  try {
+    return (await httpsCallable(functionsApp, "sendTestPush")({ kind, delaySec })).data || null;
+  } catch (e) {
+    console.warn("fcmSendTestPush:", e);
+    return null;
+  }
+}
+
+// Test tool: an inbox notification from "Test Friend" to myself. It goes
+// through the real path (inbox + push + app badge) and is marked test: true.
+function fcmSendInboxTest(uid, type, extra = {}) {
+  return fcmSendPushNotification(uid, type, "Test Friend", uid, { test: true, ...extra });
+}
+
 window.FCM = {
+  sendTestPush:      fcmSendTestPush,
+  sendInboxTest:     fcmSendInboxTest,
   registerToken:     fcmRegisterToken,
   removeToken:       fcmRemoveToken,
   saveReminder:      fcmSaveReminder,

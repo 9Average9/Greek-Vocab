@@ -34924,3 +34924,13 @@ html body #homeScreen.home-hero-on .home-tools-head { margin: 10px 0 8px !import
   #homeScreen.home-hero-on > .home-hero-bg { height: 230px; background-size: auto 230px; }
 }
 @media (max-height: 720px) { html body #homeScreen.home-hero-on #homeSwipe.has-plan .home-swipe-slide { min-height: 116px !important; } }
+
+/* Test notifications sheet (You → Test notifications) */
+#youSheetTest .nt-send { margin-left: auto; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0;
+  background: color-mix(in srgb, var(--secondary-color) 10%, transparent); }
+#youSheetTest .nt-send .material-symbols-outlined { font-size: 18px !important; color: var(--secondary-color) !important; }
+#youSheetTest .nt-ok .nt-send { background: color-mix(in srgb, #16a34a 14%, transparent); }
+#youSheetTest .nt-ok .nt-send .material-symbols-outlined { color: #16a34a !important; }
+#youSheetTest .nt-bad .nt-send .material-symbols-outlined { color: #ef4444 !important; }
+#youSheetTest .nt-busy { opacity: .7; }
+#youSheetTest .you-row small { white-space: normal; }
