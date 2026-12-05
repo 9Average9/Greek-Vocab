@@ -7,28 +7,32 @@
 //   • users/{uid}.friendRequestsIn: incoming friend requests. Their message
 //     documents are only the push, so the list here comes from this array.
 //
-// What counts toward the badge
-//   • every incoming friend request, study invite and join request until it is
-//     answered (they need a reply), and
-//   • every other message until the inbox is opened (it is then marked read).
-// The Cloud Function counts the same way for the badge on the app icon.
+// What shows
+//   • only notifications sent after INBOX_SINCE_MS. Everything older was cleared
+//     away (and is deleted from the account as it turns up). Newer ones stay
+//     until dismissed; answered requests stay too, showing the answer.
+//
+// What counts toward the number (Home button, Alerts tab and app icon)
+//   • friend requests, study invites and join requests until they're answered,
+//   • every other notification until the inbox is opened (it's then marked read).
+// The Cloud Function counts the same way for the number on the app icon
+// (inboxBadgeCount in functions/index.js); keep the two in step.
 
 let _notifItems = [];          // what the inbox shows, newest first
 let _inboxMsgs = [];           // raw message documents from the listener
 let _inboxHidden = new Set();  // message ids removed here but not yet gone from the listener
-let _inboxNames = {};          // uid -> display name, for friend requests
+let _inboxPurged = new Set();  // old message ids already sent for deletion
 let _inboxSeen = null;         // message ids seen this session (null = first batch pending)
 let _unsubInbox = null;
 
-// Messages written before read flags existed have none; treat those as read so
-// an update doesn't light up a badge for old news.
-const INBOX_READ_FLAG_SINCE = Date.UTC(2026, 11, 5);
+// 2026-12-05 18:07 UTC: the inbox starts fresh from here. Same value in
+// functions/index.js.
+const INBOX_SINCE_MS = 1796494020000;
 
 // Kinds that wait for an answer: they stay counted until answered.
 const INBOX_NEEDS_REPLY = new Set(['studyInvite', 'studyCollabRequest']);
-// Kinds never shown: the friend-request push (the array is the list), the
-// retired group calendar, and retired study sessions.
-const INBOX_HIDDEN_TYPES = /^(friendRequest|studySession|event[A-Z].*)$/;
+// Kinds never shown: the retired group calendar and study sessions.
+const INBOX_HIDDEN_TYPES = /^(studySession|event[A-Z].*)$/;
 
 function _inboxEsc(v) {
   return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -40,11 +44,6 @@ function _inboxMsgMs(m) {
   return Number(m?.createdAtMs) || Date.now();
 }
 
-function _inboxIsRead(m) {
-  if (m.read === true) return true;
-  if (m.read === false) return false;
-  return _inboxMsgMs(m) < INBOX_READ_FLAG_SINCE;
-}
 
 function _inboxAgo(ms) {
   const s = Math.max(0, (Date.now() - ms) / 1000);
@@ -57,29 +56,35 @@ function _inboxAgo(ms) {
 
 // ── Building the list ─────────────────────────────────────────────────────────
 
+function _inboxShown(m) {
+  return !!m.type && !INBOX_HIDDEN_TYPES.test(m.type) && !_inboxHidden.has(m.id) && _inboxMsgMs(m) >= INBOX_SINCE_MS;
+}
+
 function _inboxRebuild() {
-  const reqs = (typeof friendRequestsIn !== 'undefined' ? friendRequestsIn : []) || [];
-  const friendItems = reqs.map(uid => ({
-    id: 'fr_' + uid, type: 'friendRequest', fromUid: uid, synthetic: true,
-    fromName: _inboxNames[uid] || 'Someone', needsReply: true, read: false, ms: Infinity
-  }));
-  const msgItems = _inboxMsgs
-    .filter(m => m.type && !INBOX_HIDDEN_TYPES.test(m.type) && !_inboxHidden.has(m.id))
-    .map(m => ({
-      ...m, msgId: m.id, ms: _inboxMsgMs(m),
-      needsReply: INBOX_NEEDS_REPLY.has(m.type),
-      read: INBOX_NEEDS_REPLY.has(m.type) ? false : _inboxIsRead(m)
-    }));
-  _notifItems = [...friendItems, ...msgItems];
-  // Old code paths still filter _notifItems by these ids; keep the shape.
-  _notifItems.forEach(n => { if (n.type === 'friendRequest') { n.requesterUid = n.fromUid; n.requesterName = n.fromName; } });
-  reqs.filter(uid => !_inboxNames[uid]).forEach(uid => {
-    _inboxNames[uid] = 'Someone';
-    window.Friends?.getUser?.(uid).then(u => {
-      _inboxNames[uid] = u?.displayName || u?.username || 'Someone';
-      _inboxRefresh();
-    }).catch(() => {});
-  });
+  const pending = new Set((typeof friendRequestsIn !== 'undefined' && friendRequestsIn) || []);
+  const friends = new Set((typeof friendsList !== 'undefined' && friendsList) || []);
+  const seenRequests = new Set();
+  const items = [];
+  for (const m of _inboxMsgs) {               // newest first
+    if (!_inboxShown(m)) continue;
+    const n = { ...m, msgId: m.id, ms: _inboxMsgMs(m), needsReply: false };
+    if (m.type === 'friendRequest') {
+      // The newest request from each person; its state comes from the account.
+      if (seenRequests.has(m.fromUid)) continue;
+      seenRequests.add(m.fromUid);
+      if (pending.has(m.fromUid)) { n.needsReply = true; n.read = false; }
+      else if (friends.has(m.fromUid)) { n.answered = 'accepted'; n.read = true; }
+      else continue;                          // declined or withdrawn
+      n.requesterUid = m.fromUid; n.requesterName = m.fromName;
+    } else if (INBOX_NEEDS_REPLY.has(m.type)) {
+      n.needsReply = !m.answered;
+      n.read = !!m.answered;
+    } else {
+      n.read = m.read === true;
+    }
+    items.push(n);
+  }
+  _notifItems = items;
 }
 
 function _inboxUnreadCount() {
@@ -132,10 +137,16 @@ function _inboxStart(uid) {
     const fresh = msgs.filter(m => m.id && !_inboxSeen.has(m.id));
     msgs.forEach(m => m.id && _inboxSeen.add(m.id));
     _inboxMsgs = msgs;
+    // Older than the fresh start: delete them from the account.
+    const old = msgs.filter(m => m.id && _inboxMsgMs(m) < INBOX_SINCE_MS && !_inboxPurged.has(m.id));
+    if (old.length) {
+      old.forEach(m => _inboxPurged.add(m.id));
+      window.Studies?.deleteMsgs?.(uid, old.map(m => m.id));
+    }
     // A collaborator was approved: their study list needs the new study.
     if (fresh.some(m => m.type === 'studyCollabApproved') && typeof _loadMyStudies === 'function') _loadMyStudies();
     _inboxRefresh();
-    if (!first) fresh.filter(m => !_inboxIsRead(m) && !INBOX_HIDDEN_TYPES.test(m.type || '')).forEach(_inboxToast);
+    if (!first) fresh.filter(m => m.read !== true && _inboxShown(m)).forEach(_inboxToast);
   }) || null;
 }
 
@@ -149,41 +160,70 @@ function _inboxStop() {
 
 // ── What each kind says and offers ────────────────────────────────────────────
 
-// { icon, tone, text (HTML), actions: [{ label, act, primary }] }
+// "today", "yesterday", "on Tuesday" or "on Nov 30" for a habit day.
+function _inboxWhen(dateKey) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateKey || ''))) return 'today';
+  const d = new Date(`${dateKey}T00:00:00`);
+  const t = new Date(); t.setHours(0, 0, 0, 0);
+  const days = Math.round((t - d) / 86400000);
+  if (days <= 0) return 'today';
+  if (days === 1) return 'yesterday';
+  if (days < 7) return 'on ' + d.toLocaleDateString(undefined, { weekday: 'long' });
+  return 'on ' + d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+
+// { icon, tone, text (HTML), actions: [{ label, act, primary, done }] }
 function _inboxView(n) {
   const name = `<b>${_inboxEsc(n.fromName || 'Someone')}</b>`;
   const q = s => `“${_inboxEsc(s)}”`;
+  const study = q(n.studyName || 'a study');
+  const habit = q(n.habitName || 'a habit');
   switch (n.type) {
     case 'friendRequest':
+      if (n.answered === 'accepted') return { icon: 'how_to_reg', tone: 'friend', text: `You and ${name} are now friends`,
+        actions: [{ label: 'View profile', act: 'profile' }] };
       return { icon: 'person_add', tone: 'friend', text: `${name} wants to be your friend`,
         actions: [{ label: 'Accept', act: 'accept-friend', primary: true }, { label: 'Decline', act: 'decline-friend' }] };
     case 'friendAccepted':
       return { icon: 'how_to_reg', tone: 'friend', text: `${name} accepted your friend request`,
-        actions: [{ label: 'View profile', act: 'profile', primary: true }] };
+        actions: [{ label: 'View profile', act: 'profile' }] };
     case 'studyInvite':
-      return { icon: 'group_add', tone: 'study', text: `${name} invited you to join ${q(n.studyName || 'a study')}`,
+      if (n.answered === 'joined') return { icon: 'group_add', tone: 'study', text: `You joined ${name}’s study ${study}`,
+        actions: [{ label: 'Open study', act: 'open-study' }] };
+      if (n.answered === 'declined') return { icon: 'group_add', tone: 'study', text: `You declined ${name}’s invite to ${study}`, actions: [] };
+      return { icon: 'group_add', tone: 'study', text: `${name} invited you to join the study ${study}`,
         actions: [{ label: 'Join', act: 'join-study', primary: true }, { label: 'Decline', act: 'decline-study' }] };
     case 'studyCollabRequest':
-      return { icon: 'group_add', tone: 'study', text: `${name} wants to join your study ${q(n.studyName || '')}`.replace(' “”', ''),
+      if (n.answered === 'approved') return { icon: 'group_add', tone: 'study', text: `You let ${name} join your study ${study}`, actions: [] };
+      if (n.answered === 'denied') return { icon: 'group_add', tone: 'study', text: `You turned down ${name}’s request to join ${study}`, actions: [] };
+      return { icon: 'group_add', tone: 'study', text: `${name} wants to join your study ${study}`,
         actions: [{ label: 'Approve', act: 'approve-collab', primary: true }, { label: 'Deny', act: 'deny-collab' }] };
     case 'studyCollabApproved':
-      return { icon: 'handshake', tone: 'study', text: `${name} let you into ${q(n.studyName || 'a study')}`,
+      return { icon: 'handshake', tone: 'study', text: `${name} approved your request to join ${study}`,
         actions: [{ label: 'Open study', act: 'open-study', primary: true }] };
     case 'habitAccountabilityAdded':
-      return { icon: 'diversity_3', tone: 'habit', text: `${name} added you as an accountability partner for ${q(n.habitName || 'a habit')}`,
-        actions: [{ label: 'See habits', act: 'habits', primary: true }] };
-    case 'habitCompleted':
-      return { icon: 'task_alt', tone: 'habit', text: `${name} finished ${q(n.habitName || 'a habit')} today`,
-        actions: [{ label: _inboxEncouraged(n) ? 'Cheered' : 'Cheer them on', act: 'cheer', primary: true, done: _inboxEncouraged(n) }] };
-    case 'habitSkipped':
-      return { icon: 'event_busy', tone: 'habit', text: `${name} missed ${q(n.habitName || 'a habit')} today`,
-        actions: [{ label: _inboxEncouraged(n) ? 'Encouraged' : 'Encourage', act: 'cheer', primary: true, done: _inboxEncouraged(n) }] };
+      return { icon: 'diversity_3', tone: 'habit', text: `${name} added you as an accountability partner for ${habit}`,
+        actions: [{ label: 'See their habits', act: 'friend-habits' }] };
+    case 'habitCompleted': {
+      const sent = _inboxEncouraged(n);
+      return { icon: 'task_alt', tone: 'habit', text: `${name} completed ${habit} ${_inboxWhen(n.date)}`,
+        actions: [{ label: sent ? 'Cheered ✓' : 'Cheer them on', act: 'cheer', primary: !sent, done: sent }] };
+    }
+    case 'habitSkipped': {
+      const sent = _inboxEncouraged(n);
+      return { icon: 'event_busy', tone: 'habit', text: `${name} took a planned rest from ${habit} ${_inboxWhen(n.date)}`,
+        actions: [{ label: sent ? 'Encouraged ✓' : 'Encourage', act: 'cheer', primary: !sent, done: sent }] };
+    }
     case 'habitEncouragement':
+      if (n.reason === 'completed') return { icon: 'celebration', tone: 'habit', text: `${name} is cheering you on for completing ${q(n.habitName || 'your habit')}`,
+        actions: [{ label: 'See habits', act: 'habits' }] };
+      if (n.reason === 'encourage') return { icon: 'volunteer_activism', tone: 'habit', text: `${name} is encouraging you to keep going with ${q(n.habitName || 'your habit')}`,
+        actions: [{ label: 'See habits', act: 'habits' }] };
       return { icon: 'volunteer_activism', tone: 'habit', text: `${name} cheered you on for ${q(n.habitName || 'your habit')}`,
-        actions: [{ label: 'See habits', act: 'habits', primary: true }] };
+        actions: [{ label: 'See habits', act: 'habits' }] };
     case 'encouragement':
       return { icon: 'favorite', tone: 'friend', text: `${name} is encouraging you to keep studying`,
-        actions: [{ label: n.sentBack ? 'Sent' : 'Encourage back', act: 'encourage-back', primary: true, done: !!n.sentBack }] };
+        actions: [{ label: n.sentBack ? 'Sent back ✓' : 'Encourage back', act: 'encourage-back', primary: !n.sentBack, done: !!n.sentBack }] };
     case 'communityPost':
       return { icon: 'forum', tone: 'post', text: `${name} shared a post with you`, actions: [] };
     case 'postReaction':
@@ -191,7 +231,7 @@ function _inboxView(n) {
     case 'postComment':
       return { icon: 'chat_bubble', tone: 'post', text: `${name} commented on ${q(n.postTitle || 'your post')}`, actions: [] };
     case 'postPrayer':
-      return { icon: 'self_improvement', tone: 'post', text: `${name} prayed for ${q(n.postTitle || 'your prayer post')}`, actions: [] };
+      return { icon: 'self_improvement', tone: 'post', text: `${name} prayed for your post ${q(n.postTitle || 'your prayer post')}`, actions: [] };
     case 'mercyPostedTagged':
       return { icon: 'auto_awesome', tone: 'post', text: `${name} posted a Praise about you`, actions: [] };
     case 'mercyComment':
@@ -208,6 +248,7 @@ function _inboxDateKey(n) {
 }
 
 function _inboxEncouraged(n) {
+  if (n.cheered) return true;
   try { return localStorage.getItem(`habitEncourage:${_inboxDateKey(n)}:${n.fromUid}:${n.habitId}`) === 'sent'; } catch { return false; }
 }
 
@@ -228,12 +269,12 @@ function _inboxItemHTML(n) {
   const actions = v.actions.map(a =>
     `<button type="button" class="nb-act${a.primary ? ' primary' : ''}${a.done ? ' done' : ''}" data-act="${a.act}"${a.done ? ' disabled' : ''}>${_inboxEsc(a.label)}</button>`
   ).join('');
-  const dismissAct = n.type === 'friendRequest' ? 'decline-friend' : n.type === 'studyInvite' ? 'decline-study' : n.type === 'studyCollabRequest' ? 'deny-collab' : 'dismiss';
+  const dismissAct = !n.needsReply ? 'dismiss' : n.type === 'friendRequest' ? 'decline-friend' : n.type === 'studyInvite' ? 'decline-study' : 'deny-collab';
   return `<div class="notif-item nb-item nb-${v.tone}${unread ? ' unread' : ''}" data-id="${_inboxEsc(n.id)}">
     ${_inboxAvatarHTML(n, v)}
     <div class="notif-body">
       <div class="nb-text">${v.text}</div>
-      ${n.synthetic ? '<div class="nb-time">Friend request</div>' : `<div class="nb-time">${_inboxAgo(n.ms)}</div>`}
+      <div class="nb-time">${_inboxAgo(n.ms)}</div>
       ${actions ? `<div class="notif-fr-actions nb-acts">${actions}</div>` : ''}
     </div>
     <button type="button" class="notif-x-btn" data-act="${dismissAct}" aria-label="Dismiss"><span class="material-symbols-outlined">close</span></button>
@@ -317,24 +358,31 @@ function _renderInbox() {
 }
 
 // Opening the inbox marks everything that doesn't need a reply as read, here
-// and on the server (so the app-icon badge the next push sets is right too).
+// and on the server (so the app-icon number the next push sets is right too).
 function _inboxMarkSeen() {
   const uid = window.Auth?.getCurrentUser()?.uid;
   if (!uid) return;
-  const toMark = _inboxMsgs.filter(m => m.type && !INBOX_HIDDEN_TYPES.test(m.type) && !INBOX_NEEDS_REPLY.has(m.type) && m.read !== true && !_inboxIsReadLegacy(m));
+  const toMark = _inboxMsgs.filter(m => _inboxShown(m) && !INBOX_NEEDS_REPLY.has(m.type) && m.read !== true);
   toMark.forEach(m => { m.read = true; });
-  // Retired calendar messages are cleared away whenever the inbox opens.
-  const stale = _inboxMsgs.filter(m => /^event[A-Z]/.test(m.type || '') || m.type === 'studySession');
   if (toMark.length) window.Studies?.markMsgsRead?.(uid, toMark.map(m => m.id));
-  stale.forEach(m => window.Studies?.deleteMsg?.(uid, m.id));
-  // Friend-request pushes are represented by the request itself.
-  _inboxMsgs.filter(m => m.type === 'friendRequest' && m.read !== true).forEach(m => {
-    m.read = true;
-    window.Studies?.markMsgsRead?.(uid, [m.id]);
-  });
+  // Retired calendar messages are cleared away whenever the inbox opens.
+  const stale = _inboxMsgs.filter(m => INBOX_HIDDEN_TYPES.test(m.type || '') && !_inboxPurged.has(m.id));
+  if (stale.length) {
+    stale.forEach(m => _inboxPurged.add(m.id));
+    window.Studies?.deleteMsgs?.(uid, stale.map(m => m.id));
+  }
   setTimeout(_inboxRefresh, 0);
 }
-function _inboxIsReadLegacy(m) { return m.read === undefined && _inboxMsgMs(m) < INBOX_READ_FLAG_SINCE; }
+
+// A request was answered: it stays in the inbox, showing the answer.
+function _inboxAnswer(n, answered) {
+  const uid = window.Auth?.getCurrentUser()?.uid;
+  if (!n?.msgId) return;
+  const m = _inboxMsgs.find(x => x.id === n.msgId);
+  if (m) { m.answered = answered; m.read = true; }
+  if (uid) window.Studies?.answerMsg?.(uid, n.msgId, answered);
+  _inboxRefresh();
+}
 
 async function _inboxRemove(n) {
   const uid = window.Auth?.getCurrentUser()?.uid;
@@ -347,9 +395,15 @@ async function _inboxRemove(n) {
   if (document.getElementById('notifPanel')?.classList.contains('open')) _renderInbox();
 }
 
-// Remove every message matching a test (e.g. "approved into this study").
-function _inboxRemoveWhere(test) {
-  _inboxMsgs.filter(test).forEach(m => _inboxRemove({ msgId: m.id }));
+// Mark every message matching a test as read (e.g. "approved into this
+// study" once that study is opened). They stay in the inbox.
+function _inboxMarkReadWhere(test) {
+  const uid = window.Auth?.getCurrentUser()?.uid;
+  const hits = _inboxMsgs.filter(m => m.read !== true && test(m));
+  if (!hits.length) return;
+  hits.forEach(m => { m.read = true; });
+  if (uid) window.Studies?.markMsgsRead?.(uid, hits.map(m => m.id));
+  _inboxRefresh();
 }
 
 async function _inboxOnClick(e) {
@@ -362,59 +416,71 @@ async function _inboxOnClick(e) {
   const act = btn.dataset.act;
   const busy = () => { btn.disabled = true; row.classList.add('nb-busy'); };
   const leave = () => { row.classList.add('nb-leaving'); };
+  // Remember on the message itself, so it shows the same on every device.
+  const note = fields => {
+    const m = _inboxMsgs.find(x => x.id === n.msgId);
+    if (m) Object.assign(m, fields);
+    const uid = window.Auth?.getCurrentUser()?.uid;
+    if (uid && n.msgId) window.Studies?.updateMsg?.(uid, n.msgId, fields);
+  };
   switch (act) {
     case 'accept-friend':
-      busy(); leave();
+      // It stays, as "You and … are now friends".
+      busy();
       await acceptRequestAction(n.fromUid);
       _inboxRefresh(); _renderInbox();
       return;
     case 'decline-friend':
       busy(); leave();
       await declineRequestAction(n.fromUid);
-      _inboxRefresh(); _renderInbox();
+      _inboxRemove(n);
       return;
     case 'profile':
       showFriendSheet?.(n.fromUid);
       return;
+    case 'friend-habits':
+      if (typeof showFriendHabitsModal === 'function') showFriendHabitsModal(n.fromUid);
+      return;
     case 'join-study':
       busy(); await notifJoinStudy(n.studyId, n.id); return;
     case 'decline-study':
-      busy(); leave(); await notifDenyStudyInvite(n.studyId, n.id); return;
+      busy(); await notifDenyStudyInvite(n.studyId, n.id); return;
     case 'approve-collab':
-      busy(); leave(); await notifApproveCollab(n.studyId, n.fromUid, n.fromName, n.id); return;
+      busy(); await notifApproveCollab(n.studyId, n.fromUid, n.fromName, n.id); return;
     case 'deny-collab':
-      busy(); leave(); await notifDenyCollab(n.studyId, n.fromUid, n.id); return;
-    case 'open-study': {
+      busy(); await notifDenyCollab(n.studyId, n.fromUid, n.id); return;
+    case 'open-study':
       closeNotifications();
-      _inboxRemove(n);
       if (typeof openStudySandbox === 'function') openStudySandbox(n.studyId);
       return;
-    }
     case 'habits':
       closeNotifications();
       showNavPage('habits');
       return;
     case 'cheer': {
+      // Sends them a notification: "… is cheering you on for completing …"
+      // (or, for a planned rest day, "… is encouraging you to keep going …").
       const me = window.Auth?.getCurrentUser();
       if (!me || !n.fromUid || !n.habitId) return;
       busy();
       const dateKey = _inboxDateKey(n);
-      const res = await window.Habits?.encourage?.(me.uid, n.fromUid, n.habitId, n.habitName || 'habit', dateKey);
+      const reason = n.type === 'habitCompleted' ? 'completed' : 'encourage';
+      const res = await window.Habits?.encourage?.(me.uid, n.fromUid, n.habitId, n.habitName || 'habit', dateKey, reason);
       if (res?.ok || res?.reason === 'alreadySent') {
         try { localStorage.setItem(`habitEncourage:${dateKey}:${n.fromUid}:${n.habitId}`, 'sent'); } catch {}
-        _showStudyToast(`Sent to ${n.fromName || 'your friend'}`);
+        note({ cheered: true });
+        _showStudyToast(reason === 'completed' ? `You cheered ${n.fromName || 'your friend'} on` : `Encouragement sent to ${n.fromName || 'your friend'}`);
       } else {
         _showStudyToast('Could not send. Try again.');
       }
-      _renderInbox();
+      _inboxRefresh(); _renderInbox();
       return;
     }
     case 'encourage-back': {
       busy();
       const ok = await _sendEncouragement(n.fromUid);
       if (ok) {
-        const m = _inboxMsgs.find(x => x.id === n.msgId);
-        if (m) m.sentBack = true;
+        note({ sentBack: true });
         _showStudyToast(`Encouragement sent to ${n.fromName || 'your friend'}`);
       } else {
         _showStudyToast('Could not send. Try again.');
@@ -485,20 +551,11 @@ function rhemaAskNotificationPermission(fromBanner) {
 
 // ── Toasts and pushes while the app is open ──────────────────────────────────
 
+// The toast says the same as the inbox row.
 function _inboxToastText(m) {
-  const name = m.fromName || 'Someone';
-  switch (m.type) {
-    case 'friendAccepted': return `${name} accepted your friend request`;
-    case 'studyInvite': return `${name} invited you to “${m.studyName || 'a study'}”`;
-    case 'studyCollabRequest': return `${name} wants to join “${m.studyName || 'your study'}”`;
-    case 'studyCollabApproved': return `${name} let you into “${m.studyName || 'a study'}”`;
-    case 'habitAccountabilityAdded': return `${name} added you as a habit partner`;
-    case 'habitCompleted': return `${name} finished “${m.habitName || 'a habit'}”`;
-    case 'habitSkipped': return `${name} missed “${m.habitName || 'a habit'}” today`;
-    case 'habitEncouragement': return `${name} cheered you on for “${m.habitName || 'your habit'}”`;
-    case 'encouragement': return `${name} is encouraging you to keep studying`;
-    default: return `${name} sent you a notification`;
-  }
+  const el = document.createElement('div');
+  el.innerHTML = _inboxView({ ...m, needsReply: true }).text;
+  return el.textContent;
 }
 
 function _inboxToast(m) {
@@ -563,7 +620,7 @@ function rhemaOpenFromParams(params, delay = 0) {
     } else if (open === 'study') {
       const studyId = params.get('studyId');
       if (studyId && typeof openStudySandbox === 'function') {
-        _inboxRemoveWhere(m => m.type === 'studyCollabApproved' && m.studyId === studyId);
+        _inboxMarkReadWhere(m => m.type === 'studyCollabApproved' && m.studyId === studyId);
         openStudySandbox(studyId);
       } else openNotifications();
     } else if (open === 'habits') {

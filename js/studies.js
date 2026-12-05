@@ -782,7 +782,7 @@ async function openStudySandbox(studyId, studyObj) {
   if (!uid) return;
 
   // Dismiss any pending collab_approved notification for this study when the user opens it
-  _inboxRemoveWhere(m => m.type === 'studyCollabApproved' && m.studyId === studyId);
+  _inboxMarkReadWhere(m => m.type === 'studyCollabApproved' && m.studyId === studyId);
 
   // Use pre-loaded object, then local list, then fetch from Firestore
   let study = studyObj || _myStudies.find(s => s.id === studyId);

@@ -75,8 +75,11 @@ function _frSubline(u) {
   return _frRank(u.xp);
 }
 
-// A streak only counts while it's current (studied today or yesterday).
+// A streak only counts while it's current. Newer apps save the moment it
+// ends (streakUntilMs, right in any time zone); older ones only the last
+// study date, checked against today and yesterday here.
 function _frStreak(u) {
+  if (Number(u.streakUntilMs) > 0) return Date.now() < Number(u.streakUntilMs) ? (Number(u.streak) || 0) : 0;
   const last = String(u.lastStudyDate || "").slice(0, 10);
   const live = last === _frLocalDay(0) || last === _frLocalDay(-1);
   return live ? (Number(u.streak) || 0) : 0;

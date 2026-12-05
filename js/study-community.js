@@ -261,14 +261,14 @@ async function notifApproveCollab(studyId, requesterUid, requesterName, itemId) 
   if (!uid) return;
   const item = _notifItems.find(n => n.id === itemId);
   await window.Studies?.approveCollab(studyId, requesterUid, requesterName);
-  await _inboxRemove(item);
+  _inboxAnswer(item, 'approved');
   await _loadMyStudies();
 }
 
 async function notifDenyCollab(studyId, requesterUid, itemId) {
   const item = _notifItems.find(n => n.id === itemId);
   await window.Studies?.denyCollab(studyId, requesterUid);
-  await _inboxRemove(item);
+  _inboxAnswer(item, 'denied');
 }
 
 async function notifJoinStudy(studyId, itemId) {
@@ -278,7 +278,7 @@ async function notifJoinStudy(studyId, itemId) {
   const displayName = localStorage.getItem('authDisplayName') || localStorage.getItem('authUsername') || 'Anonymous';
   const ok = await window.Studies?.selfApproveInvite(studyId, uid, displayName);
   if (ok) {
-    await _inboxRemove(item);
+    _inboxAnswer(item, 'joined');
     closeNotifications();
     await _loadMyStudies();
     const study = _myStudies.find(s => s.id === studyId);
@@ -294,7 +294,7 @@ async function notifDenyStudyInvite(studyId, itemId) {
   if (!uid) return;
   const item = _notifItems.find(n => n.id === itemId);
   await window.Studies?.denyCollab(studyId, uid);
-  await _inboxRemove(item);
+  _inboxAnswer(item, 'declined');
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
