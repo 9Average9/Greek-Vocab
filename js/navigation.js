@@ -93,10 +93,16 @@ function openAllTools() {
   toggleAllToolsSearch(false);
   setAllToolsFilter('all');
   setNavActive('tools');
-  hideBottomNav();
   showScreen('allToolsPage');
-  hideBottomNav();
-  if (prev?.id === 'homeScreen' && typeof _appAnimateActiveWithPrevious === 'function') _appAnimateActiveWithPrevious(prev, 'app-slide-in-right');
+  // The page slides in over Home and the bottom bar. The bar is put away only
+  // once the page has covered it; hiding it first made it vanish a moment
+  // before the page arrived.
+  const slide = prev?.id === 'homeScreen' && typeof _appAnimateActiveWithPrevious === 'function' && !(typeof _appReduceMotion === 'function' && _appReduceMotion());
+  if (!slide) { hideBottomNav(); return; }
+  showBottomNav();
+  _appAnimateActiveWithPrevious(prev, 'app-slide-in-right');
+  clearTimeout(openAllTools._t);
+  openAllTools._t = setTimeout(() => { if (document.getElementById('allToolsPage')?.classList.contains('active')) hideBottomNav(); }, 440);
 }
 function closeAllTools() { showNavPage('home'); }
 

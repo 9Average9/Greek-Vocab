@@ -33855,6 +33855,26 @@ body.dark #installAppModal .install-go .material-symbols-outlined { color: #0b17
 .you-ib { width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; cursor: pointer;
   background: var(--card-solid-color, #fff); border: 1px solid color-mix(in srgb, var(--secondary-color, #1d4ed8) 22%, transparent); color: var(--secondary-color, #1d4ed8);
   box-shadow: 0 3px 10px color-mix(in srgb, var(--secondary-color, #1d4ed8) 12%, transparent); }
+/* Home: the same sleek button as Habits and the reader: a small frosted
+   circle with a filled icon that springs in and pings when tapped. */
+#profilePage .you-home {
+  position: relative; width: 42px; height: 42px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+  background: color-mix(in srgb, var(--card-solid-color, #fff) 82%, transparent);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4); backdrop-filter: blur(12px) saturate(1.4);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, .14), 0 0 0 1px color-mix(in srgb, var(--font-color, #172033) 8%, transparent);
+  -webkit-tap-highlight-color: transparent; transition: transform .2s cubic-bezier(.34, 1.56, .64, 1);
+}
+#profilePage .you-home .material-symbols-outlined { font-size: 26px; color: var(--secondary-color, #1d4ed8) !important; font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24; }
+:is(html.is-dark, html[data-skin="chalkboard"], html[data-skin="terminal"]) #profilePage .you-home .material-symbols-outlined { color: color-mix(in srgb, var(--secondary-color) 50%, #fff) !important; }
+#profilePage .you-home:active { transform: scale(.9); }
+#profilePage .you-home::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; pointer-events: none; border: 2px solid color-mix(in srgb, var(--secondary-color, #1d4ed8) 55%, transparent); opacity: 0; transform: scale(.6); }
+#profilePage .you-home:active::after { animation: youHomePing .55s ease-out; }
+#profilePage.screen.active .you-home { animation: youHomeIn .55s cubic-bezier(.34, 1.56, .64, 1) .12s both; }
+@keyframes youHomePing { 0% { opacity: .6; transform: scale(.7); } 100% { opacity: 0; transform: scale(1.45); } }
+@keyframes youHomeIn { 0% { opacity: 0; transform: translateX(-10px) scale(.6) rotate(-8deg); } 60% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { #profilePage .you-home, #profilePage .you-home::after { animation: none !important; } }
+/* The Greek lessons rank card is no longer shown on You. */
+#profileJourneySection[hidden] { display: none !important; }
 .you-card { background: var(--card-solid-color, #fff); border-radius: 22px; border: 1px solid color-mix(in srgb, var(--secondary-color, #1d4ed8) 18%, transparent);
   box-shadow: 0 6px 18px color-mix(in srgb, var(--secondary-color, #1d4ed8) 9%, transparent); color: var(--font-color, #172033); }
 .you-lbl { margin: 18px 6px 8px; font-size: .74rem; font-weight: 850; letter-spacing: .09em; text-transform: uppercase; color: color-mix(in srgb, var(--secondary-color, #1d4ed8) 62%, var(--muted-color, #475569)); }
@@ -33879,6 +33899,8 @@ body.dark .you-row-danger b, body.dark .you-danger b, body.dark .you-row-danger 
 .you-hero-guide { position: absolute; right: -4px; top: -62px; width: 96px; filter: drop-shadow(0 6px 8px rgba(0,0,0,.18)); pointer-events: none; animation: installGuide 2.8s ease-in-out infinite .6s; }
 .you-av-wrap { flex: none; }
 #profilePage .you-av-wrap .profile-avatar { width: 74px; height: 74px; border-radius: 24px; }
+.profile-avatar .profile-avatar-initial { font-size: 2.1rem; font-weight: 800; line-height: 1; color: #fff !important; font-family: 'Fraunces', 'Playfair Display', Georgia, serif; text-shadow: 0 1px 2px rgba(0,0,0,.15); }
+#profileModal .profile-avatar .profile-avatar-initial { font-size: 2.6rem; }
 .you-hero-text { min-width: 0; flex: 1; padding-right: 54px; }
 .you-hero-text h2 { margin: 0; font-family: 'Fraunces', Georgia, serif; font-size: 1.45rem; line-height: 1.15; font-weight: 800; color: color-mix(in srgb, var(--secondary-color, #1d4ed8) 50%, var(--font-color, #172033)); overflow-wrap: anywhere; }
 .you-hero-text .profile-username-label { margin: 2px 0 0; font-size: .86rem; color: var(--muted-color, #475569); }
@@ -34590,7 +34612,12 @@ html.is-dark #allToolsPage .at-icon-btn, html.is-dark #allToolsPage .at-chip:not
   padding: 0 !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; margin: 0 !important; max-width: none !important;
 }
 html.all-tools-active { background: var(--primary-light) !important; }
-body.all-tools-active .app-header, body.all-tools-active .desktop-shell-nav, body.all-tools-active #bottomNav, body.all-tools-active #studyTabBar { display: none !important; }
+body.all-tools-active .app-header, body.all-tools-active .desktop-shell-nav, body.all-tools-active:not(.app-screen-motion) #bottomNav, body.all-tools-active #studyTabBar { display: none !important; }
+/* View All: the page slides in over Home and the bottom bar (it used to slide
+   in underneath Home and pop in at the end). The bar stays where it is until
+   the page has covered it, instead of dropping away first. */
+#allToolsPage.screen.active.app-screen-animating { z-index: 1002; }
+body.all-tools-active.app-screen-motion #bottomNav { z-index: 1001; }
 #allToolsPage .at-tool strong { overflow-wrap: normal; word-break: normal; hyphens: none; }
 #allToolsPage .at-chips { gap: 7px; }
 #allToolsPage .at-chip { flex: 1 0 auto; padding: 9px 12px; font-size: .92rem; }

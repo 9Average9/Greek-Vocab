@@ -1327,7 +1327,7 @@ function closeBadgeInfo() {
 // ── Avatar Picker ─────────────────────────────────────────────────────────────
 
 const AVATAR_ICONS = [
-  "school","person","face","sentiment_satisfied","star","favorite",
+  "person","face","sentiment_satisfied","star","favorite",
   "church","auto_stories","psychology","self_improvement","spa","anchor",
   "bolt","diamond","military_tech","workspace_premium","emoji_events",
   "local_fire_department","rocket_launch","nature","palette","music_note",
@@ -1336,7 +1336,7 @@ const AVATAR_ICONS = [
 
 function openAvatarPicker() {
   const grid = document.getElementById("avatarIconGrid");
-  const current = localStorage.getItem("profilePicValue") || "school";
+  const current = localStorage.getItem("profilePicValue") || "";
   grid.innerHTML = AVATAR_ICONS.map(icon =>
     `<button class="avatar-icon-btn${icon === current ? " selected" : ""}" onclick="selectAvatarIcon('${icon}')">
       <span class="material-symbols-outlined">${icon}</span>
@@ -1368,7 +1368,7 @@ function handleAvatarPhoto(input) {
   if (!file) return;
   const previousAvatar = {
     type: localStorage.getItem("profilePicType") || "icon",
-    value: localStorage.getItem("profilePicValue") || "school",
+    value: localStorage.getItem("profilePicValue") || "",
     remoteUrl: localStorage.getItem("profilePicRemoteURL") || ""
   };
   const reader = new FileReader();
@@ -1419,7 +1419,8 @@ function _restorePreviousAvatar(previousAvatar) {
   if (previousAvatar.remoteUrl) localStorage.setItem("profilePicRemoteURL", previousAvatar.remoteUrl);
   else localStorage.removeItem("profilePicRemoteURL");
   if (previousAvatar.type === "photo") localStorage.removeItem("profilePicValue");
-  else localStorage.setItem("profilePicValue", previousAvatar.value || "school");
+  else if (previousAvatar.value) localStorage.setItem("profilePicValue", previousAvatar.value);
+  else localStorage.removeItem("profilePicValue");
   _applyProfileAvatar();
 }
 
@@ -1431,8 +1432,16 @@ function _applyProfileAvatar() {
     const src = localStorage.getItem("profilePicRemoteURL") || localStorage.getItem("profilePicValue") || "";
     el.innerHTML = `<img src="${src}" alt="avatar" class="avatar-photo-img">`;
   } else {
-    const value = localStorage.getItem("profilePicValue") || "school";
-    el.innerHTML = `<span class="material-symbols-outlined">${value}</span>`;
+    // "school" (the cap) was the old default every account was saved with,
+    // so it counts as "no picture chosen".
+    const value = localStorage.getItem("profilePicValue");
+    if (value && value !== "school") { el.innerHTML = `<span class="material-symbols-outlined">${value}</span>`; return; }
+    // No picture chosen yet: show the first letter of the name, not a cap.
+    const name = (typeof profileData !== "undefined" && profileData?.displayName) || localStorage.getItem("authUsername") || "";
+    const letter = (Array.from(name.trim())[0] || "").toUpperCase();
+    el.innerHTML = letter
+      ? `<span class="profile-avatar-initial">${letter.replace(/[&<>"]/g, "")}</span>`
+      : `<span class="material-symbols-outlined">person</span>`;
   }
 }
 
