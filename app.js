@@ -541,7 +541,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.712";
+const APP_VERSION = "3.0.714";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -564,6 +564,10 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.714 — Smoother Habits opening and closing</div>
+<ul>
+<li>Habits opens and closes more smoothly: it grows out of the Home card like the other tools, the picture settles in, the sections rise in one after another, and the Home button springs in like in Rhēma. The picture's fade is now built into the image, so the animation runs lighter on the phone.</li>
+</ul>
 <div class="un-version-label">v3.0.712 — Cleaner Habits header</div>
 <ul>
 <li>Habits: the top now shows just the word Habits over the picture. The bottom bar is gone from this page; a white Home button sits at the top left like in Rhēma, and gets a small frosted circle once you scroll down.</li>

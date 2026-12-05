@@ -452,6 +452,28 @@ function parseHabitShareCsv(text) {
   }).filter(Boolean);
 }
 
+// Opening motion: the picture settles and the sections rise in one after
+// another (see habits.css). The class comes off once the motion is done, so
+// later redraws (ticking a habit) don't replay it.
+function _habitPlayEntrance() {
+  const page = document.getElementById("habitsPage");
+  if (!page) return;
+  clearTimeout(_habitPlayEntrance._t);
+  page.classList.remove("hb-enter");
+  void page.offsetWidth;
+  page.classList.add("hb-enter");
+  _habitPlayEntrance._t = setTimeout(() => page.classList.remove("hb-enter"), 1100);
+}
+
+// Decode the header picture ahead of time so it is ready the moment the page
+// opens (no late pop-in while the page grows out of the Home card).
+function _habitWarmHeader() {
+  const img = document.querySelector("#habitsPage .hb-hero-img");
+  if (!img || img._hbWarm) return;
+  img._hbWarm = true;
+  img.decode?.().catch(() => { img._hbWarm = false; });
+}
+
 // The Home button sits over the picture as a bare white icon; once the page
 // scrolls past the picture it gets a small frosted circle so it stays readable.
 function _habitBindHomeButton() {
@@ -469,6 +491,8 @@ async function startHabitsPage() {
   if (!list) return;
   _habitSyncAccentInk();
   _habitBindHomeButton();
+  _habitWarmHeader();
+  _habitPlayEntrance();
   if (!uid) {
     if (!_authReady) {
       // Auth is still resolving — show a neutral loading state and retry
@@ -506,6 +530,7 @@ async function startHabitsPage() {
 function _startHabitsListener() {
   const uid = window.Auth?.getCurrentUser()?.uid;
   if (_habitsUnsub || !uid || !window.Habits?.listen) return;
+  (window.requestIdleCallback || (f => setTimeout(f, 1500)))(() => _habitWarmHeader());
   _habitsLoaded = false;
   _habitsUnsub = window.Habits.listen(uid, habits => {
     _habitItems = habits || [];
