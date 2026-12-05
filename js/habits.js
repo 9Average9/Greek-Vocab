@@ -452,11 +452,23 @@ function parseHabitShareCsv(text) {
   }).filter(Boolean);
 }
 
+// The Home button sits over the picture as a bare white icon; once the page
+// scrolls past the picture it gets a small frosted circle so it stays readable.
+function _habitBindHomeButton() {
+  const page = document.getElementById("habitsPage");
+  const sc = page?.querySelector(".habits-scroll");
+  if (!sc) return;
+  const sync = () => page.classList.toggle("hb-scrolled", sc.scrollTop > 120);
+  if (!sc._hbHomeBound) { sc._hbHomeBound = true; sc.addEventListener("scroll", sync, { passive: true }); }
+  sync();
+}
+
 async function startHabitsPage() {
   const list = document.getElementById("habitsList");
   const uid = window.Auth?.getCurrentUser()?.uid;
   if (!list) return;
   _habitSyncAccentInk();
+  _habitBindHomeButton();
   if (!uid) {
     if (!_authReady) {
       // Auth is still resolving — show a neutral loading state and retry

@@ -157,39 +157,6 @@ function bindHomeNavCollapse() {
   nav.classList.remove('home-collapsed');
 }
 
-function setHabitsNavCollapsed(collapsed) {
-  const nav = document.getElementById('bottomNav');
-  if (!nav) return;
-  const isHabits = document.getElementById('habitsPage')?.classList.contains('active');
-  nav.classList.toggle('habits-collapsed', !!collapsed && isHabits);
-}
-
-function expandHabitsNavTemporarily() {
-  setHabitsNavCollapsed(false);
-  clearTimeout(_habitsNavCollapseTimer);
-  _habitsNavCollapseTimer = setTimeout(() => setHabitsNavCollapsed(true), 3000);
-}
-
-function expandHabitsNavOnEntry() {
-  // Open with the nav already collapsed (no expand-then-collapse flicker).
-  clearTimeout(_habitsNavCollapseTimer);
-  setHabitsNavCollapsed(true);
-}
-
-function bindHabitsNavCollapse() {
-  const nav = document.getElementById('bottomNav');
-  if (!nav || _habitsNavScrollBound) return;
-  _habitsNavScrollBound = true;
-  nav.addEventListener('click', e => {
-    if (nav.classList.contains('habits-collapsed')) {
-      if (e.target?.closest?.('.bn-item[data-page="home"]')) return;
-      e.preventDefault();
-      e.stopPropagation();
-      expandHabitsNavTemporarily();
-    }
-  }, true);
-}
-
 let _prevNavPage = 'home';
 let _activeScreenId = 'homeScreen';
 let _nextScreenTransition = null;
@@ -324,9 +291,8 @@ function showNavPage(page) {
     if (fromId === 'homeScreen' && !_appSuppressNextSlideIn) _appAnimateActiveWithPrevious(previousScreen, 'app-slide-in-right');
   } else if (page === 'habits') {
     showScreen('habitsPage');
+    hideBottomNav(); // the page has its own Home button at the top
     startHabitsPage();
-    bindHabitsNavCollapse();
-    expandHabitsNavOnEntry();
     if (fromId === 'homeScreen' && !_appSuppressNextSlideIn) _appAnimateActiveWithPrevious(previousScreen, 'app-slide-in-right');
   } else if (page === 'memorization') {
     openMemorizationPage();
@@ -434,7 +400,6 @@ function showScreen(id) {
   }
   if (id !== 'merciesPage') setMerciesNavCollapsed(false);
   if (id !== 'homeScreen') setHomeNavCollapsed(false);
-  if (id !== 'habitsPage') setHabitsNavCollapsed(false);
 
   _syncHomeViewportState(id);
   document.body?.classList.toggle('memorization-active', id === 'memorizationPage');

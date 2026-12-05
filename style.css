@@ -21988,64 +21988,6 @@ body.home-theme-match #homeScreen .hs-start-btn span:last-child {
   font-size: 1.72rem !important;
 }
 
-/* Habits page — same collapsed nav pill as home */
-.bottom-nav.habits-collapsed {
-  left: 50% !important;
-  right: auto !important;
-  bottom: calc(18px + 0px) !important;
-  width: 112px !important;
-  height: 68px !important;
-  padding: 0 !important;
-  border-radius: 999px !important;
-  transform: translateX(-50%) !important;
-  transition: width .28s cubic-bezier(.2,.8,.2,1), height .28s cubic-bezier(.2,.8,.2,1), left .28s cubic-bezier(.2,.8,.2,1), border-radius .28s ease, transform .28s ease !important;
-}
-
-.bottom-nav.habits-collapsed .bn-item {
-  position: absolute !important;
-  inset: 0 !important;
-  height: 68px !important;
-  opacity: 0 !important;
-  pointer-events: none !important;
-  transform: scale(.5) !important;
-  transition: opacity .22s ease, transform .28s cubic-bezier(.2,.8,.2,1) !important;
-}
-
-.bottom-nav.habits-collapsed .bn-item[data-page="home"],
-.bottom-nav.habits-collapsed .bn-item[data-page="profile"],
-.bottom-nav.habits-collapsed .bn-item[data-page="community"] {
-  opacity: 1 !important;
-  display: flex !important;
-}
-
-.bottom-nav.habits-collapsed .bn-item[data-page="home"] {
-  z-index: 4;
-  color: var(--secondary-color) !important;
-  transform: scale(1) !important;
-}
-
-.bottom-nav.habits-collapsed .bn-item[data-page="profile"] {
-  z-index: 2;
-  opacity: .54 !important;
-  transform: translateX(-25px) scale(.64) !important;
-}
-
-.bottom-nav.habits-collapsed .bn-item[data-page="community"] {
-  z-index: 2;
-  opacity: .54 !important;
-  transform: translateX(25px) scale(.64) !important;
-}
-
-.bottom-nav.habits-collapsed .bn-item > span:not(.material-symbols-outlined),
-.bottom-nav.habits-collapsed .bn-dot,
-.bottom-nav.habits-collapsed .bn-item::after {
-  display: none !important;
-}
-
-.bottom-nav.habits-collapsed .bn-item .material-symbols-outlined {
-  font-size: 1.82rem !important;
-}
-
 /* Community Posts */
 .community-posts-head {
   display: flex;
@@ -29817,25 +29759,6 @@ body.screen-transitioning .screen.screen-leaving { z-index: 20; pointer-events: 
   }
 }
 
-/* Habits uses the Praises-style floating Home button only. */
-.bottom-nav.habits-collapsed {
-  left: auto !important;
-  right: calc(16px + env(safe-area-inset-right, 0px)) !important;
-  bottom: calc(18px + env(safe-area-inset-bottom, 0px)) !important;
-  width: 68px !important;
-  height: 68px !important;
-  transform: none !important;
-}
-.bottom-nav.habits-collapsed .bn-item:not([data-page="home"]) {
-  opacity: 0 !important;
-  pointer-events: none !important;
-  transform: scale(0.5) !important;
-}
-.bottom-nav.habits-collapsed .bn-item[data-page="home"] {
-  inset: 0 !important;
-  height: 68px !important;
-}
-
 /* Theme-aware press feedback. */
 :root {
   --theme-press-highlight: color-mix(in srgb, var(--secondary-color) 22%, transparent);
@@ -34536,7 +34459,7 @@ html:not(#_t1) body #homeScreen .home-actions-grid.tools-grid .home-action-tile 
 /* ══ Bottom bar (reference layout) ════════════════════════════════════════════
    Home · Read · Lessons · You, each an icon over a label, with a glassy bubble
    behind the open tab that slides (and follows a finger drag, see app.js). */
-html body #bottomNav.bn-glass:not(.mercies-collapsed):not(.habits-collapsed) {
+html body #bottomNav.bn-glass:not(.mercies-collapsed) {
   height: 66px !important; padding: 5px !important; align-items: stretch !important;
 }
 html body #bottomNav.bn-glass { touch-action: pan-y; }
@@ -34580,9 +34503,9 @@ html[data-skin="terminal"] body #bottomNav .bn-bubble {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 2px 10px rgba(0, 0, 0, .25);
 }
 /* Collapsed to the single floating Home button (Praises, Habits): icon only. */
-html body #bottomNav:is(.mercies-collapsed, .habits-collapsed, .home-collapsed) .bn-label,
-html body #bottomNav:is(.mercies-collapsed, .habits-collapsed, .home-collapsed) .bn-bubble { display: none !important; }
-html body #bottomNav:is(.mercies-collapsed, .habits-collapsed, .home-collapsed) .bn-ic { width: 30px; height: 30px; }
+html body #bottomNav:is(.mercies-collapsed, .home-collapsed) .bn-label,
+html body #bottomNav:is(.mercies-collapsed, .home-collapsed) .bn-bubble { display: none !important; }
+html body #bottomNav:is(.mercies-collapsed, .home-collapsed) .bn-ic { width: 30px; height: 30px; }
 @media (prefers-reduced-motion: reduce) { html body #bottomNav .bn-bubble { transition: opacity .2s ease; } }
 
 /* Readability touch-ups (light mode): small accent labels on tinted cards. */
