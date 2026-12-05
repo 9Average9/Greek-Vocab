@@ -924,30 +924,138 @@ function habitCalNext() {
   _renderHabitCalModal();
 }
 
+// ── New habit: three short steps with a live card at the top ─────────────
+// The card shows the habit as it will look while you answer: the name, icon
+// and color, how often, and the note all update as you go.
+let _habitWizardStep = 1;
+const HABIT_QUICK_PICKS = [
+  ["Bible reading", "menu_book"], ["Prayer", "self_improvement"], ["Memorize a verse", "psychology"],
+  ["Journal", "auto_stories"], ["Church", "church"], ["Serve someone", "volunteer_activism"], ["Walk", "directions_walk"]
+];
+const HABIT_SCHEDULE_LABELS = { daily: "Every day", weekdays: "Monday to Friday", weekly: "A weekly goal" };
+
 function openHabitCreateModal() {
+  const modal = document.getElementById("habitCreateModal");
+  if (!modal) return;
   document.getElementById("habitNameInput").value = "";
   document.getElementById("habitDescInput").value = "";
   document.getElementById("habitScheduleInput").value = "daily";
   _habitCreateFriends = new Set();
   _habitCreateIcon = "menu_book";
   _habitCreateColor = "";
+  _habitWizardStep = 1;
+  const quick = document.getElementById("hwQuick");
+  if (quick) quick.innerHTML = HABIT_QUICK_PICKS.map(([name, icon]) =>
+    `<button type="button" class="hw-chip" onclick="habitWizardQuick('${_habitEsc(name)}','${icon}')"><span class="material-symbols-outlined">${icon}</span>${_habitEsc(name)}</button>`).join("");
   _renderHabitIconPicker("habitCreateIconPicker", _habitCreateIcon, "selectHabitCreateIcon");
   _renderHabitColorPicker("habitCreateColorPicker", _habitCreateColor, "selectHabitCreateColor");
-  _applyHabitPreview("habitCreateIconPreview", "habitCreateIconDisplay", _habitCreateIcon, _habitCreateColor);
   _renderHabitFriendPicker("habitCreateFriendsList", _habitCreateFriends, "toggleHabitCreateFriend");
-  document.getElementById("habitCreateModal")?.classList.add("open");
+  _habitWizardShow(1, 0);
+  habitWizardSync();
+  modal.classList.remove("closing");
+  modal.classList.add("open");
+  document.body.classList.add("hw-open");
+}
+
+// Redraw the live card from the answers so far.
+function habitWizardSync(pop) {
+  const modal = document.getElementById("habitCreateModal");
+  if (!modal) return;
+  const color = _habitCreateColor || _habitAccent() || "#1d4ed8";
+  modal.style.setProperty("--hw-c", color);
+  modal.style.setProperty("--hw-ink", _habitInk(color));
+  const name = document.getElementById("habitNameInput")?.value.trim() || "";
+  const note = document.getElementById("habitDescInput")?.value.trim() || "";
+  const schedule = document.getElementById("habitScheduleInput")?.value || "daily";
+  const nameEl = document.getElementById("hwCardName");
+  if (nameEl) { nameEl.textContent = name || "Your new habit"; nameEl.classList.toggle("empty", !name); }
+  const sub = document.getElementById("hwCardSub");
+  if (sub) sub.textContent = HABIT_SCHEDULE_LABELS[schedule] || HABIT_SCHEDULE_LABELS.daily;
+  const noteEl = document.getElementById("hwCardNote");
+  if (noteEl) { noteEl.textContent = note; noteEl.hidden = !note; }
+  const iconEl = document.getElementById("habitCreateIconDisplay");
+  if (iconEl) iconEl.textContent = _habitCreateIcon || "menu_book";
+  const week = document.getElementById("hwWeek");
+  if (week) {
+    const today = (new Date().getDay() + 6) % 7; // Monday first
+    week.innerHTML = ["M", "T", "W", "T", "F", "S", "S"].map((d, i) =>
+      `<span class="hw-day${i === today ? " today" : ""}${schedule === "weekdays" && i > 4 ? " off" : ""}">${d}</span>`).join("");
+  }
+  document.querySelectorAll("#hwSeg button").forEach(b => b.classList.toggle("on", b.dataset.v === schedule));
+  const ok = _habitWizardStep !== 1 || !!name;
+  document.getElementById("hwNext")?.classList.toggle("wait", !ok);
+  if (pop) {
+    const card = document.getElementById("hwCard");
+    card?.classList.remove("pop"); void card?.offsetWidth; card?.classList.add("pop");
+  }
+}
+
+function _habitWizardShow(step, dir) {
+  _habitWizardStep = step;
+  const modal = document.getElementById("habitCreateModal");
+  if (!modal) return;
+  modal.dataset.step = String(step);
+  modal.querySelectorAll(".hw-step").forEach(sec => {
+    const on = sec.dataset.step === String(step);
+    sec.hidden = !on;
+    sec.classList.remove("in-next", "in-back");
+    if (on && dir) { void sec.offsetWidth; sec.classList.add(dir > 0 ? "in-next" : "in-back"); }
+  });
+  modal.querySelector(".hw-steps")?.scrollTo(0, 0);
+  const navIcon = document.getElementById("hwNavIcon");
+  if (navIcon) navIcon.textContent = step === 1 ? "close" : "arrow_back";
+  modal.querySelector(".hw-nav")?.setAttribute("aria-label", step === 1 ? "Close" : "Back");
+  const last = step === 3;
+  document.getElementById("hwNextText").textContent = last ? "Create habit" : step === 2 ? "Next: when and who" : "Next";
+  document.getElementById("hwNextIcon").textContent = last ? "check_circle" : "arrow_forward";
+  const csv = document.getElementById("hwCsv");
+  if (csv) csv.hidden = step !== 1;
+  habitWizardSync();
+}
+
+function habitWizardNext() {
+  if (_habitWizardStep === 1) {
+    const input = document.getElementById("habitNameInput");
+    if (!input?.value.trim()) {
+      input?.classList.remove("shake"); void input?.offsetWidth; input?.classList.add("shake");
+      input?.focus();
+      return;
+    }
+    input.blur();
+  }
+  if (_habitWizardStep < 3) { _habitWizardShow(_habitWizardStep + 1, 1); return; }
+  submitHabitCreate();
+}
+
+function habitWizardBack() {
+  if (_habitWizardStep > 1) _habitWizardShow(_habitWizardStep - 1, -1);
+  else closeHabitCreateModal();
+}
+
+function habitWizardQuick(name, icon) {
+  const input = document.getElementById("habitNameInput");
+  if (input) input.value = name;
+  _habitCreateIcon = icon;
+  _renderHabitIconPicker("habitCreateIconPicker", _habitCreateIcon, "selectHabitCreateIcon");
+  habitWizardSync(true);
+}
+
+function habitWizardSchedule(value) {
+  const input = document.getElementById("habitScheduleInput");
+  if (input) input.value = value;
+  habitWizardSync(true);
 }
 
 function selectHabitCreateIcon(icon) {
   _habitCreateIcon = icon;
   _renderHabitIconPicker("habitCreateIconPicker", _habitCreateIcon, "selectHabitCreateIcon");
-  _applyHabitPreview("habitCreateIconPreview", "habitCreateIconDisplay", _habitCreateIcon, _habitCreateColor);
+  habitWizardSync(true);
 }
 
 function selectHabitCreateColor(color) {
   _habitCreateColor = color;
   _renderHabitColorPicker("habitCreateColorPicker", _habitCreateColor, "selectHabitCreateColor");
-  _applyHabitPreview("habitCreateIconPreview", "habitCreateIconDisplay", _habitCreateIcon, _habitCreateColor);
+  habitWizardSync(true);
 }
 
 function toggleHabitCreateFriend(uid) {
@@ -957,10 +1065,13 @@ function toggleHabitCreateFriend(uid) {
   if (el) _drawFriendChips(el, (friendsList || []).filter(Boolean), _habitCreateFriends, "toggleHabitCreateFriend");
 }
 
-function closeHabitCreateModal(event) {
-  if (!event || event.target.id === "habitCreateModal") {
-    document.getElementById("habitCreateModal")?.classList.remove("open");
-  }
+function closeHabitCreateModal() {
+  const modal = document.getElementById("habitCreateModal");
+  if (!modal?.classList.contains("open")) return;
+  document.activeElement?.blur?.();
+  modal.classList.add("closing");
+  document.body.classList.remove("hw-open");
+  setTimeout(() => modal.classList.remove("open", "closing"), 320);
 }
 
 async function submitHabitCreate() {
@@ -970,12 +1081,18 @@ async function submitHabitCreate() {
   if (!name) { alert("Give the habit a name."); return; }
   const description = document.getElementById("habitDescInput")?.value.trim() || "";
   const scheduleType = document.getElementById("habitScheduleInput")?.value || "daily";
-  const ok = await window.Habits?.create?.(uid, {
-    name, description, scheduleType,
-    accountabilityUids: [..._habitCreateFriends],
-    icon: _habitCreateIcon || "menu_book",
-    color: _habitCreateColor || ""
-  });
+  const btn = document.getElementById("hwNext");
+  if (btn?.disabled) return;
+  if (btn) btn.disabled = true;
+  let ok = false;
+  try {
+    ok = await window.Habits?.create?.(uid, {
+      name, description, scheduleType,
+      accountabilityUids: [..._habitCreateFriends],
+      icon: _habitCreateIcon || "menu_book",
+      color: _habitCreateColor || ""
+    });
+  } finally { if (btn) btn.disabled = false; }
   if (!ok) { alert("Could not create that habit yet."); return; }
   closeHabitCreateModal();
 }

@@ -11,7 +11,7 @@ window.__rhemaInstallEvent = null;
 window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__rhemaInstallEvent = e; try { window.dispatchEvent(new Event('rhema:installable')); } catch (x) {} });
 </script>
 <script>
-/* Was this copy of the app in use before the Rhēma rename (v3.0.715)? A fresh
+/* Was this copy of the app in use before the Rhēma rename (v3.0.716)? A fresh
    install starts with empty storage. Lets the guide ask people still on an old
    Home Screen copy to add the app again for the new name and icon. */
 try { if (!/[?&]mv=/.test(location.search) && !localStorage.getItem('rhemaInstallEra')) localStorage.setItem('rhemaInstallEra', localStorage.length ? 'pre' : 'fresh'); } catch (e) {}
@@ -397,41 +397,41 @@ antique: {
 <meta content="yes" name="apple-mobile-web-app-capable"/>
 <meta content="black-translucent" name="apple-mobile-web-app-status-bar-style"/>
 <meta content="Rhēma" name="apple-mobile-web-app-title"/>
-<link href="assets/icons/rhema-icon-180.png?v=3.0.715" rel="apple-touch-icon"/>
-<link href="assets/icons/rhema-icon-192.png?v=3.0.715" rel="icon" sizes="192x192" type="image/png"/>
-<link href="assets/icons/rhema-icon-512.png?v=3.0.715" rel="icon" sizes="512x512" type="image/png"/>
-<link href="style.css?v=3.0.715" rel="stylesheet"/>
-<link href="css/leaderboard.css?v=3.0.715" rel="stylesheet"/>
-<link href="css/lesson-mode.css?v=3.0.715" rel="stylesheet"/>
-<link href="css/friends.css?v=3.0.715" rel="stylesheet"/>
-<link href="css/syntax-tree.css?v=3.0.715" rel="stylesheet"/>
-<link href="css/atlas.css?v=3.0.715" rel="stylesheet"/>
-<link href="css/reader-panel.css?v=3.0.715" rel="stylesheet"/>
-<link href="css/home-studies.css?v=3.0.715" rel="stylesheet"/>
-<link href="css/study-tools.css?v=3.0.715" rel="stylesheet"/>
-<link href="css/study-workspace.css?v=3.0.715" rel="stylesheet"/>
-<link href="css/sermon-workshop.css?v=3.0.715" rel="stylesheet"/>
-<link href="css/word-log.css?v=3.0.715" rel="stylesheet"/>
-<link href="css/praises.css?v=3.0.715" rel="stylesheet"/>
-<link href="css/verse-structure.css?v=3.0.715" rel="stylesheet"/>
-<link href="css/calendar.css?v=3.0.715" rel="stylesheet"/>
-<link href="css/memorization.css?v=3.0.715" rel="stylesheet"/>
-<link href="css/reading-plan.css?v=3.0.715" rel="stylesheet"/>
-<link href="css/threads.css?v=3.0.715" rel="stylesheet"/>
-<link href="css/multi-view.css?v=3.0.715" rel="stylesheet"/>
-<link href="css/reader-fonts.css?v=3.0.715" rel="stylesheet"/>
-<link href="css/reader-top.css?v=3.0.715" rel="stylesheet"/>
-<link href="css/reader-book-picker.css?v=3.0.715" rel="stylesheet"/>
-<link href="css/reader-version-picker.css?v=3.0.715" rel="stylesheet"/>
-<link href="css/word-quick.css?v=3.0.715" rel="stylesheet"/>
-<link href="css/translation-views.css?v=3.0.715" rel="stylesheet"/>
-<link href="css/challenge.css?v=3.0.715" rel="stylesheet"/>
-<link href="css/guide-news.css?v=3.0.715" rel="stylesheet"/>
-<link href="css/journey-story.css?v=3.0.715" rel="stylesheet"/>
-<link href="css/habits.css?v=3.0.715" rel="stylesheet"/>
-<link href="sermon-notes.css?v=3.0.715" rel="stylesheet"/>
-<link href="bible-quiz.css?v=3.0.715" rel="stylesheet"/>
-<link href="greek-classes.css?v=3.0.715" rel="stylesheet"/>
+<link href="assets/icons/rhema-icon-180.png?v=3.0.716" rel="apple-touch-icon"/>
+<link href="assets/icons/rhema-icon-192.png?v=3.0.716" rel="icon" sizes="192x192" type="image/png"/>
+<link href="assets/icons/rhema-icon-512.png?v=3.0.716" rel="icon" sizes="512x512" type="image/png"/>
+<link href="style.css?v=3.0.716" rel="stylesheet"/>
+<link href="css/leaderboard.css?v=3.0.716" rel="stylesheet"/>
+<link href="css/lesson-mode.css?v=3.0.716" rel="stylesheet"/>
+<link href="css/friends.css?v=3.0.716" rel="stylesheet"/>
+<link href="css/syntax-tree.css?v=3.0.716" rel="stylesheet"/>
+<link href="css/atlas.css?v=3.0.716" rel="stylesheet"/>
+<link href="css/reader-panel.css?v=3.0.716" rel="stylesheet"/>
+<link href="css/home-studies.css?v=3.0.716" rel="stylesheet"/>
+<link href="css/study-tools.css?v=3.0.716" rel="stylesheet"/>
+<link href="css/study-workspace.css?v=3.0.716" rel="stylesheet"/>
+<link href="css/sermon-workshop.css?v=3.0.716" rel="stylesheet"/>
+<link href="css/word-log.css?v=3.0.716" rel="stylesheet"/>
+<link href="css/praises.css?v=3.0.716" rel="stylesheet"/>
+<link href="css/verse-structure.css?v=3.0.716" rel="stylesheet"/>
+<link href="css/calendar.css?v=3.0.716" rel="stylesheet"/>
+<link href="css/memorization.css?v=3.0.716" rel="stylesheet"/>
+<link href="css/reading-plan.css?v=3.0.716" rel="stylesheet"/>
+<link href="css/threads.css?v=3.0.716" rel="stylesheet"/>
+<link href="css/multi-view.css?v=3.0.716" rel="stylesheet"/>
+<link href="css/reader-fonts.css?v=3.0.716" rel="stylesheet"/>
+<link href="css/reader-top.css?v=3.0.716" rel="stylesheet"/>
+<link href="css/reader-book-picker.css?v=3.0.716" rel="stylesheet"/>
+<link href="css/reader-version-picker.css?v=3.0.716" rel="stylesheet"/>
+<link href="css/word-quick.css?v=3.0.716" rel="stylesheet"/>
+<link href="css/translation-views.css?v=3.0.716" rel="stylesheet"/>
+<link href="css/challenge.css?v=3.0.716" rel="stylesheet"/>
+<link href="css/guide-news.css?v=3.0.716" rel="stylesheet"/>
+<link href="css/journey-story.css?v=3.0.716" rel="stylesheet"/>
+<link href="css/habits.css?v=3.0.716" rel="stylesheet"/>
+<link href="sermon-notes.css?v=3.0.716" rel="stylesheet"/>
+<link href="bible-quiz.css?v=3.0.716" rel="stylesheet"/>
+<link href="greek-classes.css?v=3.0.716" rel="stylesheet"/>
 <!-- Self-hosted fonts (icons + skin fonts): cached by the service worker so the
      app looks identical offline — Google-hosted fonts never made it into the cache. -->
 <link href="assets/fonts/fonts.css?v=3.0.415" rel="stylesheet"/>
@@ -445,7 +445,7 @@ antique: {
 </div>
 <div class="app-launch-screen" id="appLaunchScreen" aria-live="polite" aria-label="Loading Rhēma">
 <div class="app-launch-emblem" aria-hidden="true">
-<img class="app-launch-emblem-art" src="assets/icons/rhema-splash.png?v=3.0.715" alt=""/>
+<img class="app-launch-emblem-art" src="assets/icons/rhema-splash.png?v=3.0.716" alt=""/>
 </div>
 </div>
 <main class="app">
@@ -612,7 +612,7 @@ Habit Builder</span>
 <strong class="hhw-count" id="hhwCount"></strong>
 </div>
 </div>
-<div class="hhw-art" aria-hidden="true"><img src="assets/icons/habit-builder-cut.webp?v=3.0.715" alt="" width="260" height="155"/><span class="hhw-art-tint"></span></div>
+<div class="hhw-art" aria-hidden="true"><img src="assets/icons/habit-builder-cut.webp?v=3.0.716" alt="" width="260" height="155"/><span class="hhw-art-tint"></span></div>
 </div>
 <div class="home-swipe" id="homeSwipe">
 <div class="home-swipe-track" id="homeSwipeTrack">
@@ -668,7 +668,7 @@ Journey Maps</span>
 </button>
 <button class="home-action-tile quick-action-memorize" id="memorizationHomeBtn" onclick="openHomeToolFromElement(this, 'memorization')">
 <div class="hat-icon hat-icon-memorization">
-<img class="qa-img" src="assets/icons/quick-memorize.webp?v=3.0.715" alt="" loading="lazy"/>
+<img class="qa-img" src="assets/icons/quick-memorize.webp?v=3.0.716" alt="" loading="lazy"/>
 </div>
 <div class="hat-text"><strong>Memorize</strong><small>Train your memory</small></div>
 <span class="hat-chev">&rarr;</span>
@@ -1018,7 +1018,7 @@ Journey Maps</span>
 <button class="hb-home" type="button" onclick="showNavPage('home')" aria-label="Home"><span class="material-symbols-outlined">home</span></button>
 <div class="habits-scroll">
 <div class="hb-hero">
-<img class="hb-hero-img" src="assets/icons/habit-header.webp?v=3.0.715" alt="" width="2172" height="724"/>
+<img class="hb-hero-img" src="assets/icons/habit-header.webp?v=3.0.716" alt="" width="2172" height="724"/>
 </div>
 <div class="hb-head">
 <h1>Habits</h1>
@@ -3543,51 +3543,47 @@ Verb Endings
 <div id="habitReminderList"></div>
 </div>
 </div>
-<div class="modal-overlay" id="habitCreateModal" onclick="closeHabitCreateModal(event)">
-<div class="modal-card habit-create-card" onclick="event.stopPropagation()">
-<button class="modal-close" onclick="closeHabitCreateModal()">&times;</button>
-<div class="habit-detail-preview">
-<div class="habit-detail-preview-icon" id="habitCreateIconPreview">
-<span class="material-symbols-outlined" id="habitCreateIconDisplay">menu_book</span>
+<div class="hw" id="habitCreateModal" role="dialog" aria-modal="true" aria-label="New habit" data-step="1">
+<div class="hw-sheet">
+<div class="hw-top"><button class="hw-nav" type="button" onclick="habitWizardBack()" aria-label="Close"><span class="material-symbols-outlined" id="hwNavIcon">close</span></button><div class="hw-prog" aria-hidden="true"><i></i><i></i><i></i></div></div>
+<div class="hw-card" id="hwCard">
+<div class="hw-card-row"><span class="hw-ico"><span class="material-symbols-outlined" id="habitCreateIconDisplay">menu_book</span></span><span class="hw-card-t"><b id="hwCardName">Your new habit</b><small id="hwCardSub">Every day</small></span><span class="hw-card-streak"><strong><span class="material-symbols-outlined">local_fire_department</span>0</strong><small>streak</small></span></div>
+<p class="hw-card-note" id="hwCardNote" hidden></p>
+<div class="hw-week" id="hwWeek"></div>
 </div>
-<div>
-<div class="habits-kicker">New Habit</div>
-<strong>Create a Habit</strong>
+<div class="hw-steps">
+<section class="hw-step" data-step="1">
+<div class="hw-kick">Step 1 of 3</div>
+<h2 class="hw-h">What do you want to build?</h2>
+<p class="hw-p">Give your habit a short name.</p>
+<input class="hw-input" id="habitNameInput" type="text" placeholder="e.g. Bible reading" maxlength="80" autocomplete="off" enterkeyhint="next" oninput="habitWizardSync()" onkeydown="if(event.key==='Enter'){event.preventDefault();habitWizardNext()}"/>
+<div class="hw-chips" id="hwQuick"></div>
+</section>
+<section class="hw-step" data-step="2">
+<div class="hw-kick">Step 2 of 3</div>
+<h2 class="hw-h">Make it yours</h2>
+<div class="hw-lbl">Icon</div>
+<div class="habit-icon-picker hw-icons" id="habitCreateIconPicker"></div>
+<div class="hw-lbl">Color</div>
+<div class="habit-color-picker hw-colors" id="habitCreateColorPicker"></div>
+</section>
+<section class="hw-step" data-step="3">
+<div class="hw-kick">Step 3 of 3</div>
+<h2 class="hw-h">When and who</h2>
+<div class="hw-lbl">How often</div>
+<input type="hidden" id="habitScheduleInput" value="daily"/>
+<div class="hw-seg" id="hwSeg"><button type="button" data-v="daily" onclick="habitWizardSchedule('daily')">Daily</button><button type="button" data-v="weekdays" onclick="habitWizardSchedule('weekdays')">Weekdays</button><button type="button" data-v="weekly" onclick="habitWizardSchedule('weekly')">Weekly goal</button></div>
+<div class="hw-lbl">Note <small>(optional)</small></div>
+<textarea class="hw-input hw-note" id="habitDescInput" placeholder="What this habit is for" maxlength="200" oninput="habitWizardSync()"></textarea>
+<div class="hw-lbl">Accountability partners <small>(optional)</small></div>
+<p class="hw-hint">Tagged friends get notified when you complete this habit.</p>
+<div class="habit-friend-picker hw-friends" id="habitCreateFriendsList"></div>
+</section>
 </div>
+<div class="hw-foot">
+<button class="hw-cta" type="button" id="hwNext" onclick="habitWizardNext()"><span id="hwNextText">Next</span><span class="material-symbols-outlined" id="hwNextIcon">arrow_forward</span></button>
+<button class="hw-csv" type="button" id="hwCsv" onclick="closeHabitCreateModal();openHabitSettingsModal()">or import habits from a CSV file</button>
 </div>
-<div class="habit-field">
-<span>Icon</span>
-<div class="habit-icon-picker" id="habitCreateIconPicker"></div>
-</div>
-<div class="habit-field">
-<span>Color</span>
-<div class="habit-color-picker" id="habitCreateColorPicker"></div>
-</div>
-<label class="habit-field">
-<span>Name</span>
-<input id="habitNameInput" type="text" placeholder="e.g. Bible reading" maxlength="80"/>
-</label>
-<label class="habit-field">
-<span>Description <small style="font-weight:600;color:var(--muted-color)">(optional)</small></span>
-<textarea id="habitDescInput" placeholder="A note about what this habit is for"></textarea>
-</label>
-<label class="habit-field">
-<span>Schedule</span>
-<select id="habitScheduleInput">
-<option value="daily">Daily</option>
-<option value="weekly">Weekly goal</option>
-<option value="weekdays">Weekdays</option>
-</select>
-</label>
-<div class="habit-field">
-<span>Accountability partners</span>
-<span class="habit-field-hint">Tagged friends get notified when you complete this habit.</span>
-<div class="habit-friend-picker" id="habitCreateFriendsList"></div>
-</div>
-<button class="main-btn" onclick="submitHabitCreate()">Create Habit</button>
-<button class="habit-import-inline" onclick="closeHabitCreateModal();openHabitSettingsModal()">
-<span class="material-symbols-outlined">upload_file</span> Import habits from CSV instead
-</button>
 </div>
 </div>
 <!-- Habit detail / edit modal (opened by tapping a habit card) -->
@@ -4510,77 +4506,77 @@ Verb Endings
 </section>
 
 </main>
-<script src="vocab.js?v=3.0.715"></script>
-<script src="rhema-align.js?v=3.0.715"></script>
-<script src="js/data/practice-sentences.js?v=3.0.715"></script>
-<script src="js/data/bible-journeys.js?v=3.0.715"></script>
-<script src="js/data/greek-advanced-checks.js?v=3.0.715"></script>
-<script src="js/studies.js?v=3.0.715"></script>
-<script src="js/word-library-search.js?v=3.0.715"></script>
-<script src="js/study-community.js?v=3.0.715"></script>
-<script src="js/maps.js?v=3.0.715"></script>
-<script src="js/reading-plan.js?v=3.0.715"></script>
-<script src="js/device-backup.js?v=3.0.715"></script>
-<script src="js/memorization.js?v=3.0.715"></script>
-<script src="js/habits.js?v=3.0.715"></script>
-<script src="js/calendar.js?v=3.0.715"></script>
-<script src="js/notifications.js?v=3.0.715"></script>
-<script src="js/greek-practice-tools.js?v=3.0.715"></script>
-<script src="js/themes.js?v=3.0.715"></script>
-<script src="js/greek-lessons.js?v=3.0.715"></script>
-<script src="js/profile.js?v=3.0.715"></script>
-<script src="js/leaderboard.js?v=3.0.715"></script>
-<script src="js/praises-community.js?v=3.0.715"></script>
-<script src="js/friends.js?v=3.0.715"></script>
-<script src="js/reader/state-and-versions.js?v=3.0.715"></script>
-<script src="js/reader/ot-numbering.js?v=3.0.715"></script>
-<script src="js/reader/pos-highlights.js?v=3.0.715"></script>
-<script src="js/reader/verse-marks.js?v=3.0.715"></script>
-<script src="js/reader/compare-trails.js?v=3.0.715"></script>
-<script src="js/reader/word-by-word.js?v=3.0.715"></script>
-<script src="js/reader/interpretations.js?v=3.0.715"></script>
-<script src="js/reader/english-dictionary.js?v=3.0.715"></script>
-<script src="js/reader/morphology.js?v=3.0.715"></script>
-<script src="js/reader/data-loading.js?v=3.0.715"></script>
-<script src="js/reader/shell.js?v=3.0.715"></script>
-<script src="js/reader/side-menu.js?v=3.0.715"></script>
-<script src="js/reader/copy-and-pickers.js?v=3.0.715"></script>
-<script src="js/reader/chrome.js?v=3.0.715"></script>
-<script src="js/reader/verse-rendering.js?v=3.0.715"></script>
-<script src="js/reader/syntax.js?v=3.0.715"></script>
-<script src="js/reader/word-sheet.js?v=3.0.715"></script>
-<script src="js/reader/hebrew.js?v=3.0.715"></script>
-<script src="js/reader/lexicon.js?v=3.0.715"></script>
-<script src="js/navigation.js?v=3.0.715"></script>
-<script src="js/home.js?v=3.0.715"></script>
-<script src="js/launch.js?v=3.0.715"></script>
-<script src="js/account.js?v=3.0.715"></script>
-<script src="js/startup.js?v=3.0.715"></script>
-<script src="js/tours.js?v=3.0.715"></script>
-<script src="js/sermons.js?v=3.0.715"></script>
-<script src="js/desktop.js?v=3.0.715"></script>
-<script src="js/multi-view.js?v=3.0.715"></script>
-<script src="js/reader/hebrew-senses.js?v=3.0.715"></script>
-<script src="app.js?v=3.0.715"></script>
-<script src="rhema-word-study.js?v=3.0.715"></script>
-<script src="rhema-grammar-search.js?v=3.0.715"></script>
-<script src="rhema-xl-views.js?v=3.0.715"></script>
-<script src="rhema-glance.js?v=3.0.715"></script>
-<script src="challenge.js?v=3.0.715"></script>
-<script src="guide-news.js?v=3.0.715"></script>
-<script src="bible-atlas.js?v=3.0.715"></script>
+<script src="vocab.js?v=3.0.716"></script>
+<script src="rhema-align.js?v=3.0.716"></script>
+<script src="js/data/practice-sentences.js?v=3.0.716"></script>
+<script src="js/data/bible-journeys.js?v=3.0.716"></script>
+<script src="js/data/greek-advanced-checks.js?v=3.0.716"></script>
+<script src="js/studies.js?v=3.0.716"></script>
+<script src="js/word-library-search.js?v=3.0.716"></script>
+<script src="js/study-community.js?v=3.0.716"></script>
+<script src="js/maps.js?v=3.0.716"></script>
+<script src="js/reading-plan.js?v=3.0.716"></script>
+<script src="js/device-backup.js?v=3.0.716"></script>
+<script src="js/memorization.js?v=3.0.716"></script>
+<script src="js/habits.js?v=3.0.716"></script>
+<script src="js/calendar.js?v=3.0.716"></script>
+<script src="js/notifications.js?v=3.0.716"></script>
+<script src="js/greek-practice-tools.js?v=3.0.716"></script>
+<script src="js/themes.js?v=3.0.716"></script>
+<script src="js/greek-lessons.js?v=3.0.716"></script>
+<script src="js/profile.js?v=3.0.716"></script>
+<script src="js/leaderboard.js?v=3.0.716"></script>
+<script src="js/praises-community.js?v=3.0.716"></script>
+<script src="js/friends.js?v=3.0.716"></script>
+<script src="js/reader/state-and-versions.js?v=3.0.716"></script>
+<script src="js/reader/ot-numbering.js?v=3.0.716"></script>
+<script src="js/reader/pos-highlights.js?v=3.0.716"></script>
+<script src="js/reader/verse-marks.js?v=3.0.716"></script>
+<script src="js/reader/compare-trails.js?v=3.0.716"></script>
+<script src="js/reader/word-by-word.js?v=3.0.716"></script>
+<script src="js/reader/interpretations.js?v=3.0.716"></script>
+<script src="js/reader/english-dictionary.js?v=3.0.716"></script>
+<script src="js/reader/morphology.js?v=3.0.716"></script>
+<script src="js/reader/data-loading.js?v=3.0.716"></script>
+<script src="js/reader/shell.js?v=3.0.716"></script>
+<script src="js/reader/side-menu.js?v=3.0.716"></script>
+<script src="js/reader/copy-and-pickers.js?v=3.0.716"></script>
+<script src="js/reader/chrome.js?v=3.0.716"></script>
+<script src="js/reader/verse-rendering.js?v=3.0.716"></script>
+<script src="js/reader/syntax.js?v=3.0.716"></script>
+<script src="js/reader/word-sheet.js?v=3.0.716"></script>
+<script src="js/reader/hebrew.js?v=3.0.716"></script>
+<script src="js/reader/lexicon.js?v=3.0.716"></script>
+<script src="js/navigation.js?v=3.0.716"></script>
+<script src="js/home.js?v=3.0.716"></script>
+<script src="js/launch.js?v=3.0.716"></script>
+<script src="js/account.js?v=3.0.716"></script>
+<script src="js/startup.js?v=3.0.716"></script>
+<script src="js/tours.js?v=3.0.716"></script>
+<script src="js/sermons.js?v=3.0.716"></script>
+<script src="js/desktop.js?v=3.0.716"></script>
+<script src="js/multi-view.js?v=3.0.716"></script>
+<script src="js/reader/hebrew-senses.js?v=3.0.716"></script>
+<script src="app.js?v=3.0.716"></script>
+<script src="rhema-word-study.js?v=3.0.716"></script>
+<script src="rhema-grammar-search.js?v=3.0.716"></script>
+<script src="rhema-xl-views.js?v=3.0.716"></script>
+<script src="rhema-glance.js?v=3.0.716"></script>
+<script src="challenge.js?v=3.0.716"></script>
+<script src="guide-news.js?v=3.0.716"></script>
+<script src="bible-atlas.js?v=3.0.716"></script>
 <script src="bible-genealogy.js?v=3.0.476"></script>
 <script src="bible-regions.js?v=3.0.472"></script>
-<script src="rhema-crossrefs-ui.js?v=3.0.715"></script>
-<script src="rhema-api-versemap.js?v=3.0.715"></script>
-<script src="verse-structure.js?v=3.0.715"></script>
-<script src="vs-structure.js?v=3.0.715"></script>
-<script src="greek-verbs.js?v=3.0.715"></script>
-<script src="greek-classes.js?v=3.0.715"></script>
-<script src="greek-practice-ui.js?v=3.0.715"></script>
-<script src="sermon-notes.js?v=3.0.715"></script>
-<script src="bible-quiz.js?v=3.0.715"></script>
-<script src="firebase-lb.js?v=3.0.715" type="module"></script>
+<script src="rhema-crossrefs-ui.js?v=3.0.716"></script>
+<script src="rhema-api-versemap.js?v=3.0.716"></script>
+<script src="verse-structure.js?v=3.0.716"></script>
+<script src="vs-structure.js?v=3.0.716"></script>
+<script src="greek-verbs.js?v=3.0.716"></script>
+<script src="greek-classes.js?v=3.0.716"></script>
+<script src="greek-practice-ui.js?v=3.0.716"></script>
+<script src="sermon-notes.js?v=3.0.716"></script>
+<script src="bible-quiz.js?v=3.0.716"></script>
+<script src="firebase-lb.js?v=3.0.716" type="module"></script>
 <!-- Leaderboard Intro Modal -->
 <div class="modal-overlay lb-intro-overlay" id="lbIntroModal">
 <div class="lb-intro-card">
