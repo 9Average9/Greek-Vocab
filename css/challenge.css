@@ -175,13 +175,30 @@ mark.ch-kw { background: color-mix(in srgb, var(--ch-accent) 22%, transparent); 
    open book at the bottom shrinks to the room left instead of adding a scroll. */
 .ch-scroll { overflow-x: hidden; touch-action: pan-y; }
 .ch-overlay { overflow: hidden; overscroll-behavior: none; }
-.ch-overlay[data-view="chooser"] .ch-scroll { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
-.ch-overlay[data-view="chooser"] .ch-chooser { overflow-x: clip;
-  min-height: calc(100dvh - max(12px, env(safe-area-inset-top)) - 12px - env(safe-area-inset-bottom) - 52px); }
-.ch-overlay[data-view="chooser"] .ch-foot { flex: 1 1 0; min-height: 0; max-height: 190px; height: auto; padding-top: 10px; }
-@media (max-height: 700px) {
-  .ch-overlay[data-view="chooser"] .ch-h1 { font-size: 1.7rem; }
-  .ch-overlay[data-view="chooser"] .ch-hello { width: 140px; margin-bottom: -34px; }
-  .ch-overlay[data-view="chooser"] .ch-art { width: 84px; height: 70px; }
-  .ch-overlay[data-view="chooser"] .ch-foot { max-height: 120px; }
+/* The chooser fits the phone exactly: a column the height of the screen with
+   the title at the top, the guide and the two cards in the middle and the
+   open book at the bottom. Nothing is clipped at the sides (the tilted cards
+   keep a little room from the edges) and everything scales with the screen,
+   so there is no sideways or up-and-down scroll. */
+.ch-overlay[data-view="chooser"] .ch-scroll { display: flex; flex-direction: column; overflow-y: hidden; padding: max(12px, env(safe-area-inset-top)) 18px calc(10px + env(safe-area-inset-bottom)); }
+.ch-overlay[data-view="chooser"] .ch-top { flex: none; }
+.ch-overlay[data-view="chooser"] .ch-chooser { flex: 1 1 auto; min-height: 0; padding-top: 0; }
+.ch-overlay[data-view="chooser"] .ch-h1 { flex: none; font-size: clamp(1.55rem, 4.2vh, 2.1rem); max-width: 15ch; margin: 2px auto 0; text-wrap: balance; }
+.ch-overlay[data-view="chooser"] .ch-hello { flex: none; width: clamp(118px, 23vh, 196px); margin: auto 0 calc(clamp(118px, 23vh, 196px) * -.24); }
+.ch-overlay[data-view="chooser"] .ch-cloud-l { left: -18px; top: 34%; }
+.ch-overlay[data-view="chooser"] .ch-cloud-r { right: -18px; top: 39%; }
+.ch-overlay[data-view="chooser"] .ch-choices { flex: none; gap: 16px; width: 100%; max-width: 420px; padding: 0 8px; box-sizing: border-box; }
+.ch-overlay[data-view="chooser"] .ch-choice { min-width: 0; gap: clamp(6px, 1.2vh, 10px); padding: clamp(18px, 3vh, 26px) 10px clamp(14px, 2.2vh, 18px); }
+.ch-overlay[data-view="chooser"] .ch-choice-l { transform: rotate(-2.5deg); }
+.ch-overlay[data-view="chooser"] .ch-choice-r { transform: rotate(2.5deg); }
+.ch-overlay[data-view="chooser"] .ch-choice:active { transform: scale(.96); }
+.ch-overlay[data-view="chooser"] .ch-choice b { font-size: clamp(1rem, 2.3vh, 1.12rem); }
+.ch-overlay[data-view="chooser"] .ch-art { width: clamp(76px, 11.5vh, 100px); height: clamp(64px, 9.8vh, 85px); }
+.ch-overlay[data-view="chooser"] .ch-resume { flex: none; margin-top: clamp(12px, 2.4vh, 22px); }
+.ch-overlay[data-view="chooser"] .ch-foot { flex: 0 1 auto; margin-top: auto; min-height: 0; height: clamp(84px, 21vh, 190px); max-height: none; padding-top: 8px; }
+@media (max-width: 350px) {
+  .ch-overlay[data-view="chooser"] .ch-scroll { padding-left: 14px; padding-right: 14px; }
+  .ch-overlay[data-view="chooser"] .ch-choices { gap: 12px; padding: 0 6px; }
+  .ch-overlay[data-view="chooser"] .ch-choice b { font-size: .95rem; }
 }
+
