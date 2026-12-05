@@ -12685,9 +12685,6 @@ body.dark .friends-search-input { background: #111827; border-color: #374151; }
 .fr-action-btn .material-symbols-outlined { font-size: 14px !important; }
 .fr-empty .material-symbols-outlined { font-size: 2.4rem !important; color: var(--font-color); opacity: 0.3; }
 .fr-sheet-overlay.open { display: flex; }
-.fr-sheet-avatar .material-symbols-outlined { font-size: 36px !important; color: var(--secondary-color); }
-.fr-sheet-stat .material-symbols-outlined { font-size: 18px !important; color: var(--secondary-color); flex-shrink: 0; }
-.fr-sheet-btn .material-symbols-outlined { font-size: 18px !important; }
 
 /* ── Reminder Modal ────────────────────────────────────────────────────────── */
 #reminderModal {

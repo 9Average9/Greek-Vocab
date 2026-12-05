@@ -802,7 +802,18 @@ async function sendFriendHabitEncouragement(event, ownerUid, habitId) {
   alert(`Could not send encouragement to ${friendName}. Try again.`);
 }
 
-function showFriendHabitsModal(friendUid) {
+async function showFriendHabitsModal(friendUid) {
+  // Opened from a notification or a profile before the Habits page has loaded
+  // this friend: fetch them first.
+  if (!_friendsHabitsCache[friendUid]?.profile && friendUid) {
+    try {
+      const [profile, habits] = await Promise.all([
+        window.Friends?.getUser(friendUid),
+        window.Habits?.getFriendHabits?.(friendUid)
+      ]);
+      if (profile) _friendsHabitsCache[friendUid] = { profile, habits: habits || [] };
+    } catch {}
+  }
   const cached = _friendsHabitsCache[friendUid];
   if (!cached || !cached.profile) return;
   const name = cached.profile.displayName || cached.profile.username || "Friend";

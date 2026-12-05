@@ -538,7 +538,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.719";
+const APP_VERSION = "3.0.720";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -561,6 +561,12 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.720 — New friend profile; simpler notifications</div>
+<ul>
+<li>Friend profile has a new look with more info: streak, XP, habits, rank progress, and when they last studied</li>
+<li>Tap their habits to see each one this week, with a Cheer or Encourage button</li>
+<li>Notifications are simpler: the title is who it's from, and the text says what happened</li>
+</ul>
 <div class="un-version-label">v3.0.719 — Inbox: fresh start, right wording, matching badge; reliable streaks</div>
 <ul>
 <li>Inbox starts fresh: notifications from before today are cleared, and new ones now stay (answered invites show your answer)</li>
