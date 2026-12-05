@@ -213,64 +213,180 @@ async function inboxShareInvite() {
   } catch { _showStudyToast?.(url); }
 }
 
+// Friend profile sheet: who they are, their numbers, and (for friends) a
+// dropdown of their habits with this week's days and a Cheer / Encourage button.
+function _fpSheetBody() { return document.getElementById("friendSheetBody"); }
+
+function _fpAvatarHTML(u) {
+  const av = _frAvatarValue(u);
+  if (av && String(av).startsWith("https://")) return `<div class="fp-av"><img src="${_frEsc(av)}" alt=""></div>`;
+  const name = String(u.displayName || u.username || "").trim();
+  const letter = _frEsc((name.match(/\p{L}|\p{N}/u) || ["?"])[0].toUpperCase());
+  const hues = typeof INBOX_AVATAR_HUES !== "undefined" ? INBOX_AVATAR_HUES : [215];
+  let h = 0;
+  for (const ch of String(u.uid || name)) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+  return `<div class="fp-av" style="--fp-h:${hues[h % hues.length]}">${letter}</div>`;
+}
+
+function _fpStudiedPill(u) {
+  const last = String(u.lastStudyDate || "").slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(last)) return "";
+  if (last >= _frLocalDay(0)) return `<span class="fp-pill g"><span class="material-symbols-outlined">check_circle</span>Studied today</span>`;
+  if (last === _frLocalDay(-1)) return `<span class="fp-pill"><span class="material-symbols-outlined">history</span>Studied yesterday</span>`;
+  const d = new Date(`${last}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return `<span class="fp-pill"><span class="material-symbols-outlined">history</span>Last studied ${d}</span>`;
+}
+
+function _fpRankHTML(xp) {
+  const ranks = typeof PROFILE_RANKS !== "undefined" ? PROFILE_RANKS : FRIEND_RANKS;
+  xp = Number(xp) || 0;
+  let i = 0;
+  ranks.forEach((r, k) => { if (xp >= r.xp) i = k; });
+  const cur = ranks[i], next = ranks[i + 1];
+  const pct = next ? Math.max(3, Math.min(100, Math.round((xp - cur.xp) / (next.xp - cur.xp) * 100))) : 100;
+  const sub = next ? `${(next.xp - xp).toLocaleString()} XP to ${_frEsc(next.title)}` : "Top rank";
+  return `<div class="fp-card fp-rank"><div class="fp-rank-top">${_frEsc(cur.title)}<small>${sub}</small></div><div class="fp-bar"><i style="width:${pct}%"></i></div></div>`;
+}
+
+function _fpHabitRowHTML(uid, h) {
+  const today = _habitTodayKey();
+  const days = _habitLastSevenDays(h);
+  const cells = days.map(d => `<i class="${d.status}${d.date === today ? " today" : ""}" title="${_frEsc(d.date)}"></i>`).join("");
+  const streak = _habitCurrentStreak(h.entries || {}, h);
+  const doneToday = _habitEntryStatus(h.entries, today) === "success";
+  const sent = _habitEncouragedToday(uid, h.id || "");
+  const btn = sent
+    ? `<button type="button" class="fp-mini sent" disabled><span class="material-symbols-outlined">check_circle</span><span>Sent</span></button>`
+    : `<button type="button" class="fp-mini${doneToday ? " p" : ""}" onclick="sendFriendHabitEncouragement(event,'${_frEsc(uid)}','${_frEsc(h.id || "")}')"><span>${doneToday ? "Cheer" : "Encourage"}</span></button>`;
+  return `<div class="fp-hb" style="--rc:${_habitCardColor(h)}">
+    <span class="fp-ri"><span class="material-symbols-outlined">${_frEsc(h.icon || "menu_book")}</span></span>
+    <div class="mid"><b>${_frEsc(h.name || "Habit")}</b><div class="fp-wk" aria-label="This week">${cells}</div></div>
+    <span class="fp-st" title="Current streak"><span class="material-symbols-outlined">local_fire_department</span>${streak}</span>
+    ${btn}
+  </div>`;
+}
+
+function _fpHabitsHTML(uid, habits, firstName) {
+  if (!habits.length) {
+    return `<div class="fp-card fp-habits"><button type="button" class="fp-hb-head" disabled style="--rc:#16a34a">
+      <span class="fp-ri"><span class="material-symbols-outlined">task_alt</span></span>
+      <span class="t"><b>No habits yet</b><small>${_frEsc(firstName)} hasn't started a habit.</small></span></button></div>`;
+  }
+  const today = _habitTodayKey();
+  const month = today.slice(0, 7);
+  const plannedToday = habits.filter(h => _habitPlannedOn(h, today));
+  const doneToday = plannedToday.filter(h => _habitEntryStatus(h.entries, today) === "success").length;
+  const checkins = habits.reduce((n, h) =>
+    n + Object.entries(_habitStatusByDate(h.entries || {})).filter(([k, s]) => k.startsWith(month) && s === "success").length, 0);
+  const parts = [];
+  if (plannedToday.length) parts.push(`${doneToday} of ${plannedToday.length} done today`);
+  else parts.push("Rest day today");
+  parts.push(`${checkins} check-in${checkins === 1 ? "" : "s"} this month`);
+  return `<div class="fp-card fp-habits" id="fpHabits">
+    <button type="button" class="fp-hb-head" style="--rc:#16a34a" aria-expanded="false" onclick="fpToggleHabits(this)">
+      <span class="fp-ri"><span class="material-symbols-outlined">task_alt</span></span>
+      <span class="t"><b>${habits.length} habit${habits.length === 1 ? "" : "s"}</b><small>${parts.join(" · ")}</small></span>
+      <span class="fp-chev"><span class="material-symbols-outlined">expand_more</span></span>
+    </button>
+    <div class="fp-hb-list">${habits.map(h => _fpHabitRowHTML(uid, h)).join("")}
+      <button type="button" class="fp-all" onclick="showFriendHabitsModal('${_frEsc(uid)}')">See full habit cards</button>
+    </div>
+  </div>`;
+}
+
+function fpToggleHabits(btn) {
+  const card = btn.closest(".fp-habits");
+  const open = card.classList.toggle("open");
+  btn.setAttribute("aria-expanded", open ? "true" : "false");
+}
+
+function _fpActionsHTML(uid, status, friendName) {
+  const id = _frEsc(uid);
+  if (status === "friend") {
+    return `<button class="fp-btn" onclick="sendEncouragementToFriend('${id}', this.dataset.name)" data-name="${_frEsc(friendName)}"><span class="material-symbols-outlined">notifications_active</span><span>Encourage to study</span></button>
+      <button class="fp-link red" onclick="if(confirm('Remove this friend?')){removeFriendAction('${id}');closeFriendSheet()}">Remove friend</button>`;
+  }
+  if (status === "outgoing") {
+    return `<button class="fp-btn muted" disabled><span class="material-symbols-outlined">schedule</span><span>Request sent</span></button>
+      <button class="fp-link" onclick="cancelRequestAction('${id}');closeFriendSheet()">Cancel request</button>`;
+  }
+  if (status === "incoming") {
+    return `<button class="fp-btn green" onclick="acceptRequestAction('${id}');closeFriendSheet()"><span class="material-symbols-outlined">check</span><span>Accept request</span></button>
+      <button class="fp-link" onclick="declineRequestAction('${id}');closeFriendSheet()">Decline</button>`;
+  }
+  return `<button class="fp-btn" onclick="sendRequestAction('${id}');closeFriendSheet()"><span class="material-symbols-outlined">person_add</span><span>Add friend</span></button>`;
+}
+
 async function showFriendSheet(uid) {
   _currentFriendSheetUid = uid;
-  document.getElementById("friendSheetAvatar").innerHTML = `<span class="material-symbols-outlined">person</span>`;
-  document.getElementById("friendSheetName").textContent = "";
-  document.getElementById("friendSheetRank").textContent = "";
-  document.getElementById("friendSheetStats").innerHTML = `<div class="fr-loading">Loading...</div>`;
-  document.getElementById("friendSheetActions").innerHTML = "";
-  document.getElementById("friendProfileSheet").classList.add("open");
-
-  let u;
-  try { u = await window.Friends?.getUser(uid); } catch { u = null; }
-  if (_currentFriendSheetUid !== uid) return;
-  if (!u) {
-    document.getElementById("friendSheetStats").innerHTML = `<div class="fr-empty-sm">Couldn't load profile — <button class="lb-retry-btn" onclick="showFriendSheet('${uid}')">Retry</button></div>`;
-    return;
-  }
-
-  document.getElementById("friendSheetAvatar").innerHTML = _renderAvatar(_frAvatarValue(u));
-  document.getElementById("friendSheetName").textContent  = u.displayName || u.username || "User";
-  document.getElementById("friendSheetRank").textContent  = _frRank(u.xp);
-
-  const joinDate = u.joinDate ? new Date(u.joinDate).toLocaleDateString("en-US", { month: "long", year: "numeric" }) : "—";
-  const secs     = Number(u.totalStudySeconds) || 0;
-  const timeStr  = secs >= 3600 ? `${Math.floor(secs/3600)}h ${Math.floor((secs%3600)/60)}m` : `${Math.floor(secs/60)}m`;
-  const lessons  = Object.values(u.completedLessons || {}).filter(Boolean).length
-                 + Object.values(u.completedAdvancedLessons || {}).filter(Boolean).length;
-  const known    = (u.knownWords || []).length;
-
-  const testsCount = u.testsCompleted != null
-    ? u.testsCompleted
-    : (u.greekVocabStats?.tests?.length || 0);
-  document.getElementById("friendSheetStats").innerHTML = `
-    <div class="fr-sheet-stat"><span class="material-symbols-outlined">bolt</span><div><strong>XP</strong><span>${(u.xp||0).toLocaleString()}</span></div></div>
-    <div class="fr-sheet-stat"><span class="material-symbols-outlined">local_fire_department</span><div><strong>Streak</strong><span>${u.streak||0} day${u.streak!==1?"s":""}</span></div></div>
-    <div class="fr-sheet-stat"><span class="material-symbols-outlined">menu_book</span><div><strong>Lessons Done</strong><span>${lessons}</span></div></div>
-    <div class="fr-sheet-stat"><span class="material-symbols-outlined">translate</span><div><strong>Known Words</strong><span>${known}</span></div></div>
-    <div class="fr-sheet-stat"><span class="material-symbols-outlined">quiz</span><div><strong>Tests Completed</strong><span>${testsCount}</span></div></div>
-    <div class="fr-sheet-stat"><span class="material-symbols-outlined">schedule</span><div><strong>Time in App</strong><span>${timeStr}</span></div></div>
-    <div class="fr-sheet-stat"><span class="material-symbols-outlined">calendar_today</span><div><strong>Member Since</strong><span>${joinDate}</span></div></div>
-  `;
+  const sheet = document.getElementById("friendProfileSheet");
+  const body = _fpSheetBody();
+  if (!sheet || !body) return;
+  const accent = getComputedStyle(sheet).getPropertyValue("--secondary-color").trim();
+  if (typeof _habitInk === "function" && accent) sheet.style.setProperty("--fp-ink", _habitInk(accent));
+  body.innerHTML = `<div class="fp-load">Loading…</div>`;
+  body.scrollTop = 0;
+  sheet.classList.add("open");
 
   const status = _frStatus(uid);
-  const friendName = u.displayName || u.username || "your friend";
-  let actHTML = "";
-  if (status === "friend") {
-    actHTML = `<button class="fr-sheet-btn fr-sheet-encourage" onclick="sendEncouragementToFriend('${uid}', this.dataset.name)" data-name="${_frEsc(friendName)}"><span class="material-symbols-outlined">notifications_active</span> Encourage to Study</button>
-               <button class="fr-sheet-btn fr-sheet-remove" onclick="removeFriendAction('${uid}');closeFriendSheet()">Remove Friend</button>`;
-  } else if (status === "outgoing") {
-    actHTML = `<button class="fr-sheet-btn fr-sheet-pending" disabled>Request Sent</button>
-               <button class="fr-sheet-cancel" onclick="cancelRequestAction('${uid}');closeFriendSheet()">Cancel Request</button>`;
-  } else if (status === "incoming") {
-    actHTML = `<button class="fr-sheet-btn fr-sheet-accept" onclick="acceptRequestAction('${uid}');closeFriendSheet()"><span class="material-symbols-outlined">check</span> Accept Request</button>
-               <button class="fr-sheet-cancel" onclick="declineRequestAction('${uid}');closeFriendSheet()">Decline</button>`;
-  } else {
-    actHTML = `<button class="fr-sheet-btn fr-sheet-add" onclick="sendRequestAction('${uid}');closeFriendSheet()"><span class="material-symbols-outlined">person_add</span> Add Friend</button>`;
+  let u, habits = null;
+  try {
+    [u, habits] = await Promise.all([
+      window.Friends?.getUser(uid),
+      status === "friend" ? (window.Habits?.getFriendHabits?.(uid) || Promise.resolve([])).catch(() => null) : Promise.resolve(null)
+    ]);
+  } catch { u = null; }
+  if (_currentFriendSheetUid !== uid) return;
+  if (!u) {
+    body.innerHTML = `<div class="fp-load">Couldn't load this profile.<br><button class="lb-retry-btn" onclick="showFriendSheet('${_frEsc(uid)}')">Retry</button></div>`;
+    return;
   }
-  document.getElementById("friendSheetActions").innerHTML = actHTML;
-  document.getElementById("friendProfileSheet").classList.add("open");
+  if (habits && typeof _friendsHabitsCache !== "undefined") _friendsHabitsCache[uid] = { profile: u, habits };
+
+  const name = u.displayName || u.username || "User";
+  const firstName = name.split(/\s+/)[0];
+  const rank = _frRank(u.xp);
+  const handle = u.username && u.username !== u.displayName ? `@${_frEsc(u.username)} · ` : "";
+  const joined = u.joinDate ? new Date(u.joinDate) : null;
+  const joinedPill = joined && !isNaN(joined)
+    ? `<span class="fp-pill"><span class="material-symbols-outlined">calendar_today</span>Joined ${joined.toLocaleDateString("en-US", { month: "short", year: "numeric" })}</span>` : "";
+  const streak = _frStreak(u);
+  const secs = Number(u.totalStudySeconds) || 0;
+  const timeStr = secs >= 3600 ? `${Math.floor(secs / 3600)}h ${Math.floor((secs % 3600) / 60)}m` : `${Math.floor(secs / 60)}m`;
+  const lessons = Object.values(u.completedLessons || {}).filter(Boolean).length
+                + Object.values(u.completedAdvancedLessons || {}).filter(Boolean).length;
+  const known = (u.knownWords || []).length;
+  const tests = u.testsCompleted != null ? Number(u.testsCompleted) || 0 : (u.greekVocabStats?.tests?.length || 0);
+  const habitCount = habits ? habits.length : null;
+
+  const row = (c, icon, label, val) =>
+    `<div class="fp-row" style="--rc:${c}"><span class="fp-ri"><span class="material-symbols-outlined">${icon}</span></span><span class="t">${label}</span><b>${val}</b></div>`;
+
+  body.innerHTML = `
+    <div class="fp-head">
+      ${_fpAvatarHTML(u)}
+      <p class="fp-name">${_frEsc(name)}</p>
+      <p class="fp-sub">${handle}${_frEsc(rank)}</p>
+      <div class="fp-pills">${_fpStudiedPill(u)}${joinedPill}</div>
+    </div>
+    <div class="fp-hero">
+      <div class="fp-h"><span class="material-symbols-outlined" style="color:#ea7a12 !important">local_fire_department</span><b>${streak}</b><small>day streak</small></div>
+      <div class="fp-h"><span class="material-symbols-outlined" style="color:#eab308 !important">bolt</span><b>${(Number(u.xp) || 0).toLocaleString()}</b><small>XP</small></div>
+      <div class="fp-h"><span class="material-symbols-outlined" style="color:#16a34a !important">task_alt</span><b>${habitCount == null ? "—" : habitCount}</b><small>habit${habitCount === 1 ? "" : "s"}</small></div>
+    </div>
+    ${_fpRankHTML(u.xp)}
+    ${status === "friend"
+      ? `<div class="fp-lbl">Habits</div>${habits ? _fpHabitsHTML(uid, habits, firstName) : `<div class="fp-card"><div class="fp-row"><span class="t">Couldn't load habits.</span></div></div>`}`
+      : ""}
+    <div class="fp-lbl">Learning</div>
+    <div class="fp-card">
+      ${row("#2563eb", "school", "Lessons done", lessons)}
+      ${row("#0d9488", "translate", "Known words", known.toLocaleString())}
+      ${row("#7c3aed", "quiz", "Tests completed", tests)}
+      ${row("#64748b", "schedule", "Time in app", timeStr)}
+    </div>
+    <div class="fp-acts">${_fpActionsHTML(uid, status, name)}</div>
+    ${status !== "friend" ? `<p class="fp-note">Habits show once you're friends.</p>` : ""}`;
 }
 
 function closeFriendSheet() {

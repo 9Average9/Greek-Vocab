@@ -898,8 +898,8 @@ exports.sendScheduledReminders = functions.pubsub
 
       const result = await sendToUserTokens(userDoc.ref, tokens, {
         notification: {
-          title: "Time to study Greek!",
-          body: "Take a few minutes to review your vocabulary and lessons."
+          title: "Study reminder",
+          body: "Take a few minutes to study today"
         },
         webpush: { fcmOptions: { link: APP_URL }, notification: { icon: APP_ICON, vibrate: [200, 100, 200] } }
       }, `study reminder ${userDoc.id}`);
@@ -1023,16 +1023,11 @@ exports.sendScheduledReminders = functions.pubsub
           let body = randomHabitReminderMessage(slot.habitName || "your habit");
           let link = appLink("open=habits");
           if (isReadingPlan) {
-            const tz = slot.timezone || "UTC";
-            let pretty;
-            try {
-              pretty = new Intl.DateTimeFormat("en-US", { timeZone: tz, month: "long", day: "numeric", year: "numeric" }).format(now);
-            } catch (e) { pretty = mercyDateKey(now.getTime(), tz); }
             // Only the reference line: the day's note can be any length, and a push
             // body must stay small.
             const ref = String(info.comment || "").replace(/^📖\s*/, "").split("\n")[0].trim().slice(0, 160);
             title = "Reading Plan";
-            body = ref ? `It's ${pretty}, time to read ${ref}.` : `It's ${pretty}, time to read today's passage.`;
+            body = ref ? `Today's reading: ${ref}` : "Today's reading is ready";
             link = appLink("open=reading-plan");
           }
           slotUpdates.push(
@@ -1216,7 +1211,8 @@ function habitDayPhrase(date, sentOn) {
 }
 
 // Triggers on any new doc in encouragements/{targetUid}/messages/{messageId}.
-// Every kind of message a friend can send: the push wording (the same as the
+// Every kind of message a friend can send: the push wording (title = who it is
+// from, body = what they did, like other apps; same facts as the
 // inbox row in js/notifications.js), where tapping it opens the app (the
 // inbox), and the number on the app icon.
 exports.onEncouragementCreated = functions.firestore
@@ -1232,47 +1228,47 @@ exports.onEncouragementCreated = functions.firestore
 
     let title, body, open = "open=inbox";
     if (type === "friendRequest") {
-      title = "New friend request";
-      body = `${fromName} wants to be your friend.`;
+      title = fromName;
+      body = "Sent you a friend request";
     } else if (type === "friendAccepted") {
-      title = "Friend request accepted";
-      body = `${fromName} accepted your friend request.`;
+      title = fromName;
+      body = "Accepted your friend request";
       await shareRecentCommunityPostsBetweenFriends(targetUid, msg.fromUid);
     } else if (type === "studyCollabRequest") {
-      title = "Study join request";
-      body = `${fromName} wants to join your study "${msg.studyName || "a study"}".`;
+      title = fromName;
+      body = `Wants to join your study "${msg.studyName || "a study"}"`;
     } else if (type === "studyCollabApproved") {
-      title = "You're in";
-      body = `${fromName} approved your request to join "${msg.studyName || "a study"}".`;
+      title = fromName;
+      body = `Approved your request to join "${msg.studyName || "a study"}"`;
       if (msg.studyId) open = `open=study&studyId=${encodeURIComponent(msg.studyId)}`;
     } else if (type === "studyInvite") {
-      title = "Study invitation";
-      body = `${fromName} invited you to join the study "${msg.studyName || "a study"}".`;
+      title = fromName;
+      body = `Invited you to the study "${msg.studyName || "a study"}"`;
     } else if (type === "communityPost") {
       const labels = { insight: "an insight", question: "a question", encouragement: "an encouragement", prayer: "a prayer post" };
-      title = "New post";
-      body = `${fromName} shared ${labels[msg.postKind] || "a post"} with you.`;
+      title = fromName;
+      body = `Shared ${labels[msg.postKind] || "a post"} with you`;
     } else if (type === "postReaction") {
-      title = "New reaction";
-      body = `${fromName} reacted ${msg.emoji || ""} to "${msg.postTitle || "your post"}".`.replace("  ", " ");
+      title = fromName;
+      body = `Reacted ${msg.emoji || ""} to "${msg.postTitle || "your post"}"`.replace("  ", " ");
     } else if (type === "postComment") {
-      title = "New comment";
-      body = `${fromName} commented on "${msg.postTitle || "your post"}".`;
+      title = fromName;
+      body = `Commented on "${msg.postTitle || "your post"}"`;
     } else if (type === "postPrayer") {
-      title = "Someone prayed for you";
-      body = `${fromName} prayed for your "${msg.postTitle || "prayer"}" post.`;
+      title = fromName;
+      body = `Prayed for your post "${msg.postTitle || "prayer"}"`;
     } else if (type === "mercyPostedTagged") {
-      title = "New Praise";
-      body = `${fromName} posted a Praise about you.`;
+      title = fromName;
+      body = "Posted a Praise about you";
     } else if (type === "mercyComment") {
-      title = "New Praise comment";
-      body = `${fromName} commented on "${msg.postTitle || "your Praise"}".`;
+      title = fromName;
+      body = `Commented on "${msg.postTitle || "your Praise"}"`;
     } else if (type === "habitAccountabilityAdded") {
-      title = "Accountability partner";
-      body = `${fromName} added you as an accountability partner for "${msg.habitName || "a habit"}".`;
+      title = fromName;
+      body = `Added you as an accountability partner for "${msg.habitName || "a habit"}"`;
     } else if (type === "habitCompleted") {
-      title = "Habit completed";
-      body = `${fromName} completed "${msg.habitName || "a habit"}" ${habitDayPhrase(msg.date, msg.sentOn)}. Cheer them on!`;
+      title = fromName;
+      body = `Completed "${msg.habitName || "a habit"}" ${habitDayPhrase(msg.date, msg.sentOn)}`;
     } else if (type === "habitSkipped") {
       // Shown in the inbox only: a push for a missed day would feel like nagging.
       await done();
@@ -1280,19 +1276,19 @@ exports.onEncouragementCreated = functions.firestore
     } else if (type === "habitEncouragement") {
       const habitName = msg.habitName || "your habit";
       if (msg.reason === "completed") {
-        title = "You got a cheer";
-        body = `${fromName} is cheering you on for completing "${habitName}"!`;
+        title = fromName;
+        body = `Is cheering you on for completing "${habitName}"`;
       } else if (msg.reason === "encourage") {
-        title = "Keep going!";
-        body = `${fromName} is encouraging you to keep going with "${habitName}".`;
+        title = fromName;
+        body = `Is encouraging you to keep going with "${habitName}"`;
       } else {
-        title = "You got a cheer";
-        body = `${fromName} cheered you on for "${habitName}".`;
+        title = fromName;
+        body = `Cheered you on for "${habitName}"`;
       }
       open = "open=inbox";
     } else if (type === "encouragement") {
-      title = "Keep going!";
-      body = `${fromName} is encouraging you to keep studying.`;
+      title = fromName;
+      body = "Is encouraging you to keep studying";
     } else {
       // Retired kinds (the group calendar, study sessions) and unknown ones:
       // no push, just marked handled.
@@ -2263,7 +2259,7 @@ async function interpSpend(uid) {
   });
 }
 
-// "Interpretations on Hebrews 6:4–6 are in!" to the person who asked, so they
+// A "Hebrews 6:4–6 · Your interpretations are ready" push to the person who asked, so they
 // hear about it even if they left the app. Tapping it opens the result. Inside
 // the app, the page shows a banner instead (or nothing if it's on screen).
 async function interpNotify(uid, sel, ref) {
@@ -2275,8 +2271,8 @@ async function interpNotify(uid, sel, ref) {
     const q = `b=${encodeURIComponent(sel.book)}&c=${sel.chapter}&s=${sel.startVerse}&e=${sel.endVerse}`;
     await sendToUserTokens(userRef, tokens, {
       notification: {
-        title: `Interpretations on ${ref} are in!`,
-        body: "Tap to see how different traditions read it."
+        title: ref,
+        body: "Your interpretations are ready"
       },
       data: {
         open: "interp", book: sel.book, chapter: String(sel.chapter),
