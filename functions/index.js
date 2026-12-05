@@ -2,7 +2,7 @@ const functions = require("firebase-functions/v1");
 const crypto = require("crypto");
 const Anthropic = require("@anthropic-ai/sdk");
 const { initializeApp } = require("firebase-admin/app");
-const { FieldValue, getFirestore } = require("firebase-admin/firestore");
+const { FieldValue, Timestamp, getFirestore } = require("firebase-admin/firestore");
 const { getMessaging } = require("firebase-admin/messaging");
 const { getStorage } = require("firebase-admin/storage");
 const { getAuth } = require("firebase-admin/auth");
@@ -1152,21 +1152,73 @@ exports.sendEventReminders = functions.pubsub
   .schedule("every 24 hours")
   .onRun(async () => null);
 
-// The number on the app icon: unread inbox messages plus friend requests
-// waiting for an answer (the app counts the same way; see js/notifications.js).
+// The inbox starts fresh from 2026-12-05 18:07 UTC: older messages are
+// cleared away and never counted. Same value as INBOX_SINCE_MS in
+// js/notifications.js.
+const INBOX_SINCE_MS = 1796494020000;
+const INBOX_NEEDS_REPLY = new Set(["studyInvite", "studyCollabRequest"]);
+const INBOX_HIDDEN_TYPES = /^(studySession|event[A-Z].*)$/;
+
+function inboxMsgMs(m) {
+  if (m && m.createdAt && typeof m.createdAt.toMillis === "function") return m.createdAt.toMillis();
+  return Number(m && m.createdAtMs) || 0;
+}
+
+// The number on the Home button and the app icon. Counted exactly like the
+// app (js/notifications.js _inboxRebuild): requests until answered (a friend
+// request while it's still waiting on the account), everything else until read.
 async function inboxBadgeCount(targetUid, userData) {
-  let unread = 0;
+  const pending = new Set((userData && userData.friendRequestsIn) || []);
+  let count = 0;
   try {
-    const agg = await db.collection("encouragements").doc(targetUid).collection("messages")
-      .where("read", "==", false).count().get();
-    unread = agg.data().count || 0;
+    const snap = await db.collection("encouragements").doc(targetUid).collection("messages")
+      .orderBy("createdAt", "desc").limit(60).get();
+    const seenRequests = new Set();
+    snap.docs.forEach(d => {
+      const m = d.data() || {};
+      if (!m.type || INBOX_HIDDEN_TYPES.test(m.type) || inboxMsgMs(m) < INBOX_SINCE_MS) return;
+      if (m.type === "friendRequest") {
+        if (seenRequests.has(m.fromUid)) return;
+        seenRequests.add(m.fromUid);
+        if (pending.has(m.fromUid)) count++;
+      } else if (INBOX_NEEDS_REPLY.has(m.type)) {
+        if (!m.answered) count++;
+      } else if (m.read !== true) {
+        count++;
+      }
+    });
   } catch (e) { console.warn("inboxBadgeCount:", e.message); }
-  return unread + ((userData && userData.friendRequestsIn) || []).length;
+  return count;
+}
+
+// Delete a user's inbox messages from before the fresh start. Best-effort.
+async function purgeOldInbox(targetUid) {
+  try {
+    const snap = await db.collection("encouragements").doc(targetUid).collection("messages")
+      .where("createdAt", "<", Timestamp.fromMillis(INBOX_SINCE_MS)).limit(400).get();
+    if (snap.empty) return;
+    const batch = db.batch();
+    snap.docs.forEach(d => batch.delete(d.ref));
+    await batch.commit();
+  } catch (e) { console.warn("purgeOldInbox:", e.message); }
+}
+
+// "today", "yesterday" or "on Monday", measured from the sender's own date.
+function habitDayPhrase(date, sentOn) {
+  if (!date || !sentOn || date === sentOn) return "today";
+  const ms = Date.parse(`${sentOn}T00:00:00Z`) - Date.parse(`${date}T00:00:00Z`);
+  const days = Math.round(ms / 86400000);
+  if (days === 1) return "yesterday";
+  if (days > 1 && days < 7) {
+    return "on " + new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
+  }
+  return "today";
 }
 
 // Triggers on any new doc in encouragements/{targetUid}/messages/{messageId}.
-// Every kind of message a friend can send: the push wording, where tapping it
-// opens the app, and the badge count.
+// Every kind of message a friend can send: the push wording (the same as the
+// inbox row in js/notifications.js), where tapping it opens the app (the
+// inbox), and the number on the app icon.
 exports.onEncouragementCreated = functions.firestore
   .document("encouragements/{targetUid}/messages/{messageId}")
   .onCreate(async (snap, context) => {
@@ -1182,21 +1234,20 @@ exports.onEncouragementCreated = functions.firestore
     if (type === "friendRequest") {
       title = "New friend request";
       body = `${fromName} wants to be your friend.`;
-      open = "open=friends&tab=requests";
     } else if (type === "friendAccepted") {
       title = "Friend request accepted";
       body = `${fromName} accepted your friend request.`;
       await shareRecentCommunityPostsBetweenFriends(targetUid, msg.fromUid);
     } else if (type === "studyCollabRequest") {
       title = "Study join request";
-      body = `${fromName} wants to join your "${msg.studyName || "a study"}" study.`;
+      body = `${fromName} wants to join your study "${msg.studyName || "a study"}".`;
     } else if (type === "studyCollabApproved") {
-      title = "You're in!";
+      title = "You're in";
       body = `${fromName} approved your request to join "${msg.studyName || "a study"}".`;
       if (msg.studyId) open = `open=study&studyId=${encodeURIComponent(msg.studyId)}`;
     } else if (type === "studyInvite") {
       title = "Study invitation";
-      body = `${fromName} invited you to join "${msg.studyName || "a study"}".`;
+      body = `${fromName} invited you to join the study "${msg.studyName || "a study"}".`;
     } else if (type === "communityPost") {
       const labels = { insight: "an insight", question: "a question", encouragement: "an encouragement", prayer: "a prayer post" };
       title = "New post";
@@ -1220,16 +1271,25 @@ exports.onEncouragementCreated = functions.firestore
       title = "Accountability partner";
       body = `${fromName} added you as an accountability partner for "${msg.habitName || "a habit"}".`;
     } else if (type === "habitCompleted") {
-      title = "Habit done";
-      body = `${fromName} finished "${msg.habitName || "a habit"}" today. Cheer them on!`;
+      title = "Habit completed";
+      body = `${fromName} completed "${msg.habitName || "a habit"}" ${habitDayPhrase(msg.date, msg.sentOn)}. Cheer them on!`;
     } else if (type === "habitSkipped") {
       // Shown in the inbox only: a push for a missed day would feel like nagging.
       await done();
       return null;
     } else if (type === "habitEncouragement") {
-      title = "You got a cheer";
-      body = `${fromName} cheered you on for "${msg.habitName || "your habit"}".`;
-      open = "open=habits";
+      const habitName = msg.habitName || "your habit";
+      if (msg.reason === "completed") {
+        title = "You got a cheer";
+        body = `${fromName} is cheering you on for completing "${habitName}"!`;
+      } else if (msg.reason === "encourage") {
+        title = "Keep going!";
+        body = `${fromName} is encouraging you to keep going with "${habitName}".`;
+      } else {
+        title = "You got a cheer";
+        body = `${fromName} cheered you on for "${habitName}".`;
+      }
+      open = "open=inbox";
     } else if (type === "encouragement") {
       title = "Keep going!";
       body = `${fromName} is encouraging you to keep studying.`;
@@ -1246,6 +1306,7 @@ exports.onEncouragementCreated = functions.firestore
     const tokens = userData.fcmTokens || [];
     if (!tokens.length) { await done(); return null; }
 
+    await purgeOldInbox(targetUid);
     const badge = await inboxBadgeCount(targetUid, userData);
     const result = await sendToUserTokens(userSnap.ref, tokens, {
       notification: { title, body },

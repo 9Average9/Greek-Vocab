@@ -538,7 +538,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.718";
+const APP_VERSION = "3.0.719";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -561,6 +561,14 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.719 — Inbox: fresh start, right wording, matching badge; reliable streaks</div>
+<ul>
+<li>Inbox starts fresh: notifications from before today are cleared, and new ones now stay (answered invites show your answer)</li>
+<li>Cheer them on now tells your friend you're cheering them on for completing that habit</li>
+<li>Notification wording fixed (planned rest isn't called missed; days say today/yesterday correctly)</li>
+<li>The number on the app icon now matches the Inbox count</li>
+<li>Day streak no longer resets by mistake, and friends' streaks show correctly across time zones</li>
+</ul>
 <div class="un-version-label">v3.0.718 — One Inbox button, custom habit days</div>
 <ul>
 <li>Home has one new people-and-bell button. It opens a full-screen Inbox with three tabs: Alerts, Friends and Find.</li><li>Alerts: friend requests, study invites and cheers, grouped New and Earlier, with Accept, Join and Cheer right on each one. The red count sits on the bell.</li><li>Friends: requests, your friends with their current streaks, a search box, and Share to invite someone. Find: search for people and add them.</li><li>Habits: pick the exact days for a habit (for example only Thursdays). Other days are rest days and never count as missed; streaks and weekly counts follow your days.</li><li>Editing a habit now uses the same step-by-step screen as making one, with Save at the top.</li>
@@ -3911,9 +3919,21 @@ window.__onAuthStateReady = async (user) => {
       _inboxRefresh();
       _frRerender();
 
-      // Sync server streak + lastStudyDate → localStorage, then advance for today's login
-      if (typeof data.streak === "number") localStorage.setItem("studyStreakDays", String(data.streak));
-      if (data.lastStudyDate) localStorage.setItem("lastStudyDate", data.lastStudyDate);
+      // Take the account's streak when it's newer than this phone's (another
+      // device studied). Never step back to an older copy: a snapshot that
+      // arrives before this phone's own save would otherwise reset the streak.
+      {
+        const localLast = localStorage.getItem("lastStudyDate") || "";
+        const localStreak = parseInt(localStorage.getItem("studyStreakDays") || "0", 10) || 0;
+        const srvLast = data.lastStudyDate || "";
+        const srvStreak = typeof data.streak === "number" ? data.streak : null;
+        if (srvLast && srvLast > localLast) {
+          localStorage.setItem("lastStudyDate", srvLast);
+          if (srvStreak !== null) localStorage.setItem("studyStreakDays", String(srvStreak));
+        } else if (srvLast && srvLast === localLast && srvStreak !== null && srvStreak > localStreak) {
+          localStorage.setItem("studyStreakDays", String(srvStreak));
+        }
+      }
       updateStudyStreak(); // idempotent — advances to today if not yet recorded
       const streakStat = document.getElementById("profileStreakStat");
       if (streakStat) streakStat.textContent = getStreakDays();

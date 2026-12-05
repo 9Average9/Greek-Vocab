@@ -162,6 +162,7 @@ async function syncUserData() {
       : (localStorage.getItem("profilePicValue") || "school"),
     streak: getStreakDays(),
     lastStudyDate: localStorage.getItem("lastStudyDate") || null,
+    streakUntilMs: _streakUntilMs(localStorage.getItem("lastStudyDate")),
     totalStudySeconds: totalStudySeconds || 0,
     completedLessons: completedLessons || {},
     completedAdvancedLessons: completedAdvancedLessons || {},

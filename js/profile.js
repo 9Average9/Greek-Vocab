@@ -1106,6 +1106,14 @@ function syncLessonProgressBadge(textEl, done, total, advanced = false) {
 function _localDateKey(d = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
+// The moment a streak ends if nobody studies: midnight at the end of the day
+// after the last study day (local time). Saved with the streak so friends in
+// any time zone see it right.
+function _streakUntilMs(lastKey) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(lastKey || ""));
+  if (!m) return 0;
+  return new Date(+m[1], +m[2] - 1, +m[3] + 2).getTime();
+}
 function _localYesterdayKey() {
   const d = new Date(); d.setDate(d.getDate() - 1); return _localDateKey(d);
 }
@@ -1116,9 +1124,12 @@ function updateStudyStreak() {
   let streak = parseInt(localStorage.getItem("studyStreakDays") || "0", 10);
 
   if (last === today) return;
+  // A date ahead of today (another device in a later time zone, or the clock
+  // moved back) is still a live streak: leave it rather than reset to 1.
+  if (last && last > today) return;
 
   const yesterday = _localYesterdayKey();
-  streak = (last === yesterday) ? streak + 1 : 1;
+  streak = (last === yesterday) ? Math.max(1, streak + 1) : 1;
 
   localStorage.setItem("lastStudyDate", today);
   localStorage.setItem("studyStreakDays", String(streak));
@@ -1131,7 +1142,7 @@ function getStreakDays() {
   if (!last) return 0;
   const today = _localDateKey();
   const yesterday = _localYesterdayKey();
-  if (last !== today && last !== yesterday) return 0;
+  if (last !== today && last !== yesterday && !(last > today)) return 0;
   return parseInt(localStorage.getItem("studyStreakDays") || "0", 10);
 }
 

@@ -145,12 +145,23 @@ function _habitPlanLabel(habit) {
 }
 const HABIT_DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
+// Each day's status. Entries are keyed by date; older ones may not repeat the
+// date inside, so the key counts too.
+function _habitStatusByDate(entries = {}) {
+  const byDate = {};
+  Object.entries(entries || {}).forEach(([key, e]) => {
+    const date = e?.date || key;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(String(date))) byDate[date] = e?.status;
+  });
+  return byDate;
+}
+function _habitEntryStatus(entries, dateKey) { return _habitStatusByDate(entries)[dateKey]; }
+
 // Days in a row the habit was kept: done days count, planned skips and rest
 // days pass over, and a planned day left undone ends it. Today still being
 // open doesn't break it. Pass the habit so its rest days are known.
 function _habitCurrentStreak(entries = {}, habit = null) {
-  const byDate = {};
-  Object.values(entries).forEach(e => { if (e.date) byDate[e.date] = e.status; });
+  const byDate = _habitStatusByDate(entries);
   const todayKey = _habitTodayKey();
   let key = todayKey;
   let streak = 0;
@@ -167,8 +178,7 @@ function _habitCurrentStreak(entries = {}, habit = null) {
 }
 
 function _habitBestStreak(entries = {}, habit = null) {
-  const byDate = {};
-  Object.values(entries).forEach(e => { if (e.date) byDate[e.date] = e.status; });
+  const byDate = _habitStatusByDate(entries);
   const dates = Object.keys(byDate).sort((a, b) => _habitDateMs(a) - _habitDateMs(b));
   if (!dates.length) return 0;
   const todayKey = _habitTodayKey();
@@ -187,9 +197,7 @@ function _habitBestStreak(entries = {}, habit = null) {
 }
 
 function _habitFirstDate(entries = {}) {
-  const days = Object.values(entries)
-    .map(e => e.date)
-    .filter(Boolean)
+  const days = Object.keys(_habitStatusByDate(entries))
     .sort((a, b) => _habitDateMs(a) - _habitDateMs(b));
   return days[0] || _habitTodayKey();
 }
@@ -772,7 +780,9 @@ async function sendFriendHabitEncouragement(event, ownerUid, habitId) {
     btn.innerHTML = '<span class="material-symbols-outlined">hourglass_top</span><span>Sending</span>';
   }
 
-  const result = await window.Habits?.encourage?.(me.uid, ownerUid, habitId, habit?.name || "habit", _habitTodayKey());
+  // Done today: "… is cheering you on for completing …"; otherwise "… keep going …".
+  const reason = _habitEntryStatus(habit?.entries, _habitTodayKey()) === "success" ? "completed" : "encourage";
+  const result = await window.Habits?.encourage?.(me.uid, ownerUid, habitId, habit?.name || "habit", _habitTodayKey(), reason);
   if (result?.ok || result?.reason === "alreadySent") {
     _markHabitEncouragedToday(ownerUid, habitId);
     if (btn) {

@@ -880,6 +880,31 @@ async function deleteEncouragementMsg(uid, msgId) {
   } catch (e) { console.warn("deleteEncouragementMsg:", e); }
 }
 
+// Delete several inbox messages (clearing out old ones). Best-effort.
+async function deleteEncouragementMsgs(uid, ids = []) {
+  if (!uid) return;
+  for (let i = 0; i < ids.length; i += 400) {
+    try {
+      const batch = writeBatch(db);
+      ids.slice(i, i + 400).forEach(id => batch.delete(doc(db, "encouragements", uid, "messages", id)));
+      await batch.commit();
+    } catch (e) { console.warn("deleteEncouragementMsgs:", e); }
+  }
+}
+
+// Remember something on an inbox message (cheered, sent back). Best-effort.
+async function updateEncouragementMsg(uid, msgId, fields = {}) {
+  if (!uid || !msgId) return;
+  try {
+    await updateDoc(doc(db, "encouragements", uid, "messages", msgId), fields);
+  } catch (e) { console.warn("updateEncouragementMsg:", e); }
+}
+
+// A request in the inbox was answered (joined, declined, approved, denied).
+function answerEncouragementMsg(uid, msgId, answered) {
+  return updateEncouragementMsg(uid, msgId, { answered: String(answered || "done"), read: true });
+}
+
 // Mark inbox messages read (opening the inbox). Best-effort.
 async function markEncouragementMsgsRead(uid, ids = []) {
   try {
@@ -895,9 +920,10 @@ async function markEncouragementMsgsRead(uid, ids = []) {
 // fire a second time. Leave dedupeKey null for one-off messages that use addDoc.
 async function fcmSendPushNotification(toUid, type, fromName, fromUid, extra = {}, dedupeKey = null) {
   try {
-    // read: the inbox badge counts unread messages. A friend request's message
-    // is only its push (the request itself is on the user doc), so it starts read.
-    const data = { type, fromName, fromUid, processed: false, read: type === "friendRequest", createdAt: serverTimestamp(), createdAtMs: Date.now(), ...extra };
+    // read: the inbox number counts unread messages. A friend request counts
+    // while it's waiting on the account instead, and a planned rest day is
+    // quiet (no push), so neither starts unread.
+    const data = { type, fromName, fromUid, processed: false, read: type === "friendRequest" || type === "habitSkipped", createdAt: serverTimestamp(), createdAtMs: Date.now(), ...extra };
     if (dedupeKey) {
       await setDoc(doc(db, "encouragements", toUid, "messages", dedupeKey), data);
     } else {
@@ -1572,6 +1598,10 @@ function listenHabits(uid, callback) {
   };
 }
 
+function habitLocalDayKey(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 async function habitOwnerName(uid) {
   const user = await frGetUser(uid).catch(() => null);
   return user?.displayName || user?.username || "Someone";
@@ -1588,7 +1618,12 @@ async function notifyHabitPartners(uid, friendUids = [], type, habitId, habitNam
       const dedupeKey = date
         ? `habit_${habitId}_${date}_${type}_${friendUid}`
         : `habit_${habitId}_partner_${friendUid}`;
-      return fcmSendPushNotification(friendUid, type, fromName, uid, { habitId, habitName, ...(date ? { date } : {}) }, dedupeKey);
+      // Already sent from this phone (e.g. undone and done again): writing it
+      // again would mark the friend's copy unread without a new push.
+      const sentKey = `habitNoteSent:${dedupeKey}`;
+      try { if (localStorage.getItem(sentKey)) return Promise.resolve(true); localStorage.setItem(sentKey, "1"); } catch {}
+      // sentOn: the sender's own date, so the push can say "today" or "yesterday".
+      return fcmSendPushNotification(friendUid, type, fromName, uid, { habitId, habitName, ...(date ? { date, sentOn: habitLocalDayKey() } : {}) }, dedupeKey);
     }));
 }
 
@@ -1596,7 +1631,9 @@ function habitEncouragementId(toUid, habitId, dateKey) {
   return [dateKey, toUid, habitId].map(part => String(part || "").replace(/[^a-zA-Z0-9_-]/g, "-")).join("_");
 }
 
-async function sendHabitEncouragementOnce(fromUid, toUid, habitId, habitName, dateKey) {
+// reason: "completed" (they finished it: "… is cheering you on for completing …")
+// or "encourage" (not done yet / a rest day: "… is encouraging you to keep going …").
+async function sendHabitEncouragementOnce(fromUid, toUid, habitId, habitName, dateKey, reason = "encourage") {
   try {
     if (!fromUid || !toUid || fromUid === toUid || !habitId || !dateKey) {
       return { ok: false, reason: "invalid" };
@@ -1610,7 +1647,8 @@ async function sendHabitEncouragementOnce(fromUid, toUid, habitId, habitName, da
     const sent = await fcmSendPushNotification(toUid, "habitEncouragement", fromName, fromUid, {
       habitId,
       habitName: cleanHabitName,
-      dateKey
+      dateKey,
+      reason: reason === "completed" ? "completed" : "encourage"
     });
     if (!sent) return { ok: false, reason: "notificationFailed" };
 
@@ -1951,6 +1989,9 @@ window.Studies = {
   inviteCollab: studyInviteCollab, selfApproveInvite: studySelfApproveInvite,
   copy: studyCopy, delete: studyDeletePermanent, markHome: studyMarkHome, mergeInto: studyMergeInto, listenEncouragements, getEncouragementMessages,
   deleteMsg: deleteEncouragementMsg,
+  deleteMsgs: deleteEncouragementMsgs,
+  updateMsg: updateEncouragementMsg,
+  answerMsg: answerEncouragementMsg,
   markMsgsRead: markEncouragementMsgsRead,
   getMemberNames: studyGetMemberNames
 };
