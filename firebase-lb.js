@@ -1629,7 +1629,18 @@ async function sendHabitEncouragementOnce(fromUid, toUid, habitId, habitName, da
   }
 }
 
-async function createHabit(uid, { name, description = "", scheduleType = "daily", accountabilityUids = [], icon = "menu_book", color = "", id = "" } = {}) {
+// A habit's planned days: every day, Monday to Friday, or chosen weekdays
+// (days: 0 = Sunday … 6 = Saturday). Days off are never counted as missed.
+function habitScheduleDoc(type, days) {
+  if (type === "days") {
+    const list = [...new Set((days || []).map(Number))].filter(d => d >= 0 && d <= 6).sort();
+    if (list.length && list.length < 7) return { type: "days", days: list };
+    return { type: "daily", days: [] };
+  }
+  return { type: type === "weekdays" ? "weekdays" : "daily", days: [] };
+}
+
+async function createHabit(uid, { name, description = "", scheduleType = "daily", scheduleDays = [], accountabilityUids = [], icon = "menu_book", color = "", id = "" } = {}) {
   try {
     // A caller-supplied id (Reading Plan: one habit per plan) keeps two habits
     // with the same name from merging into one document.
@@ -1641,7 +1652,7 @@ async function createHabit(uid, { name, description = "", scheduleType = "daily"
       description: String(description || "").trim(),
       icon: String(icon || "menu_book"),
       color: String(color || ""),
-      schedule: { type: scheduleType || "daily" },
+      schedule: habitScheduleDoc(scheduleType, scheduleDays),
       shareUids: [],
       accountabilityUids: partners,
       awardedMilestones: [],
@@ -1658,7 +1669,7 @@ async function createHabit(uid, { name, description = "", scheduleType = "daily"
   }
 }
 
-async function updateHabit(uid, habitId, { name, description = "", scheduleType = "daily", accountabilityUids, icon = "menu_book", color = "" } = {}) {
+async function updateHabit(uid, habitId, { name, description = "", scheduleType, scheduleDays, accountabilityUids, icon = "menu_book", color = "" } = {}) {
   try {
     const habitRef = doc(db, "users", uid, "habits", habitId);
     const before = await getDoc(habitRef);
@@ -1674,7 +1685,8 @@ async function updateHabit(uid, habitId, { name, description = "", scheduleType 
       description: String(description || "").trim(),
       icon: String(icon || "menu_book"),
       color: String(color || ""),
-      schedule: { type: scheduleType || before.data().schedule?.type || "daily" },
+      // Leaving scheduleType out keeps the habit's days as they are.
+      ...(scheduleType ? { schedule: habitScheduleDoc(scheduleType, scheduleDays) } : {}),
       accountabilityUids: partners,
       updatedAt: serverTimestamp(),
       updatedAtMs: Date.now()
@@ -2391,6 +2403,11 @@ function reminderLocalToUtc({ year, month, day, hour, minute }, timeZone) {
 }
 
 function reminderFrequencyAllowsDay(frequency, weekday) {
+  // "days:1,4": only those weekdays (0 = Sunday), a habit's own planned days.
+  if (typeof frequency === "string" && frequency.startsWith("days:")) {
+    const idx = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(weekday);
+    return frequency.slice(5).split(",").map(Number).includes(idx);
+  }
   const isWeekday = ["Mon", "Tue", "Wed", "Thu", "Fri"].includes(weekday);
   const isWeekend = ["Sat", "Sun"].includes(weekday);
   if (frequency === "weekdays") return isWeekday;

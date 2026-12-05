@@ -1487,7 +1487,7 @@ async function _rpCompleteHabitDay(plan, dateKey, note, opts = {}) {
     else if (habit) {
       habit.entries = { ...(habit.entries || {}), [dateKey]: { ...(habit.entries?.[dateKey] || {}), date: dateKey, status: "success", comment: note } };
       if (dateKey === today) {
-        const m = _habitMilestoneForStreak(_habitCurrentStreak(habit.entries));
+        const m = _habitMilestoneForStreak(_habitCurrentStreak(habit.entries, habit));
         if (m && !before.has(m.key)) {
           addXP(m.xp, `${habit.name}: ${m.label}`, true);
           await window.Habits?.awardMilestone?.(uid, plan.habitId, m.key);

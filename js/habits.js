@@ -18,10 +18,6 @@ let _habitReminderSettings = {};
 let _habitCalHabitId = null;
 let _habitCalYear = null;
 let _habitCalMonth = null;
-let _habitDetailId = null;
-let _habitDetailIcon = "menu_book";
-let _habitDetailColor = "";
-let _habitDetailFriends = new Set();
 let _habitNoteHabitId = null;
 let _habitNoteDate = null;
 
@@ -117,45 +113,75 @@ function _habitShiftDateKey(dateKey, deltaDays) {
   return _habitKeyForDate(d);
 }
 
-function _habitCurrentStreak(entries = {}) {
+// ── Planned days ─────────────────────────────────────────────────────────────
+// A habit is planned every day, Monday to Friday, or on chosen weekdays
+// (schedule.days: 0 = Sunday … 6 = Saturday). A day it isn't planned is a rest
+// day: never missed, and it doesn't break a streak. Doing it anyway still counts.
+function _habitPlanDays(habit) {
+  const s = habit?.schedule || {};
+  if (s.type === "days" && Array.isArray(s.days) && s.days.length) {
+    const days = [...new Set(s.days.map(Number))].filter(d => d >= 0 && d <= 6).sort((a, b) => a - b);
+    if (days.length) return days;
+  }
+  if (s.type === "weekdays") return [1, 2, 3, 4, 5];
+  return [0, 1, 2, 3, 4, 5, 6];
+}
+
+function _habitPlannedOn(habit, dateKey) {
+  if (!habit) return true;
+  return _habitPlanDays(habit).includes(new Date(`${dateKey}T00:00:00`).getDay());
+}
+
+// "Every day", "Weekdays", "Thursdays", "Mon, Wed & Fri".
+function _habitPlanLabel(habit) {
+  const days = _habitPlanDays(habit);
+  if (days.length === 7) return "Every day";
+  if (days.join() === "1,2,3,4,5") return "Weekdays";
+  if (days.join() === "0,6") return "Weekends";
+  const order = [1, 2, 3, 4, 5, 6, 0].filter(d => days.includes(d));
+  if (order.length === 1) return HABIT_DAY_NAMES[order[0]] + "s";
+  const short = order.map(d => HABIT_DAY_NAMES[d].slice(0, 3));
+  return short.slice(0, -1).join(", ") + " & " + short[short.length - 1];
+}
+const HABIT_DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+// Days in a row the habit was kept: done days count, planned skips and rest
+// days pass over, and a planned day left undone ends it. Today still being
+// open doesn't break it. Pass the habit so its rest days are known.
+function _habitCurrentStreak(entries = {}, habit = null) {
   const byDate = {};
   Object.values(entries).forEach(e => { if (e.date) byDate[e.date] = e.status; });
   const todayKey = _habitTodayKey();
-  const [year, month, day] = todayKey.split("-").map(Number);
-  let cursor = new Date(year, month - 1, day);
+  let key = todayKey;
   let streak = 0;
-  const keyFor = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  // Today still being open (no entry yet) doesn't break the streak — the
-  // user just hasn't checked in yet. Only an explicit miss today, or a past
-  // day without a success/skip, actually breaks it.
-  if (byDate[keyFor(cursor)] === undefined) cursor.setDate(cursor.getDate() - 1);
-  while (true) {
-    const dateKey = keyFor(cursor);
-    const status = byDate[dateKey];
-    if (dateKey === todayKey && (!status || status === "open")) {
-      cursor.setDate(cursor.getDate() - 1);
-      continue;
-    }
+  for (let i = 0; i < 3660; i++) {
+    const status = byDate[key];
     if (status === "success") streak++;
-    else if (status !== "skipped") break;
-    cursor.setDate(cursor.getDate() - 1);
+    else if (status === "skipped") { /* planned skip: passes over */ }
+    else if (status === "missed") break;
+    else if (key === todayKey) { /* still open today */ }
+    else if (_habitPlannedOn(habit, key)) break;
+    key = _habitShiftDateKey(key, -1);
   }
   return streak;
 }
 
-function _habitBestStreak(entries = {}) {
+function _habitBestStreak(entries = {}, habit = null) {
   const byDate = {};
   Object.values(entries).forEach(e => { if (e.date) byDate[e.date] = e.status; });
-  const allDates = Object.keys(byDate).sort((a, b) => _habitDateMs(a) - _habitDateMs(b));
+  const dates = Object.keys(byDate).sort((a, b) => _habitDateMs(a) - _habitDateMs(b));
+  if (!dates.length) return 0;
+  const todayKey = _habitTodayKey();
   let best = 0;
   let current = 0;
-  let prev = null;
-  for (const day of allDates) {
-    const status = byDate[day];
-    if (prev !== null && _habitDateMs(day) - _habitDateMs(prev) > 86400000) current = 0;
+  let key = dates[0];
+  for (let i = 0; i < 3660 && _habitDateMs(key) <= _habitDateMs(todayKey); i++) {
+    const status = byDate[key];
     if (status === "success") { current++; best = Math.max(best, current); }
-    else if (status !== "skipped") current = 0;
-    prev = day;
+    else if (status === "skipped") { /* passes over */ }
+    else if (status === "missed") current = 0;
+    else if (key !== todayKey && _habitPlannedOn(habit, key)) current = 0;
+    key = _habitShiftDateKey(key, 1);
   }
   return best;
 }
@@ -172,6 +198,7 @@ function _habitStatusLabel(status) {
   if (status === "success") return "Done";
   if (status === "skipped") return "Skipped";
   if (status === "missed") return "Missed";
+  if (status === "rest") return "Not planned";
   return "Open";
 }
 
@@ -201,6 +228,7 @@ function _habitEntryStatusForDate(habit, dateKey) {
   const firstEntry = _habitFirstDate(habit.entries || {});
   const created = habit.createdAtMs ? _habitKeyForDate(new Date(habit.createdAtMs)) : firstEntry;
   const start = _habitDateMs(firstEntry) < _habitDateMs(created) ? firstEntry : created;
+  if (!_habitPlannedOn(habit, dateKey)) return "rest";
   if (_habitDateMs(dateKey) < _habitDateMs(start)) return "open";
   if (_habitDateMs(dateKey) < _habitDateMs(_habitTodayKey())) return "missed";
   return "open";
@@ -221,9 +249,10 @@ function _habitLastSevenDays(habit) {
 function _habitWeekTilesHtml(habit, allowNoteEdit = false) {
   const days = _habitLastSevenDays(habit);
   const complete = days.filter(d => d.status === "success").length;
+  const planned = days.filter(d => d.status !== "rest").length;
   const tiles = days.map(d => {
     const dayLabel = new Date(`${d.date}T00:00:00`).toLocaleDateString(undefined, { weekday: "short" }).slice(0, 1);
-    const icon = d.status === "success" ? "check" : d.status === "skipped" ? "remove" : d.status === "missed" ? "close" : "";
+    const icon = d.status === "success" ? "check" : d.status === "skipped" ? "remove" : d.status === "missed" ? "close" : d.status === "rest" ? "bedtime" : "";
     const note = (habit.entries?.[d.date]?.comment || "").trim();
     const inner = `<i title="${_habitEsc(d.date)} ${_habitEsc(_habitStatusLabel(d.status))}">${icon ? `<span class="material-symbols-outlined">${icon}</span>` : ""}</i>${dayLabel}<em></em>`;
     const cls = `hb-day ${d.status}${note ? " has-note" : ""}`;
@@ -232,7 +261,7 @@ function _habitWeekTilesHtml(habit, allowNoteEdit = false) {
     }
     return `<div class="${cls}">${inner}</div>`;
   }).join("");
-  return { html: `<div class="hb-week" aria-label="This week">${tiles}</div>`, complete };
+  return { html: `<div class="hb-week" aria-label="This week">${tiles}</div>`, complete, planned };
 }
 
 // Text color for a filled button: dark ink on a light color, white on a dark one.
@@ -295,7 +324,9 @@ function _habitMonthHtml(habit, year, month) {
         ? '<span class="material-symbols-outlined">close</span>'
         : status === "skipped"
           ? '<span class="material-symbols-outlined">snooze</span>'
-          : String(day);
+          : status === "rest"
+            ? `<span class="habit-cal-rest">${day}</span>`
+            : String(day);
     const note = (habit.entries?.[key]?.comment || "").trim();
     const dot = note ? '<span class="habit-cal-note-dot"></span>' : '';
     cells.push(`<button class="habit-cal-day ${status}${isToday ? " today" : ""}${note ? " has-note" : ""}" onclick="openHabitNoteModal('${_habitEsc(habit.id)}','${_habitEsc(key)}')" title="${note ? _habitEsc(note) : "Add note for " + _habitEsc(key)}">${icon}${dot}</button>`);
@@ -564,8 +595,16 @@ function _renderHomeHabitWidget() {
   }
 
   const today = _habitTodayKey();
-  const done = habits.filter(h => h.entries?.[today]?.status === 'success').length;
-  const total = habits.length;
+  // Only habits planned for today (or done anyway) count toward today.
+  const todays = habits.filter(h => _habitPlannedOn(h, today) || h.entries?.[today]?.status === 'success');
+  const done = todays.filter(h => h.entries?.[today]?.status === 'success').length;
+  const total = todays.length;
+  if (!total) {
+    headline.textContent = 'Rest day: nothing planned today';
+    if (sub) sub.textContent = 'Your habits pick back up on their next day.';
+    progress?.classList.add('hidden');
+    return;
+  }
 
   headline.textContent = done >= total
     ? 'All habits done today!'
@@ -689,7 +728,7 @@ function renderFriendsHabits() {
 function _renderFriendHabitCard(habit, friendUid = '') {
   const entries = habit.entries || {};
   const count = Object.values(entries).filter(e => e.status === "success").length;
-  const streak = _habitCurrentStreak(entries);
+  const streak = _habitCurrentStreak(entries, habit);
   const ownerUidRaw = friendUid || habit.ownerUid || "";
   const ownerUid = _habitEsc(ownerUidRaw);
   const habitId = _habitEsc(habit.id || "");
@@ -709,7 +748,7 @@ function _renderFriendHabitCard(habit, friendUid = '') {
     ${_habitCardTopHtml(habit, streak, "")}
     ${week.html}
     <div class="hb-meta">
-      <span class="hb-chip">${week.complete}/7 this week</span>
+      <span class="hb-chip">${week.complete}/${week.planned} this week</span>
       <span class="hb-chip gold"><span class="material-symbols-outlined">emoji_events</span>${count} completions</span>
     </div>
     ${encourageBtn || notesBtn ? `<div class="hb-row">${encourageBtn}${notesBtn}</div>` : ""}
@@ -789,7 +828,7 @@ function renderHabits() {
   const today = _habitTodayKey();
   const total = _habitItems.length;
   const todayDone = _habitItems.filter(h => h.entries?.[today]?.status === "success").length;
-  const best = _habitItems.reduce((max, h) => Math.max(max, _habitBestStreak(h.entries || {})), 0);
+  const best = _habitItems.reduce((max, h) => Math.max(max, _habitBestStreak(h.entries || {}, h)), 0);
   document.getElementById("habitTotalCount").textContent = total;
   document.getElementById("habitTodayCount").textContent = todayDone;
   document.getElementById("habitBestStreak").textContent = best;
@@ -811,7 +850,7 @@ function renderHabits() {
     const doneToday = todayEntry?.status === "success";
     const skippedToday = todayEntry?.status === "skipped";
     const count = Object.values(entries).filter(e => e.status === "success").length;
-    const streak = _habitCurrentStreak(entries);
+    const streak = _habitCurrentStreak(entries, habit);
     const yesterday = _habitShiftDateKey(today, -1);
     const yesterdayStatus = _habitEntryStatusForDate(habit, yesterday);
     const canCatchUp = yesterdayStatus === "missed";
@@ -820,9 +859,10 @@ function renderHabits() {
     const hid = _habitEsc(habit.id);
     const doneCls = doneToday ? " is" : skippedToday ? " skipped" : "";
     const doneIcon = doneToday ? "check_circle" : skippedToday ? "snooze" : "radio_button_unchecked";
-    const doneLabel = doneToday ? "Done Today" : skippedToday ? "Skipped" : "Complete Today";
+    const restToday = !doneToday && !skippedToday && !_habitPlannedOn(habit, today);
+    const doneLabel = doneToday ? "Done Today" : skippedToday ? "Skipped" : restToday ? "Rest day · do it anyway" : "Complete Today";
     const doneAction = (doneToday || skippedToday) ? `'open'` : `'success'`;
-    const skipChip = !doneToday && !skippedToday
+    const skipChip = restToday ? "" : !doneToday && !skippedToday
       ? `<button class="hb-chip skip" onclick="skipHabitToday('${hid}')"><span class="material-symbols-outlined">beach_access</span>Plan Skip</button>`
       : skippedToday
         ? `<button class="hb-chip skip" onclick="toggleHabitToday('${hid}', 'open')"><span class="material-symbols-outlined">snooze</span>Planned skip — undo</button>`
@@ -838,12 +878,13 @@ function renderHabits() {
         ${catchUp}
         ${week.html}
         <div class="hb-meta">
-          <span class="hb-chip">${week.complete}/7 this week</span>
+          <span class="hb-chip">${week.complete}/${week.planned} this week</span>
           <span class="hb-chip gold"><span class="material-symbols-outlined">emoji_events</span>${count} completions</span>
+          ${_habitPlanDays(habit).length < 7 ? `<span class="hb-chip plan"><span class="material-symbols-outlined">event_repeat</span>${_habitEsc(_habitPlanLabel(habit))}</span>` : ""}
           ${skipChip}
         </div>
         <div class="hb-row">
-          <button class="hb-done${doneCls}" onclick="toggleHabitToday('${hid}', ${doneAction})"><span class="material-symbols-outlined">${doneIcon}</span>${doneLabel}</button>
+          <button class="hb-done${doneCls}${restToday ? " rest" : ""}" onclick="toggleHabitToday('${hid}', ${doneAction})"><span class="material-symbols-outlined">${doneIcon}</span>${doneLabel}</button>
           <button class="hb-ib${todayComment ? " on" : ""}" onclick="openHabitNoteModal('${hid}')" title="${noteLabel}" aria-label="${noteLabel}"><span class="material-symbols-outlined">${todayComment ? "sticky_note_2" : "edit_note"}</span></button>
           <button class="hb-ib" onclick="openHabitNotesHistory('${hid}')" title="All Notes" aria-label="All Notes"><span class="material-symbols-outlined">history_edu</span></button>
           <button class="hb-ib" onclick="openHabitCalendar('${hid}')" title="${_habitEsc(calLabel)}" aria-label="Open calendar"><span class="material-symbols-outlined">calendar_today</span></button>
@@ -932,29 +973,89 @@ const HABIT_QUICK_PICKS = [
   ["Bible reading", "menu_book"], ["Prayer", "self_improvement"], ["Memorize a verse", "psychology"],
   ["Journal", "auto_stories"], ["Church", "church"], ["Serve someone", "volunteer_activism"], ["Walk", "directions_walk"]
 ];
-const HABIT_SCHEDULE_LABELS = { daily: "Every day", weekdays: "Monday to Friday", weekly: "A weekly goal" };
+let _habitWizardEditId = null;   // set while editing an existing habit
+let _habitWizardDays = new Set();  // Pick days: 0 = Sunday … 6 = Saturday
 
-function openHabitCreateModal() {
-  const modal = document.getElementById("habitCreateModal");
-  if (!modal) return;
-  document.getElementById("habitNameInput").value = "";
-  document.getElementById("habitDescInput").value = "";
-  document.getElementById("habitScheduleInput").value = "daily";
-  _habitCreateFriends = new Set();
-  _habitCreateIcon = "menu_book";
-  _habitCreateColor = "";
+// The schedule the wizard's answers describe, as stored on a habit.
+function _habitWizardSchedule() {
+  const type = document.getElementById("habitScheduleInput")?.value || "daily";
+  if (type === "days") {
+    const days = [..._habitWizardDays].sort((a, b) => a - b);
+    if (days.length && days.length < 7) return { type: "days", days };
+    return { type: "daily", days: [] };
+  }
+  return { type: type === "weekdays" ? "weekdays" : "daily", days: [] };
+}
+
+// Fill the wizard: empty for a new habit, or from an existing one to edit it.
+function _habitWizardFill(habit) {
+  _habitWizardEditId = habit?.id || null;
+  document.getElementById("habitNameInput").value = habit?.name || "";
+  document.getElementById("habitDescInput").value = habit?.description || "";
+  const sched = habit ? _habitPlanDays(habit) : [0, 1, 2, 3, 4, 5, 6];
+  const type = !habit || sched.length === 7 ? "daily" : sched.join() === "1,2,3,4,5" ? "weekdays" : "days";
+  document.getElementById("habitScheduleInput").value = type;
+  _habitWizardDays = new Set(type === "days" ? sched : []);
+  _habitCreateFriends = new Set(habit ? (habit.accountabilityUids || habit.shareUids || []) : []);
+  _habitCreateIcon = habit?.icon || "menu_book";
+  _habitCreateColor = habit?.color || "";
   _habitWizardStep = 1;
+  const modal = document.getElementById("habitCreateModal");
+  modal.classList.toggle("editing", !!habit);
+  modal.setAttribute("aria-label", habit ? "Edit habit" : "New habit");
   const quick = document.getElementById("hwQuick");
-  if (quick) quick.innerHTML = HABIT_QUICK_PICKS.map(([name, icon]) =>
-    `<button type="button" class="hw-chip" onclick="habitWizardQuick('${_habitEsc(name)}','${icon}')"><span class="material-symbols-outlined">${icon}</span>${_habitEsc(name)}</button>`).join("");
+  if (quick) {
+    quick.hidden = !!habit;
+    quick.innerHTML = habit ? "" : HABIT_QUICK_PICKS.map(([name, icon]) =>
+      `<button type="button" class="hw-chip" onclick="habitWizardQuick('${_habitEsc(name)}','${icon}')"><span class="material-symbols-outlined">${icon}</span>${_habitEsc(name)}</button>`).join("");
+  }
+  const streak = modal.querySelector(".hw-card-streak strong");
+  if (streak) streak.innerHTML = `<span class="material-symbols-outlined">local_fire_department</span>${habit ? _habitCurrentStreak(habit.entries || {}, habit) : 0}`;
   _renderHabitIconPicker("habitCreateIconPicker", _habitCreateIcon, "selectHabitCreateIcon");
   _renderHabitColorPicker("habitCreateColorPicker", _habitCreateColor, "selectHabitCreateColor");
   _renderHabitFriendPicker("habitCreateFriendsList", _habitCreateFriends, "toggleHabitCreateFriend");
+  _habitWizardDrawDays();
+}
+
+function _habitWizardOpen() {
+  const modal = document.getElementById("habitCreateModal");
   _habitWizardShow(1, 0);
   habitWizardSync();
   modal.classList.remove("closing");
   modal.classList.add("open");
   document.body.classList.add("hw-open");
+}
+
+function openHabitCreateModal() {
+  if (!document.getElementById("habitCreateModal")) return;
+  _habitWizardFill(null);
+  _habitWizardOpen();
+}
+
+// Editing a habit opens the same three steps, filled in, with Save on top.
+function openHabitDetailModal(habitId) {
+  const habit = _habitItems.find(h => h.id === habitId);
+  if (!habit || !document.getElementById("habitCreateModal")) return;
+  _habitWizardFill(habit);
+  _habitWizardOpen();
+}
+function closeHabitDetailModal() { closeHabitCreateModal(); }
+
+// Monday first, like the card's week.
+function _habitWizardDrawDays() {
+  const el = document.getElementById("hwDays");
+  if (!el) return;
+  const type = document.getElementById("habitScheduleInput")?.value || "daily";
+  el.hidden = type !== "days";
+  el.innerHTML = [1, 2, 3, 4, 5, 6, 0].map(d =>
+    `<button type="button" class="${_habitWizardDays.has(d) ? "on" : ""}" aria-pressed="${_habitWizardDays.has(d)}" aria-label="${HABIT_DAY_NAMES[d]}" onclick="habitWizardToggleDay(${d})">${HABIT_DAY_NAMES[d].slice(0, 2)}</button>`).join("");
+}
+
+function habitWizardToggleDay(d) {
+  if (_habitWizardDays.has(d)) _habitWizardDays.delete(d);
+  else _habitWizardDays.add(d);
+  _habitWizardDrawDays();
+  habitWizardSync(true);
 }
 
 // Redraw the live card from the answers so far.
@@ -966,24 +1067,32 @@ function habitWizardSync(pop) {
   modal.style.setProperty("--hw-ink", _habitInk(color));
   const name = document.getElementById("habitNameInput")?.value.trim() || "";
   const note = document.getElementById("habitDescInput")?.value.trim() || "";
-  const schedule = document.getElementById("habitScheduleInput")?.value || "daily";
+  const type = document.getElementById("habitScheduleInput")?.value || "daily";
+  const schedule = _habitWizardSchedule();
+  const plan = _habitPlanDays({ schedule });
   const nameEl = document.getElementById("hwCardName");
   if (nameEl) { nameEl.textContent = name || "Your new habit"; nameEl.classList.toggle("empty", !name); }
   const sub = document.getElementById("hwCardSub");
-  if (sub) sub.textContent = HABIT_SCHEDULE_LABELS[schedule] || HABIT_SCHEDULE_LABELS.daily;
+  if (sub) sub.textContent = type === "days" && !_habitWizardDays.size ? "Pick its days" : _habitPlanLabel({ schedule });
   const noteEl = document.getElementById("hwCardNote");
   if (noteEl) { noteEl.textContent = note; noteEl.hidden = !note; }
   const iconEl = document.getElementById("habitCreateIconDisplay");
   if (iconEl) iconEl.textContent = _habitCreateIcon || "menu_book";
   const week = document.getElementById("hwWeek");
   if (week) {
-    const today = (new Date().getDay() + 6) % 7; // Monday first
-    week.innerHTML = ["M", "T", "W", "T", "F", "S", "S"].map((d, i) =>
-      `<span class="hw-day${i === today ? " today" : ""}${schedule === "weekdays" && i > 4 ? " off" : ""}">${d}</span>`).join("");
+    const today = new Date().getDay();
+    week.innerHTML = [1, 2, 3, 4, 5, 6, 0].map(d =>
+      `<span class="hw-day${d === today ? " today" : ""}${plan.includes(d) ? "" : " off"}">${"SMTWTFS"[d]}</span>`).join("");
   }
-  document.querySelectorAll("#hwSeg button").forEach(b => b.classList.toggle("on", b.dataset.v === schedule));
-  const ok = _habitWizardStep !== 1 || !!name;
-  document.getElementById("hwNext")?.classList.toggle("wait", !ok);
+  document.querySelectorAll("#hwSeg button").forEach(b => b.classList.toggle("on", b.dataset.v === type));
+  const hint = document.getElementById("hwDaysHint");
+  if (hint) hint.textContent = type === "days"
+    ? (_habitWizardDays.size && _habitWizardDays.size < 7 ? "Other days are rest days: they never count as missed." : "Tap the days you plan to do it.")
+    : "";
+  const ok = !!name && (type !== "days" || _habitWizardDays.size > 0);
+  document.getElementById("hwNext")?.classList.toggle("wait", _habitWizardStep === 1 ? !name : _habitWizardStep === 3 && !ok);
+  const save = document.getElementById("hwSave");
+  if (save) save.classList.toggle("wait", !ok);
   if (pop) {
     const card = document.getElementById("hwCard");
     card?.classList.remove("pop"); void card?.offsetWidth; card?.classList.add("pop");
@@ -994,41 +1103,65 @@ function _habitWizardShow(step, dir) {
   _habitWizardStep = step;
   const modal = document.getElementById("habitCreateModal");
   if (!modal) return;
+  const editing = !!_habitWizardEditId;
   modal.dataset.step = String(step);
   modal.querySelectorAll(".hw-step").forEach(sec => {
     const on = sec.dataset.step === String(step);
     sec.hidden = !on;
     sec.classList.remove("in-next", "in-back");
     if (on && dir) { void sec.offsetWidth; sec.classList.add(dir > 0 ? "in-next" : "in-back"); }
+    const kick = sec.querySelector(".hw-kick");
+    if (kick) kick.textContent = `${editing ? "Edit habit · " : ""}Step ${sec.dataset.step} of 3`;
   });
   modal.querySelector(".hw-steps")?.scrollTo(0, 0);
   const navIcon = document.getElementById("hwNavIcon");
-  if (navIcon) navIcon.textContent = step === 1 ? "close" : "arrow_back";
-  modal.querySelector(".hw-nav")?.setAttribute("aria-label", step === 1 ? "Close" : "Back");
+  const closes = step === 1 || editing;
+  if (navIcon) navIcon.textContent = closes ? "close" : "arrow_back";
+  modal.querySelector(".hw-nav")?.setAttribute("aria-label", closes ? "Close" : "Back");
   const last = step === 3;
-  document.getElementById("hwNextText").textContent = last ? "Create habit" : step === 2 ? "Next: when and who" : "Next";
+  document.getElementById("hwNextText").textContent = last ? (editing ? "Save changes" : "Create habit") : step === 2 ? "Next: when and who" : "Next";
   document.getElementById("hwNextIcon").textContent = last ? "check_circle" : "arrow_forward";
   const csv = document.getElementById("hwCsv");
-  if (csv) csv.hidden = step !== 1;
+  if (csv) csv.hidden = step !== 1 || editing;
+  const del = document.getElementById("hwDelete");
+  if (del) del.hidden = !editing || step !== 3;
+  const save = document.getElementById("hwSave");
+  if (save) save.hidden = !editing;
   habitWizardSync();
+}
+
+// Editing: tap a progress bar to go straight to that step.
+function habitWizardJump(step) {
+  if (!_habitWizardEditId || step === _habitWizardStep) return;
+  if (!document.getElementById("habitNameInput")?.value.trim()) { habitWizardNext(); return; }
+  _habitWizardShow(step, step > _habitWizardStep ? 1 : -1);
+}
+
+function _habitWizardShakeName() {
+  const input = document.getElementById("habitNameInput");
+  if (_habitWizardStep !== 1) _habitWizardShow(1, -1);
+  input?.classList.remove("shake"); void input?.offsetWidth; input?.classList.add("shake");
+  input?.focus();
+}
+
+function _habitWizardShakeDays() {
+  if (_habitWizardStep !== 3) _habitWizardShow(3, 1);
+  const el = document.getElementById("hwDays");
+  el?.classList.remove("shake"); void el?.offsetWidth; el?.classList.add("shake");
 }
 
 function habitWizardNext() {
   if (_habitWizardStep === 1) {
     const input = document.getElementById("habitNameInput");
-    if (!input?.value.trim()) {
-      input?.classList.remove("shake"); void input?.offsetWidth; input?.classList.add("shake");
-      input?.focus();
-      return;
-    }
+    if (!input?.value.trim()) { _habitWizardShakeName(); return; }
     input.blur();
   }
   if (_habitWizardStep < 3) { _habitWizardShow(_habitWizardStep + 1, 1); return; }
-  submitHabitCreate();
+  submitHabitWizard();
 }
 
 function habitWizardBack() {
-  if (_habitWizardStep > 1) _habitWizardShow(_habitWizardStep - 1, -1);
+  if (_habitWizardStep > 1 && !_habitWizardEditId) _habitWizardShow(_habitWizardStep - 1, -1);
   else closeHabitCreateModal();
 }
 
@@ -1043,6 +1176,9 @@ function habitWizardQuick(name, icon) {
 function habitWizardSchedule(value) {
   const input = document.getElementById("habitScheduleInput");
   if (input) input.value = value;
+  // Pick days starts from today's weekday, so there's always one chosen.
+  if (value === "days" && !_habitWizardDays.size) _habitWizardDays.add(new Date().getDay());
+  _habitWizardDrawDays();
   habitWizardSync(true);
 }
 
@@ -1074,27 +1210,54 @@ function closeHabitCreateModal() {
   setTimeout(() => modal.classList.remove("open", "closing"), 320);
 }
 
-async function submitHabitCreate() {
+// Create the habit, or save the one being edited.
+async function submitHabitWizard() {
   const uid = window.Auth?.getCurrentUser()?.uid;
-  if (!uid) { alert("Sign in to create habits."); return; }
+  if (!uid) { alert(_habitWizardEditId ? "Sign in to edit habits." : "Sign in to create habits."); return; }
   const name = document.getElementById("habitNameInput")?.value.trim();
-  if (!name) { alert("Give the habit a name."); return; }
+  if (!name) { _habitWizardShakeName(); return; }
+  if ((document.getElementById("habitScheduleInput")?.value || "daily") === "days" && !_habitWizardDays.size) { _habitWizardShakeDays(); return; }
   const description = document.getElementById("habitDescInput")?.value.trim() || "";
-  const scheduleType = document.getElementById("habitScheduleInput")?.value || "daily";
-  const btn = document.getElementById("hwNext");
-  if (btn?.disabled) return;
-  if (btn) btn.disabled = true;
+  const schedule = _habitWizardSchedule();
+  const btns = [document.getElementById("hwNext"), document.getElementById("hwSave")];
+  if (btns[0]?.disabled) return;
+  btns.forEach(b => { if (b) b.disabled = true; });
+  const editId = _habitWizardEditId;
+  const fields = {
+    name, description, scheduleType: schedule.type, scheduleDays: schedule.days,
+    accountabilityUids: [..._habitCreateFriends],
+    icon: _habitCreateIcon || "menu_book",
+    color: _habitCreateColor || ""
+  };
   let ok = false;
   try {
-    ok = await window.Habits?.create?.(uid, {
-      name, description, scheduleType,
-      accountabilityUids: [..._habitCreateFriends],
-      icon: _habitCreateIcon || "menu_book",
-      color: _habitCreateColor || ""
-    });
-  } finally { if (btn) btn.disabled = false; }
-  if (!ok) { alert("Could not create that habit yet."); return; }
+    ok = editId ? await window.Habits?.update?.(uid, editId, fields) : await window.Habits?.create?.(uid, fields);
+  } finally { btns.forEach(b => { if (b) b.disabled = false; }); }
+  if (!ok) { alert(editId ? "Could not save that habit." : "Could not create that habit yet."); return; }
+  if (editId) {
+    // Show the new days right away; the listener catches up a moment later.
+    const habit = _habitItems.find(h => h.id === editId);
+    if (habit) { Object.assign(habit, { name, description, icon: fields.icon, color: fields.color, schedule, accountabilityUids: fields.accountabilityUids }); renderHabits(); }
+  }
   closeHabitCreateModal();
+  if (editId) _showStudyToast("Habit saved");
+}
+// Older name, kept for anything still calling it.
+function submitHabitCreate() { return submitHabitWizard(); }
+
+async function deleteHabitFromWizard() {
+  const habitId = _habitWizardEditId;
+  const habit = _habitItems.find(h => h.id === habitId);
+  if (!habitId || !confirm(`Delete "${habit?.name || "this habit"}" and its calendar history?`)) return;
+  const uid = window.Auth?.getCurrentUser()?.uid;
+  if (!uid) return;
+  const ok = await window.Habits?.delete?.(uid, habitId);
+  if (!ok) { alert("Could not delete that habit."); return; }
+  // Drop any cached reminder settings for the deleted habit so the reminder
+  // modal doesn't resurrect a slot for a habit that no longer exists.
+  if (_habitReminderSettings?.[habitId]) delete _habitReminderSettings[habitId];
+  closeHabitCreateModal();
+  _showStudyToast("Habit deleted");
 }
 
 async function toggleHabitToday(habitId, status) {
@@ -1121,7 +1284,7 @@ async function toggleHabitToday(habitId, status) {
     }
     if (ok && status === "success" && habit) {
       const mergedEntries = { ...(habit.entries || {}), [_habitTodayKey()]: { date: _habitTodayKey(), status: "success" } };
-      const streak = _habitCurrentStreak(mergedEntries);
+      const streak = _habitCurrentStreak(mergedEntries, habit);
       const milestone = _habitMilestoneForStreak(streak);
       if (milestone && !beforeMilestones.has(milestone.key)) {
         addXP(milestone.xp, `${habit.name}: ${milestone.label}`, true);
@@ -1256,7 +1419,7 @@ async function saveHabitNote() {
   }
   if (status === "success" && previous.status !== "success" && habit) {
     const mergedEntries = { ...(habit.entries || {}), [_habitNoteDate]: { date: _habitNoteDate, status: "success" } };
-    const streak = _habitCurrentStreak(mergedEntries);
+    const streak = _habitCurrentStreak(mergedEntries, habit);
     const milestone = _habitMilestoneForStreak(streak);
     if (milestone && !beforeMilestones.has(milestone.key)) {
       addXP(milestone.xp, `${habit.name}: ${milestone.label}`, true);
@@ -1372,80 +1535,6 @@ async function renderHabitSettings() {
   }).join("");
 }
 
-async function openHabitDetailModal(habitId) {
-  const habit = _habitItems.find(h => h.id === habitId);
-  if (!habit) return;
-  _habitDetailId = habitId;
-  _habitDetailIcon = habit.icon || "menu_book";
-  _habitDetailColor = habit.color || "";
-  _habitDetailFriends = new Set(habit.accountabilityUids || habit.shareUids || []);
-  document.getElementById("habitDetailNameInput").value = habit.name || "";
-  document.getElementById("habitDetailDescInput").value = habit.description || "";
-  document.getElementById("habitDetailTitleDisplay").textContent = habit.name || "Habit";
-  _renderHabitIconPicker("habitDetailIconPicker", _habitDetailIcon, "selectHabitDetailIcon");
-  _renderHabitColorPicker("habitDetailColorPicker", _habitDetailColor, "selectHabitDetailColor");
-  _applyHabitPreview("habitDetailIconPreview", "habitDetailIconDisplay", _habitDetailIcon, _habitDetailColor);
-  document.getElementById("habitDetailModal")?.classList.add("open");
-  _renderHabitFriendPicker("habitDetailFriendsList", _habitDetailFriends, "toggleHabitDetailFriend");
-}
-
-function closeHabitDetailModal(event) {
-  if (!event || event.target.id === "habitDetailModal") {
-    document.getElementById("habitDetailModal")?.classList.remove("open");
-  }
-}
-
-function selectHabitDetailIcon(icon) {
-  _habitDetailIcon = icon;
-  _renderHabitIconPicker("habitDetailIconPicker", _habitDetailIcon, "selectHabitDetailIcon");
-  _applyHabitPreview("habitDetailIconPreview", "habitDetailIconDisplay", _habitDetailIcon, _habitDetailColor);
-}
-
-function selectHabitDetailColor(color) {
-  _habitDetailColor = color;
-  _renderHabitColorPicker("habitDetailColorPicker", _habitDetailColor, "selectHabitDetailColor");
-  _applyHabitPreview("habitDetailIconPreview", "habitDetailIconDisplay", _habitDetailIcon, _habitDetailColor);
-}
-
-function toggleHabitDetailFriend(uid) {
-  if (_habitDetailFriends.has(uid)) _habitDetailFriends.delete(uid);
-  else _habitDetailFriends.add(uid);
-  const el = document.getElementById("habitDetailFriendsList");
-  if (el) _drawFriendChips(el, (friendsList || []).filter(Boolean), _habitDetailFriends, "toggleHabitDetailFriend");
-}
-
-async function saveHabitDetail() {
-  const uid = window.Auth?.getCurrentUser()?.uid;
-  if (!uid || !_habitDetailId) return;
-  const name = document.getElementById("habitDetailNameInput")?.value.trim();
-  if (!name) { alert("Habit name cannot be blank."); return; }
-  const description = document.getElementById("habitDetailDescInput")?.value.trim() || "";
-  const accountabilityUids = [..._habitDetailFriends];
-  const ok = await window.Habits?.update?.(uid, _habitDetailId, {
-    name, description, accountabilityUids,
-    icon: _habitDetailIcon, color: _habitDetailColor
-  });
-  if (!ok) { alert("Could not save that habit."); return; }
-  closeHabitDetailModal();
-  _showStudyToast("Habit saved");
-}
-
-async function deleteHabitFromDetail() {
-  const habit = _habitItems.find(h => h.id === _habitDetailId);
-  if (!confirm(`Delete "${habit?.name || "this habit"}" and its calendar history?`)) return;
-  const uid = window.Auth?.getCurrentUser()?.uid;
-  if (!uid) return;
-  const ok = await window.Habits?.delete?.(uid, _habitDetailId);
-  if (!ok) { alert("Could not delete that habit."); return; }
-  // Drop any cached reminder settings for the deleted habit so the reminder
-  // modal doesn't resurrect a slot for a habit that no longer exists.
-  if (_habitReminderSettings && _habitReminderSettings[_habitDetailId]) {
-    delete _habitReminderSettings[_habitDetailId];
-  }
-  closeHabitDetailModal();
-  _showStudyToast("Habit deleted");
-}
-
 async function handleHabitCsvFile(input) {
   const file = input?.files?.[0];
   if (!file) return;
@@ -1540,6 +1629,15 @@ function renderHabitReminderList() {
   listEl.innerHTML = _habitItems.map(h => _renderHabitReminderItem(h)).join("");
 }
 
+// The reminder frequency for a habit's own days ("days:4" = Thursdays), or ""
+// when its days are already one of the usual choices.
+function _habitPlanReminderFreq(habit) {
+  const days = _habitPlanDays(habit);
+  const key = days.join();
+  if (days.length === 7 || key === "1,2,3,4,5" || key === "0,6") return "";
+  return "days:" + key;
+}
+
 function _renderHabitReminderItem(habit) {
   const habitId = habit.id;
   const settings = _habitReminderSettings[habitId] || { enabled: false, frequency: "daily", times: ["08:00"] };
@@ -1552,11 +1650,15 @@ function _renderHabitReminderItem(habit) {
   const times = (settings.times && settings.times.length) ? settings.times : ["08:00"];
   const eid = _habitEsc(habitId);
 
+  // A habit with chosen days can be reminded on just those days.
+  const planFreq = _habitPlanReminderFreq(habit);
   const freqBtns = [
     ["daily", "Daily"],
+    ...(planFreq ? [[planFreq, _habitPlanLabel(habit)]] : []),
     ["weekdays", "Weekdays"],
     ["weekends", "Weekends"]
-  ].map(([val, label]) =>
+  ]
+   .map(([val, label]) =>
     `<button class="habit-reminder-freq-btn${frequency === val ? " active" : ""}" onclick="setHabitReminderFreq('${eid}','${val}')">${label}</button>`
   ).join("");
 
@@ -1597,7 +1699,9 @@ function _reRenderHabitReminderItem(habitId) {
 
 function toggleHabitReminderEnabled(habitId, enabled) {
   if (!_habitReminderSettings[habitId]) {
-    _habitReminderSettings[habitId] = { enabled: false, frequency: "daily", times: ["08:00"] };
+    const habit = _habitItems.find(h => h.id === habitId);
+    const plan = _habitPlanDays(habit || {}).join();
+    _habitReminderSettings[habitId] = { enabled: false, frequency: (habit && _habitPlanReminderFreq(habit)) || (plan === "1,2,3,4,5" ? "weekdays" : plan === "0,6" ? "weekends" : "daily"), times: ["08:00"] };
   }
   _habitReminderSettings[habitId].enabled = enabled;
   _reRenderHabitReminderItem(habitId);
