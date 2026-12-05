@@ -13,12 +13,12 @@
 }
 .hb-hero-img {
   position: absolute; inset: 0; width: 100%; height: 100%;
-  object-fit: cover; object-position: 84% 100%;
-  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 52%, rgba(0, 0, 0, .4) 76%, transparent 96%);
-  mask-image: linear-gradient(180deg, #000 0%, #000 52%, rgba(0, 0, 0, .4) 76%, transparent 96%);
+  object-fit: cover; object-position: 84% 100%; transform-origin: 78% 100%;
+  /* The fade into the page is part of the picture itself (its bottom turns
+     transparent), so nothing has to be masked while the page animates. */
   pointer-events: none; user-select: none; -webkit-user-drag: none;
 }
-:is(html.is-dark, html[data-skin="chalkboard"], html[data-skin="terminal"]) .hb-hero-img { filter: brightness(.86) saturate(.95); }
+:is(html.is-dark, html[data-skin="chalkboard"], html[data-skin="terminal"]) .hb-hero-img { opacity: .88; }
 
 .hb-head { position: relative; z-index: 1; padding: 0 18px 14px; color: var(--font-color); }
 .hb-head h1 { margin: 2px 0 0; font-size: 2rem; font-weight: 900; line-height: 1.05; color: var(--font-color); }
@@ -196,3 +196,42 @@ button.hb-chip { cursor: pointer; }
   background: linear-gradient(180deg, rgba(12, 18, 40, .32), transparent);
 }
 .hb-head h1 { font-size: 2.2rem; letter-spacing: -.01em; }
+
+/* ── Opening and closing ─────────────────────────────────────────────────────
+   The page keeps its own layout while it grows out of (or folds back into) the
+   Home card, then the picture settles, the title and sections rise in one after
+   another, and the Home button springs in. */
+#habitsPage.screen.active:is(.app-screen-expanding, .app-screen-collapsing) { display: flex !important; flex-direction: column; }
+@keyframes hbRise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes hbHeroSettle { from { opacity: .35; transform: scale(1.08); } to { opacity: 1; transform: none; } }
+@keyframes hbHomeIn {
+  0% { opacity: 0; transform: translateX(-10px) scale(.6) rotate(-8deg); }
+  60% { opacity: 1; }
+  100% { opacity: 1; transform: none; }
+}
+#habitsPage.hb-enter .hb-hero-img { animation: hbHeroSettle .9s cubic-bezier(.2, .8, .2, 1) both; }
+:is(html.is-dark, html[data-skin="chalkboard"], html[data-skin="terminal"]) #habitsPage.hb-enter .hb-hero-img { animation-name: hbHeroSettleDim; }
+@keyframes hbHeroSettleDim { from { opacity: .3; transform: scale(1.08); } to { opacity: .88; transform: none; } }
+#habitsPage.hb-enter :is(.hb-head, .hb-seg, .hb-acts, .hb-stats, #habitsList > *, #friendsHabitsList > *) {
+  animation: hbRise .52s cubic-bezier(.2, .8, .2, 1) both;
+}
+#habitsPage.hb-enter .hb-head { animation-delay: .1s; }
+#habitsPage.hb-enter .hb-seg { animation-delay: .15s; }
+#habitsPage.hb-enter .hb-acts { animation-delay: .2s; }
+#habitsPage.hb-enter .hb-stats { animation-delay: .25s; }
+#habitsPage.hb-enter :is(#habitsList, #friendsHabitsList) > :nth-child(1) { animation-delay: .3s; }
+#habitsPage.hb-enter :is(#habitsList, #friendsHabitsList) > :nth-child(2) { animation-delay: .35s; }
+#habitsPage.hb-enter :is(#habitsList, #friendsHabitsList) > :nth-child(3) { animation-delay: .4s; }
+#habitsPage.hb-enter :is(#habitsList, #friendsHabitsList) > :nth-child(n+4) { animation-delay: .45s; }
+#habitsPage.hb-enter .hb-home { animation: hbHomeIn .55s cubic-bezier(.34, 1.56, .64, 1) .18s both; }
+/* Tap: a quick ring pings out from the Home button, as in the reader. */
+#habitsPage .hb-home::after {
+  content: ""; position: absolute; inset: -3px; border-radius: 50%; pointer-events: none;
+  border: 2px solid rgba(255, 255, 255, .7); opacity: 0; transform: scale(.6);
+}
+#habitsPage.hb-scrolled .hb-home::after { border-color: color-mix(in srgb, var(--secondary-color) 55%, transparent); }
+#habitsPage .hb-home:active::after { animation: hbHomePing .55s ease-out; }
+@keyframes hbHomePing { 0% { opacity: .6; transform: scale(.7); } 100% { opacity: 0; transform: scale(1.45); } }
+@media (prefers-reduced-motion: reduce) {
+  #habitsPage.hb-enter *, #habitsPage .hb-home::after { animation: none !important; }
+}
