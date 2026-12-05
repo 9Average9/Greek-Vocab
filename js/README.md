@@ -25,8 +25,8 @@ Code that does something when the app starts (listeners, start-up calls,
 - `studies.js`, `study-community.js`: personal studies, the library and
   workspace, the word log, and the community study board.
 - `maps.js`: Bible journeys and the atlas.
-- `reading-plan.js`, `device-backup.js`, `memorization.js`, `habits.js`,
-  `calendar.js`: one file per tool.
+- `reading-plan.js`, `device-backup.js`, `memorization.js`, `habits.js`: one
+  file per tool.
 - `greek-lessons.js`, `greek-practice-tools.js`: the Greek lesson system
   (checks, quizzes, completion, cheat sheets, locks) and the vocab/ending tests.
 - `themes.js`: color themes and skins.

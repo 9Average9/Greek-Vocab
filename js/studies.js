@@ -78,7 +78,6 @@ let _merciesNavScrollBound = false;
 let _homeNavCollapseTimer = null;
 let _homeNavScrollBound = false;
 let _pendingMercyFriendEncouragement = null;
-let _unsubEncouragements = null;
 let _studyDeleteMode = false;
 let _studyLongPressTimer = null;
 let _studyPendingDeleteId = null;
@@ -783,12 +782,7 @@ async function openStudySandbox(studyId, studyObj) {
   if (!uid) return;
 
   // Dismiss any pending collab_approved notification for this study when the user opens it
-  const approvedNotif = _notifItems.find(n => n.type === 'collab_approved' && n.studyId === studyId);
-  if (approvedNotif) {
-    if (approvedNotif.msgId) window.Studies?.deleteMsg(uid, approvedNotif.msgId);
-    _notifItems = _notifItems.filter(n => n.id !== approvedNotif.id);
-    _updateNotifBadge();
-  }
+  _inboxRemoveWhere(m => m.type === 'studyCollabApproved' && m.studyId === studyId);
 
   // Use pre-loaded object, then local list, then fetch from Firestore
   let study = studyObj || _myStudies.find(s => s.id === studyId);

@@ -529,7 +529,12 @@ function _rpUpdateTypeSummary() {
 }
 function rpOnCustomDate(v) { _rpState.customDate = v; rpRefreshCalc(); }
 function rpOnNameInput(v) { _rpState.name = v; _rpState.nameEdited = true; }
-function rpToggleReminder() { _rpState.reminderOn = !_rpState.reminderOn; rpRenderForm(); }
+function rpToggleReminder() {
+  _rpState.reminderOn = !_rpState.reminderOn;
+  // Ask now, during the tap: iPhone ignores a request made later, after saving.
+  if (_rpState.reminderOn) rhemaAskNotificationPermission();
+  rpRenderForm();
+}
 function rpOnReminderTime(v) { _rpState.reminderTime = v || "08:00"; }
 function _rpTodayKeyLocal() {
   const d = new Date();

@@ -1,3 +1,63 @@
+// ── Notifications ────────────────────────────────────────────────────────────
+// These listeners are added before Firebase's script loads so they run first.
+
+// The app's query for a tapped notification: from the push link (?open=…), or
+// from the data of a notification the app showed itself.
+function rhemaOpenQuery(data, link) {
+  if (link) {
+    try { const q = new URL(link, self.location.href).search; if (q) return q.slice(1); } catch (e) {}
+  }
+  data = data || {};
+  if (data.open === "interp" && data.book) {
+    const p = new URLSearchParams({ open: "interp", b: data.book, c: data.chapter || "", s: data.startVerse || "", e: data.endVerse || data.startVerse || "" });
+    return p.toString();
+  }
+  if (data.open) return "open=" + encodeURIComponent(data.open);
+  if (data.msgId) return "open=inbox";
+  return "";
+}
+
+// Every tap: an open app is brought forward and told where to go (no reload);
+// otherwise the app opens at that place.
+self.addEventListener("notificationclick", (event) => {
+  event.stopImmediatePropagation(); // Firebase's own handler would reload the page
+  event.notification.close();
+  const nd = event.notification.data || {};
+  const fcm = nd.FCM_MSG || null;
+  const data = (fcm && fcm.data) || nd;
+  const link = (fcm && ((fcm.fcmOptions && fcm.fcmOptions.link) || (fcm.notification && fcm.notification.click_action))) || "";
+  const query = rhemaOpenQuery(data, link);
+  const scope = self.registration.scope;
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
+      const mine = list.filter(c => c.url.startsWith(scope));
+      const client = mine.find(c => c.visibilityState === "visible") || mine[0];
+      if (client) {
+        client.postMessage({ type: "rhema-open", query });
+        return client.focus ? client.focus().catch(() => {}) : undefined;
+      }
+      return self.clients.openWindow(scope + (query ? "?" + query : ""));
+    })
+  );
+});
+
+// The app-icon badge: pushes from friends carry the unread count.
+function rhemaSetBadge(payload) {
+  const n = Number(payload && payload.data && payload.data.badge);
+  if (!(n >= 0)) return Promise.resolve();
+  try {
+    if (n > 0 && self.navigator.setAppBadge) return self.navigator.setAppBadge(n).catch(() => {});
+    if (n === 0 && self.navigator.clearAppBadge) return self.navigator.clearAppBadge().catch(() => {});
+  } catch (e) {}
+  return Promise.resolve();
+}
+
+self.addEventListener("push", (event) => {
+  let payload = null;
+  try { payload = event.data && event.data.json(); } catch (e) {}
+  if (payload) event.waitUntil(rhemaSetBadge(payload));
+});
+
 importScripts("https://www.gstatic.com/firebasejs/13.3.0/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/13.3.0/firebase-messaging-compat.js");
 
@@ -15,32 +75,8 @@ const messaging = firebase.messaging();
 // No manual showNotification — Firebase auto-displays from the notification
 // field in the payload. Calling showNotification here caused iOS to show
 // two notifications (APNs auto-display + our manual call).
-messaging.onBackgroundMessage(function () {
-  try { navigator.setAppBadge?.(); } catch {}
-});
-
-// Handle taps on notifications shown via registration.showNotification() in
-// the foreground path. Firebase's own handler covers its background notifications
-// (those have FCM_MSG in their data); skip those to avoid double-handling.
-self.addEventListener("notificationclick", (event) => {
-  if (event.notification.data?.FCM_MSG) return; // let Firebase handle it
-  event.notification.close();
-  const data = event.notification.data || {};
-  const targetUrl = data.open === "calendar" && data.action === "commit" && data.eventId
-    ? `./?open=calendar&action=commit&eventId=${encodeURIComponent(data.eventId)}&msgId=${encodeURIComponent(data.msgId || "")}`
-    : data.open === "interp" && data.book
-      ? `./?open=interp&b=${encodeURIComponent(data.book)}&c=${encodeURIComponent(data.chapter)}&s=${encodeURIComponent(data.startVerse)}&e=${encodeURIComponent(data.endVerse || data.startVerse)}`
-      : "./";
-  event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(clients => {
-      const appClient = clients.find(c => c.visibilityState === "visible") || clients[0];
-      if (appClient) {
-        if ("navigate" in appClient) return appClient.navigate(targetUrl).then(client => client?.focus());
-        return appClient.focus();
-      }
-      return self.clients.openWindow(targetUrl);
-    })
-  );
+messaging.onBackgroundMessage(function (payload) {
+  return rhemaSetBadge(payload);
 });
 
 // Two caches, so an app update never throws away the big offline datasets:
@@ -55,7 +91,7 @@ self.addEventListener("notificationclick", (event) => {
 // Before this split, every release renamed the one cache and `activate`
 // deleted the old one, so each update re-downloaded all of the Bible data, and
 // stale-while-revalidate re-fetched multi-megabyte files on every open.
-const APP_SW_VERSION = "3.0.716";
+const APP_SW_VERSION = "3.0.717";
 const SHELL_CACHE = "disciple-builder-v" + APP_SW_VERSION;
 const DATA_CACHE = "disciple-builder-data-v1";
 const KEEP_CACHES = new Set([SHELL_CACHE, DATA_CACHE]);
@@ -70,93 +106,91 @@ const SHELL_URL = "./index.html";
 const FILES_TO_CACHE = [
   "./",
   "./index.html",
-  "./style.css?v=3.0.716",
-  "./css/leaderboard.css?v=3.0.716",
-  "./css/lesson-mode.css?v=3.0.716",
-  "./css/friends.css?v=3.0.716",
-  "./css/syntax-tree.css?v=3.0.716",
-  "./css/atlas.css?v=3.0.716",
-  "./css/reader-panel.css?v=3.0.716",
-  "./css/home-studies.css?v=3.0.716",
-  "./css/study-tools.css?v=3.0.716",
-  "./css/study-workspace.css?v=3.0.716",
-  "./css/sermon-workshop.css?v=3.0.716",
-  "./css/word-log.css?v=3.0.716",
-  "./css/praises.css?v=3.0.716",
-  "./css/verse-structure.css?v=3.0.716",
-  "./css/calendar.css?v=3.0.716",
-  "./css/memorization.css?v=3.0.716",
-  "./css/reading-plan.css?v=3.0.716",
-  "./css/threads.css?v=3.0.716",
-  "./css/multi-view.css?v=3.0.716",
-  "./css/reader-fonts.css?v=3.0.716",
-  "./css/reader-top.css?v=3.0.716",
-  "./css/reader-book-picker.css?v=3.0.716",
-  "./css/reader-version-picker.css?v=3.0.716",
-  "./css/word-quick.css?v=3.0.716",
-  "./css/translation-views.css?v=3.0.716",
-  "./css/challenge.css?v=3.0.716",
-  "./css/guide-news.css?v=3.0.716",
-  "./css/journey-story.css?v=3.0.716",
-  "./css/habits.css?v=3.0.716",
-  "./vocab.js?v=3.0.716",
-  "./rhema-align.js?v=3.0.716",
-  "./app.js?v=3.0.716",
-  "./js/data/practice-sentences.js?v=3.0.716",
-  "./js/data/bible-journeys.js?v=3.0.716",
-  "./js/data/greek-advanced-checks.js?v=3.0.716",
-  "./js/studies.js?v=3.0.716",
-  "./js/word-library-search.js?v=3.0.716",
-  "./js/study-community.js?v=3.0.716",
-  "./js/maps.js?v=3.0.716",
-  "./js/reading-plan.js?v=3.0.716",
-  "./js/device-backup.js?v=3.0.716",
-  "./js/memorization.js?v=3.0.716",
-  "./js/habits.js?v=3.0.716",
-  "./js/calendar.js?v=3.0.716",
-  "./js/notifications.js?v=3.0.716",
-  "./js/greek-practice-tools.js?v=3.0.716",
-  "./js/themes.js?v=3.0.716",
-  "./js/greek-lessons.js?v=3.0.716",
-  "./js/profile.js?v=3.0.716",
-  "./js/leaderboard.js?v=3.0.716",
-  "./js/praises-community.js?v=3.0.716",
-  "./js/friends.js?v=3.0.716",
-  "./js/reader/state-and-versions.js?v=3.0.716",
-  "./js/reader/ot-numbering.js?v=3.0.716",
-  "./js/reader/pos-highlights.js?v=3.0.716",
-  "./js/reader/verse-marks.js?v=3.0.716",
-  "./js/reader/compare-trails.js?v=3.0.716",
-  "./js/reader/word-by-word.js?v=3.0.716",
-  "./js/reader/interpretations.js?v=3.0.716",
-  "./js/reader/english-dictionary.js?v=3.0.716",
-  "./js/reader/morphology.js?v=3.0.716",
-  "./js/reader/data-loading.js?v=3.0.716",
-  "./js/reader/shell.js?v=3.0.716",
-  "./js/reader/side-menu.js?v=3.0.716",
-  "./js/reader/copy-and-pickers.js?v=3.0.716",
-  "./js/reader/chrome.js?v=3.0.716",
-  "./js/reader/verse-rendering.js?v=3.0.716",
-  "./js/reader/syntax.js?v=3.0.716",
-  "./js/reader/word-sheet.js?v=3.0.716",
-  "./js/reader/hebrew.js?v=3.0.716",
-  "./js/reader/lexicon.js?v=3.0.716",
-  "./js/navigation.js?v=3.0.716",
-  "./js/home.js?v=3.0.716",
-  "./js/launch.js?v=3.0.716",
-  "./js/account.js?v=3.0.716",
-  "./js/startup.js?v=3.0.716",
-  "./js/tours.js?v=3.0.716",
-  "./js/sermons.js?v=3.0.716",
-  "./js/desktop.js?v=3.0.716",
-  "./js/multi-view.js?v=3.0.716",
-  "./js/reader/hebrew-senses.js?v=3.0.716",
-  "./rhema-word-study.js?v=3.0.716",
-  "./rhema-grammar-search.js?v=3.0.716",
-  "./rhema-xl-views.js?v=3.0.716",
-  "./rhema-glance.js?v=3.0.716",
-  "./challenge.js?v=3.0.716",
-  "./guide-news.js?v=3.0.716",
+  "./style.css?v=3.0.717",
+  "./css/leaderboard.css?v=3.0.717",
+  "./css/lesson-mode.css?v=3.0.717",
+  "./css/friends.css?v=3.0.717",
+  "./css/syntax-tree.css?v=3.0.717",
+  "./css/atlas.css?v=3.0.717",
+  "./css/reader-panel.css?v=3.0.717",
+  "./css/home-studies.css?v=3.0.717",
+  "./css/study-tools.css?v=3.0.717",
+  "./css/study-workspace.css?v=3.0.717",
+  "./css/sermon-workshop.css?v=3.0.717",
+  "./css/word-log.css?v=3.0.717",
+  "./css/praises.css?v=3.0.717",
+  "./css/verse-structure.css?v=3.0.717",
+  "./css/memorization.css?v=3.0.717",
+  "./css/reading-plan.css?v=3.0.717",
+  "./css/threads.css?v=3.0.717",
+  "./css/multi-view.css?v=3.0.717",
+  "./css/reader-fonts.css?v=3.0.717",
+  "./css/reader-top.css?v=3.0.717",
+  "./css/reader-book-picker.css?v=3.0.717",
+  "./css/reader-version-picker.css?v=3.0.717",
+  "./css/word-quick.css?v=3.0.717",
+  "./css/translation-views.css?v=3.0.717",
+  "./css/challenge.css?v=3.0.717",
+  "./css/guide-news.css?v=3.0.717",
+  "./css/journey-story.css?v=3.0.717",
+  "./css/habits.css?v=3.0.717",
+  "./vocab.js?v=3.0.717",
+  "./rhema-align.js?v=3.0.717",
+  "./app.js?v=3.0.717",
+  "./js/data/practice-sentences.js?v=3.0.717",
+  "./js/data/bible-journeys.js?v=3.0.717",
+  "./js/data/greek-advanced-checks.js?v=3.0.717",
+  "./js/studies.js?v=3.0.717",
+  "./js/word-library-search.js?v=3.0.717",
+  "./js/study-community.js?v=3.0.717",
+  "./js/maps.js?v=3.0.717",
+  "./js/reading-plan.js?v=3.0.717",
+  "./js/device-backup.js?v=3.0.717",
+  "./js/memorization.js?v=3.0.717",
+  "./js/habits.js?v=3.0.717",
+  "./js/notifications.js?v=3.0.717",
+  "./js/greek-practice-tools.js?v=3.0.717",
+  "./js/themes.js?v=3.0.717",
+  "./js/greek-lessons.js?v=3.0.717",
+  "./js/profile.js?v=3.0.717",
+  "./js/leaderboard.js?v=3.0.717",
+  "./js/praises-community.js?v=3.0.717",
+  "./js/friends.js?v=3.0.717",
+  "./js/reader/state-and-versions.js?v=3.0.717",
+  "./js/reader/ot-numbering.js?v=3.0.717",
+  "./js/reader/pos-highlights.js?v=3.0.717",
+  "./js/reader/verse-marks.js?v=3.0.717",
+  "./js/reader/compare-trails.js?v=3.0.717",
+  "./js/reader/word-by-word.js?v=3.0.717",
+  "./js/reader/interpretations.js?v=3.0.717",
+  "./js/reader/english-dictionary.js?v=3.0.717",
+  "./js/reader/morphology.js?v=3.0.717",
+  "./js/reader/data-loading.js?v=3.0.717",
+  "./js/reader/shell.js?v=3.0.717",
+  "./js/reader/side-menu.js?v=3.0.717",
+  "./js/reader/copy-and-pickers.js?v=3.0.717",
+  "./js/reader/chrome.js?v=3.0.717",
+  "./js/reader/verse-rendering.js?v=3.0.717",
+  "./js/reader/syntax.js?v=3.0.717",
+  "./js/reader/word-sheet.js?v=3.0.717",
+  "./js/reader/hebrew.js?v=3.0.717",
+  "./js/reader/lexicon.js?v=3.0.717",
+  "./js/navigation.js?v=3.0.717",
+  "./js/home.js?v=3.0.717",
+  "./js/launch.js?v=3.0.717",
+  "./js/account.js?v=3.0.717",
+  "./js/startup.js?v=3.0.717",
+  "./js/tours.js?v=3.0.717",
+  "./js/sermons.js?v=3.0.717",
+  "./js/desktop.js?v=3.0.717",
+  "./js/multi-view.js?v=3.0.717",
+  "./js/reader/hebrew-senses.js?v=3.0.717",
+  "./rhema-word-study.js?v=3.0.717",
+  "./rhema-grammar-search.js?v=3.0.717",
+  "./rhema-xl-views.js?v=3.0.717",
+  "./rhema-glance.js?v=3.0.717",
+  "./challenge.js?v=3.0.717",
+  "./guide-news.js?v=3.0.717",
   "./assets/mascot/guide-skeptic.webp",
   "./assets/icons/challenge-books.webp",
   "./assets/word-library/greek-book.webp",
@@ -178,14 +212,14 @@ const FILES_TO_CACHE = [
   "./bible-intros.js?v=3.0.584",
   "./rhema-english-dictionary.js?v=3.0.417",
   "./assets/vendor/wink-nlp-en.js?v=3.0.104",
-  "./bible-atlas.js?v=3.0.716",
+  "./bible-atlas.js?v=3.0.717",
   "./bible-genealogy.js?v=3.0.476",
   "./bible-regions.js?v=3.0.472",
-  "./rhema-api-versemap.js?v=3.0.716",
-  "./verse-structure.js?v=3.0.716",
-  "./vs-structure.js?v=3.0.716",
-  "./sermon-notes.js?v=3.0.716",
-  "./sermon-notes.css?v=3.0.716",
+  "./rhema-api-versemap.js?v=3.0.717",
+  "./verse-structure.js?v=3.0.717",
+  "./vs-structure.js?v=3.0.717",
+  "./sermon-notes.js?v=3.0.717",
+  "./sermon-notes.css?v=3.0.717",
   // Self-hosted fonts (icons + skin fonts) — pinned, they effectively never change
   "./assets/fonts/fonts.css?v=3.0.415",
   "./assets/fonts/ms-outlined-0.woff2",
@@ -231,19 +265,19 @@ const FILES_TO_CACHE = [
   "./rhema-scripture-notes.js?v=3.0.160",
   "./rhema-bsb-align.js?v=3.0.2",
   "./rhema-bible-dictionary.js?v=3.0.385",
-  "./rhema-crossrefs-ui.js?v=3.0.716",
-  "./greek-verbs.js?v=3.0.716",
-  "./greek-classes.js?v=3.0.716",
-  "./greek-classes.css?v=3.0.716",
-  "./greek-practice-ui.js?v=3.0.716",
-  "./greek-practice.js?v=3.0.716",
-  "./lessons/basic.html?v=3.0.716",
-  "./lessons/advanced.html?v=3.0.716",
-  "./lessons/verb-basic.html?v=3.0.716",
-  "./lessons/verb-adv.html?v=3.0.716",
-  "./bible-quiz.js?v=3.0.716",
-  "./bible-quiz.css?v=3.0.716",
-  "./firebase-lb.js?v=3.0.716",
+  "./rhema-crossrefs-ui.js?v=3.0.717",
+  "./greek-verbs.js?v=3.0.717",
+  "./greek-classes.js?v=3.0.717",
+  "./greek-classes.css?v=3.0.717",
+  "./greek-practice-ui.js?v=3.0.717",
+  "./greek-practice.js?v=3.0.717",
+  "./lessons/basic.html?v=3.0.717",
+  "./lessons/advanced.html?v=3.0.717",
+  "./lessons/verb-basic.html?v=3.0.717",
+  "./lessons/verb-adv.html?v=3.0.717",
+  "./bible-quiz.js?v=3.0.717",
+  "./bible-quiz.css?v=3.0.717",
+  "./firebase-lb.js?v=3.0.717",
   "./assets/home-backgrounds/abstract.webp",
   "./assets/home-backgrounds/ancient-scroll.webp",
   "./assets/home-backgrounds/city.webp",
@@ -254,7 +288,7 @@ const FILES_TO_CACHE = [
   "./assets/home-backgrounds/greek-columns.webp",
   "./assets/home-backgrounds/leaves.webp",
   "./assets/home-backgrounds/mountains.webp",
-  "./assets/icons/quick-memorize.webp?v=3.0.716",
+  "./assets/icons/quick-memorize.webp?v=3.0.717",
   "./assets/icons/quick-sermon-podium.webp?v=3.0.661",
   "./assets/icons/quick-quiz-blue.webp?v=3.0.661",
   "./assets/icons/quick-journeys-globe.webp?v=3.0.661",
@@ -266,8 +300,8 @@ const FILES_TO_CACHE = [
   "./assets/icons/quick-reading-plan.webp?v=3.0.439",
   "./assets/icons/quick-threads.webp?v=3.0.439",
   "./assets/icons/home-journey-art.webp",
-  "./assets/icons/habit-builder-cut.webp?v=3.0.716",
-  "./assets/icons/habit-header.webp?v=3.0.716",
+  "./assets/icons/habit-builder-cut.webp?v=3.0.717",
+  "./assets/icons/habit-header.webp?v=3.0.717",
   "./assets/icons/reading-plan-art.webp",
   "./assets/icons/studies-bookshelf.webp?v=3.0.238",
   "./assets/icons/study-book-cover.webp?v=3.0.241",
@@ -290,10 +324,10 @@ const FILES_TO_CACHE = [
   "./assets/home-backgrounds/sunrise-thumb.webp",
   "./assets/home-backgrounds/waves-thumb.webp",
   "./manifest.json",
-  "./assets/icons/rhema-icon-180.png?v=3.0.716",
-  "./assets/icons/rhema-icon-192.png?v=3.0.716",
-  "./assets/icons/rhema-icon-512.png?v=3.0.716",
-  "./assets/icons/rhema-splash.png?v=3.0.716"
+  "./assets/icons/rhema-icon-180.png?v=3.0.717",
+  "./assets/icons/rhema-icon-192.png?v=3.0.717",
+  "./assets/icons/rhema-icon-512.png?v=3.0.717",
+  "./assets/icons/rhema-splash.png?v=3.0.717"
 ];
 
 // Multi-megabyte datasets. On a brand-new install these are NOT fetched during

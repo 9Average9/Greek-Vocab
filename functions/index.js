@@ -10,6 +10,11 @@ const { getAuth } = require("firebase-admin/auth");
 initializeApp();
 const db = getFirestore();
 const messaging = getMessaging();
+
+// The app's address. Push links must be full https URLs.
+const APP_URL = "https://9average9.github.io/Greek-Vocab/";
+const APP_ICON = APP_URL + "icon-192.png";
+const appLink = (query = "") => APP_URL + (query ? "?" + query : "");
 const bucket = getStorage().bucket();
 
 const GCAL_CLIENT_ID = "473409624300-jq90dnic5pb52ag1rfabej4mkhdav28a.apps.googleusercontent.com";
@@ -28,9 +33,11 @@ async function deleteStoragePath(path) {
 
 function isInvalidFcmTokenError(error) {
   const code = error?.code || "";
+  // Only errors about the token itself. "invalid-argument" is about the
+  // message (a bad field), and pruning on it would silently cut a phone off
+  // from every later push.
   return code === "messaging/registration-token-not-registered" ||
-    code === "messaging/invalid-registration-token" ||
-    code === "messaging/invalid-argument";
+    code === "messaging/invalid-registration-token";
 }
 
 async function sendToUserTokens(userRef, tokens, payload, label = "notification") {
@@ -889,31 +896,21 @@ exports.sendScheduledReminders = functions.pubsub
           title: "Time to study Greek!",
           body: "Take a few minutes to review your vocabulary and lessons."
         },
-        webpush: { fcmOptions: { link: "/Greek-Vocab/" }, notification: { icon: "/Greek-Vocab/icon-192.png", vibrate: [200, 100, 200] } }
+        webpush: { fcmOptions: { link: APP_URL }, notification: { icon: APP_ICON, vibrate: [200, 100, 200] } }
       }, `study reminder ${userDoc.id}`);
       console.log(`${userDoc.id}: ${result.successCount} sent, ${result.failureCount} failed`);
     }
       },
+      // Praises is retired from the app: any reminders still switched on are
+      // turned off instead of sending a push that opens nothing.
       praise: async () => {
     const mercyDailySnap = await db.collection("users")
       .where("mercyReminder.enabled", "==", true)
       .where("mercyReminder.nextSendAt", "<=", now)
       .limit(100)
       .get();
-
     for (const userDoc of mercyDailySnap.docs) {
-      const data = userDoc.data();
-      const reminder = data.mercyReminder || {};
-      const tokens = data.fcmTokens || [];
-      const nextSendAt = calculateNextReminderDate(reminder, new Date(now.getTime() + 60 * 1000));
-      await userDoc.ref.update({ "mercyReminder.lastSent": now, ...(nextSendAt ? { "mercyReminder.nextSendAt": nextSendAt } : {}) });
-      if (data.mercyLastPostDate === mercyDateKey(now.getTime(), reminder.timezone || "UTC")) continue;
-      if (!tokens.length) continue;
-      const body = `Share your daily praise: ${randomPraisePrompt()}`;
-      await sendToUserTokens(userDoc.ref, tokens, {
-        notification: { title: "Praises", body },
-        webpush: { fcmOptions: { link: "/Greek-Vocab/?open=mercies" }, notification: { icon: "/Greek-Vocab/icon-192.png", vibrate: [200, 100, 200] } }
-      }, `mercy reminder ${userDoc.id}`);
+      await userDoc.ref.update({ "mercyReminder.enabled": false });
     }
       },
       praiseFriend: async () => {
@@ -922,36 +919,8 @@ exports.sendScheduledReminders = functions.pubsub
       .where("mercyFriendReminder.nextSendAt", "<=", now)
       .limit(100)
       .get();
-
     for (const userDoc of mercyFriendSnap.docs) {
-      const data = userDoc.data();
-      const reminder = data.mercyFriendReminder || {};
-      const tokens = data.fcmTokens || [];
-      const friends = data.friends || [];
-      const nextSendAt = calculateNextMercyFriendDate(reminder, now);
-      await userDoc.ref.update({ "mercyFriendReminder.lastSent": now, ...(nextSendAt ? { "mercyFriendReminder.nextSendAt": nextSendAt } : {}) });
-      if (!tokens.length || !friends.length) continue;
-      const friendUid = friends[Math.floor(Math.random() * friends.length)];
-      const friendSnap = await db.collection("users").doc(friendUid).get();
-      const friendData = friendSnap.exists ? (friendSnap.data() || {}) : {};
-      const resolvedName = (friendData.displayName || friendData.username || "").trim();
-      const friendName = (resolvedName && resolvedName.toLowerCase() !== "user") ? resolvedName : "a friend";
-      const friendAvatar = friendData.avatar || "";
-      const promptText = randomPraiseFriendPrompt(friendName);
-      const pendingPrompt = {
-        friendUid,
-        friendName,
-        friendAvatar,
-        promptText,
-        createdAtMs: now.getTime(),
-        expiresAtMs: now.getTime() + 24 * 60 * 60 * 1000
-      };
-      await userDoc.ref.update({ pendingMercyFriendEncouragement: pendingPrompt });
-      await sendToUserTokens(userDoc.ref, tokens, {
-        notification: { title: "Praises", body: promptText },
-        data: { open: "mercies", friendUid, friendName },
-        webpush: { fcmOptions: { link: `/Greek-Vocab/?open=mercies&friend=${encodeURIComponent(friendUid)}` }, notification: { icon: "/Greek-Vocab/icon-192.png", vibrate: [200, 100, 200] } }
-      }, `mercy friend reminder ${userDoc.id}`);
+      await userDoc.ref.update({ "mercyFriendReminder.enabled": false });
     }
       },
       habits: async () => {
@@ -1047,7 +1016,7 @@ exports.sendScheduledReminders = functions.pubsub
             || (typeof info.comment === "string" && info.comment.startsWith("📖"));
           let title = slot.habitName || "Habit Reminder";
           let body = randomHabitReminderMessage(slot.habitName || "your habit");
-          let link = "/Greek-Vocab/?open=habits";
+          let link = appLink("open=habits");
           if (isReadingPlan) {
             const tz = slot.timezone || "UTC";
             let pretty;
@@ -1059,14 +1028,14 @@ exports.sendScheduledReminders = functions.pubsub
             const ref = String(info.comment || "").replace(/^📖\s*/, "").split("\n")[0].trim().slice(0, 160);
             title = "Reading Plan";
             body = ref ? `It's ${pretty}, time to read ${ref}.` : `It's ${pretty}, time to read today's passage.`;
-            link = "/Greek-Vocab/?open=reading-plan";
+            link = appLink("open=reading-plan");
           }
           slotUpdates.push(
             sendToUserTokens(userRefMap[uid], tokens, {
               notification: { title, body },
               webpush: {
                 fcmOptions: { link },
-                notification: { icon: "/Greek-Vocab/icon-192.png", vibrate: [200, 100, 200] }
+                notification: { icon: APP_ICON, vibrate: [200, 100, 200] }
               }
             }, `habit reminder ${uid}`)
           );
@@ -1172,190 +1141,118 @@ exports.onEventCalendarSync = functions.firestore
     return null;
   });
 
-// Checks group calendar event reminders from the backend so delivery does not depend on the creator's browser.
+// The group calendar was removed from the app (v3.0.717). Kept as a no-op so
+// the deployed copy stops sending event reminders (deploys never delete).
 exports.sendEventReminders = functions.pubsub
-  .schedule("every 1 hours")
-  .onRun(async () => {
-    const now = Date.now();
-    const snap = await db.collection("events")
-      .where("isActive", "==", true)
-      .limit(500)
-      .get();
+  .schedule("every 24 hours")
+  .onRun(async () => null);
 
-    for (const eventDoc of snap.docs) {
-      const ev = eventDoc.data();
-      const startsAt = eventStartMs(ev);
-      if (!startsAt || startsAt < now) continue;
-
-      const sentReminders = ev.sentReminders || {};
-      const reminders = Array.isArray(ev.reminders) && ev.reminders.length
-        ? ev.reminders
-        : ["1week", "3day", "1day", "dayof"];
-
-      for (const key of reminders) {
-        const offset = EVENT_REMINDER_OFFSETS_MS[key];
-        if (offset == null || sentReminders[key] || now < startsAt - offset) continue;
-
-        const accepted = (ev.invitees || []).filter(inv => inv && inv.uid && inv.status === "accepted");
-        const recipients = [...new Set([ev.creatorUid, ...accepted.map(inv => inv.uid)].filter(Boolean))];
-        for (const uid of recipients) {
-          await writeEventMessage(uid, "eventReminder", ev.creatorName || "Rhēma", ev.creatorUid || uid, {
-            eventId: eventDoc.id,
-            eventTitle: ev.title || "an event",
-            date: ev.date || "",
-            time: ev.time || "",
-            reminderKey: key
-          }, `evtremind_${eventDoc.id}_${key}_${uid}`);
-        }
-
-        await eventDoc.ref.update({ [`sentReminders.${key}`]: true, updatedAt: FieldValue.serverTimestamp() });
-      }
-    }
-    return null;
-  });
+// The number on the app icon: unread inbox messages plus friend requests
+// waiting for an answer (the app counts the same way; see js/notifications.js).
+async function inboxBadgeCount(targetUid, userData) {
+  let unread = 0;
+  try {
+    const agg = await db.collection("encouragements").doc(targetUid).collection("messages")
+      .where("read", "==", false).count().get();
+    unread = agg.data().count || 0;
+  } catch (e) { console.warn("inboxBadgeCount:", e.message); }
+  return unread + ((userData && userData.friendRequestsIn) || []).length;
+}
 
 // Triggers on any new doc in encouragements/{targetUid}/messages/{messageId}.
-// Handles the app's social, study, habit, and encouragement notification types.
+// Every kind of message a friend can send: the push wording, where tapping it
+// opens the app, and the badge count.
 exports.onEncouragementCreated = functions.firestore
   .document("encouragements/{targetUid}/messages/{messageId}")
   .onCreate(async (snap, context) => {
-    const { type, fromName, processed } = snap.data();
+    const msg = snap.data() || {};
+    const { type, processed } = msg;
     if (processed) return null;
-
+    const fromName = msg.fromName || "Someone";
     const targetUid = context.params.targetUid;
+    const messageId = context.params.messageId || "";
+    const done = () => snap.ref.update({ processed: true }).catch(() => {});
 
-    let title, body;
+    let title, body, open = "open=inbox";
     if (type === "friendRequest") {
-      title = "New Friend Request";
-      body = `${fromName} sent you a friend request.`;
+      title = "New friend request";
+      body = `${fromName} wants to be your friend.`;
+      open = "open=friends&tab=requests";
     } else if (type === "friendAccepted") {
-      title = "Friend Request Accepted!";
+      title = "Friend request accepted";
       body = `${fromName} accepted your friend request.`;
-      await shareRecentCommunityPostsBetweenFriends(targetUid, snap.data().fromUid);
-    } else if (type === "studySession") {
-      // Retired with the separate studies: "Studying Now" is no longer sent,
-      // even from an older copy of the app that still asks for it.
-      await snap.ref.update({ processed: true });
-      return null;
+      await shareRecentCommunityPostsBetweenFriends(targetUid, msg.fromUid);
     } else if (type === "studyCollabRequest") {
-      const studyName = snap.data().studyName || "a study";
-      title = "Study Join Request";
-      body = `${fromName} wants to join your "${studyName}" study.`;
+      title = "Study join request";
+      body = `${fromName} wants to join your "${msg.studyName || "a study"}" study.`;
     } else if (type === "studyCollabApproved") {
-      const studyName = snap.data().studyName || "a study";
-      title = "Study Request Approved!";
-      body = `${fromName} approved your request to join "${studyName}".`;
+      title = "You're in!";
+      body = `${fromName} approved your request to join "${msg.studyName || "a study"}".`;
+      if (msg.studyId) open = `open=study&studyId=${encodeURIComponent(msg.studyId)}`;
     } else if (type === "studyInvite") {
-      const studyName = snap.data().studyName || "a study";
-      title = "Study Invitation";
-      body = `${fromName} invited you to join "${studyName}".`;
+      title = "Study invitation";
+      body = `${fromName} invited you to join "${msg.studyName || "a study"}".`;
     } else if (type === "communityPost") {
-      const kind = snap.data().postKind || "post";
       const labels = { insight: "an insight", question: "a question", encouragement: "an encouragement", prayer: "a prayer post" };
-      title = "New Community Post";
-      body = `${fromName} shared ${labels[kind] || "a post"} with you.`;
+      title = "New post";
+      body = `${fromName} shared ${labels[msg.postKind] || "a post"} with you.`;
     } else if (type === "postReaction") {
-      const postTitle = snap.data().postTitle || "your post";
-      const emoji = snap.data().emoji || "reacted";
-      title = "Someone Reacted";
-      body = `${fromName} reacted ${emoji} to "${postTitle}".`;
+      title = "New reaction";
+      body = `${fromName} reacted ${msg.emoji || ""} to "${msg.postTitle || "your post"}".`.replace("  ", " ");
     } else if (type === "postComment") {
-      const postTitle = snap.data().postTitle || "your post";
-      title = "New Comment";
-      body = `${fromName} commented on "${postTitle}".`;
+      title = "New comment";
+      body = `${fromName} commented on "${msg.postTitle || "your post"}".`;
     } else if (type === "postPrayer") {
-      const postTitle = snap.data().postTitle || "your prayer post";
-      title = "They Prayed For You";
-      body = `${fromName} prayed for your "${postTitle}" post.`;
+      title = "Someone prayed for you";
+      body = `${fromName} prayed for your "${msg.postTitle || "prayer"}" post.`;
     } else if (type === "mercyPostedTagged") {
       title = "New Praise";
       body = `${fromName} posted a Praise about you.`;
     } else if (type === "mercyComment") {
-      const postTitle = snap.data().postTitle || "your Praise";
-      title = "New Praise Comment";
-      body = `${fromName} commented on "${postTitle}".`;
+      title = "New Praise comment";
+      body = `${fromName} commented on "${msg.postTitle || "your Praise"}".`;
     } else if (type === "habitAccountabilityAdded") {
-      const habitName = snap.data().habitName || "a habit";
-      title = "Accountability Partner";
-      body = `${fromName} added you as an accountability partner for "${habitName}".`;
+      title = "Accountability partner";
+      body = `${fromName} added you as an accountability partner for "${msg.habitName || "a habit"}".`;
     } else if (type === "habitCompleted") {
-      const habitName = snap.data().habitName || "a habit";
-      title = "Habit Completed";
-      body = `${fromName} completed today's "${habitName}" habit.`;
+      title = "Habit done";
+      body = `${fromName} finished "${msg.habitName || "a habit"}" today. Cheer them on!`;
+    } else if (type === "habitSkipped") {
+      // Shown in the inbox only: a push for a missed day would feel like nagging.
+      await done();
+      return null;
     } else if (type === "habitEncouragement") {
-      const habitName = snap.data().habitName || "habit";
-      title = "Habit Encouragement";
-      body = `${fromName} encouraged you to keep going with "${habitName}".`;
-    } else if (type === "eventInvite") {
-      const eventTitle = snap.data().eventTitle || "an event";
-      const date = snap.data().date || "";
-      title = "Event Invitation";
-      body = `${fromName} invited you to "${eventTitle}"${date ? ` on ${date}` : ""}.`;
-    } else if (type === "eventUpdate") {
-      const eventTitle = snap.data().eventTitle || "an event";
-      title = "Event Updated";
-      body = `${fromName} updated "${eventTitle}".`;
-    } else if (type === "eventReminder") {
-      const eventTitle = snap.data().eventTitle || "an event";
-      const label = EVENT_REMINDER_LABELS[snap.data().reminderKey] || "soon";
-      title = "Event Reminder";
-      body = `"${eventTitle}" is coming up ${label}.`;
-    } else if (type === "eventAccepted") {
-      const eventTitle = snap.data().eventTitle || "your event";
-      title = "Event Accepted";
-      body = `${fromName} is coming to "${eventTitle}".`;
-    } else if (type === "eventDeclined") {
-      const eventTitle = snap.data().eventTitle || "your event";
-      title = "Event Declined";
-      body = `${fromName} declined "${eventTitle}".`;
-    } else if (type === "eventCancelled") {
-      const eventTitle = snap.data().eventTitle || "an event";
-      title = "Event Cancelled";
-      body = `${fromName} cancelled "${eventTitle}".`;
+      title = "You got a cheer";
+      body = `${fromName} cheered you on for "${msg.habitName || "your habit"}".`;
+      open = "open=habits";
     } else if (type === "encouragement") {
-      title = "Study Encouragement";
-      body = `${fromName} is encouraging you to study your Greek!`;
+      title = "Keep going!";
+      body = `${fromName} is encouraging you to keep studying.`;
     } else {
-      return null; // unknown type — don't send a misleading notification
+      // Retired kinds (the group calendar, study sessions) and unknown ones:
+      // no push, just marked handled.
+      await done();
+      return null;
     }
 
     const userSnap = await db.collection("users").doc(targetUid).get();
-    if (!userSnap.exists) {
-      await snap.ref.update({ processed: true });
-      return null;
-    }
+    if (!userSnap.exists) { await done(); return null; }
+    const userData = userSnap.data() || {};
+    const tokens = userData.fcmTokens || [];
+    if (!tokens.length) { await done(); return null; }
 
-    const tokens = userSnap.data().fcmTokens || [];
-    if (!tokens.length) {
-      await snap.ref.update({ processed: true });
-      return null;
-    }
-
-    const messageId = context.params.messageId || "";
-    const eventId = snap.data().eventId || "";
-    const webpush = { notification: { icon: "/Greek-Vocab/icon-192.png", vibrate: [200, 100, 200] } };
-    if (type && String(type).startsWith("mercy")) webpush.fcmOptions = { link: "/Greek-Vocab/?open=mercies" };
-    if (type && String(type).startsWith("habit")) webpush.fcmOptions = { link: "/Greek-Vocab/?open=habits" };
-    if (type === "eventInvite" && eventId) {
-      webpush.fcmOptions = { link: `/Greek-Vocab/?open=calendar&action=commit&eventId=${encodeURIComponent(eventId)}&msgId=${encodeURIComponent(messageId)}` };
-    } else if (type && String(type).startsWith("event")) {
-      webpush.fcmOptions = { link: "/Greek-Vocab/?open=calendar" };
-    }
-    const dataPayload = {
-      type: String(type || ""),
-      open: type && String(type).startsWith("event") ? "calendar" : "",
-      action: type === "eventInvite" ? "commit" : "",
-      eventId: String(eventId || ""),
-      msgId: String(messageId || "")
-    };
+    const badge = await inboxBadgeCount(targetUid, userData);
     const result = await sendToUserTokens(userSnap.ref, tokens, {
       notification: { title, body },
-      data: dataPayload,
-      webpush
+      data: { type: String(type), msgId: String(messageId), badge: String(badge), link: appLink(open) },
+      webpush: {
+        fcmOptions: { link: appLink(open) },
+        notification: { icon: APP_ICON, tag: `rhema-${messageId}`, vibrate: [200, 100, 200] }
+      }
     }, `push ${type} ${targetUid}`);
     console.log(`onEncouragementCreated ${targetUid}: ${result.successCount} sent, ${result.failureCount} failed`);
 
-    await snap.ref.update({ processed: true });
+    await done();
     return null;
   });
 
@@ -2320,8 +2217,8 @@ async function interpNotify(uid, sel, ref) {
         startVerse: String(sel.startVerse), endVerse: String(sel.endVerse), ref
       },
       webpush: {
-        fcmOptions: { link: `/Greek-Vocab/?open=interp&${q}` },
-        notification: { icon: "/Greek-Vocab/icon-192.png", tag: `interp-${sel.book}-${sel.chapter}-${sel.startVerse}` }
+        fcmOptions: { link: appLink(`open=interp&${q}`) },
+        notification: { icon: APP_ICON, tag: `interp-${sel.book}-${sel.chapter}-${sel.startVerse}` }
       }
     }, `interpretations ${uid}`);
   } catch (e) {

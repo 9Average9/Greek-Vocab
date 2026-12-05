@@ -399,7 +399,7 @@ function youRefresh() {
   set('youSubReading', `${ver} · ${fontName === 'Default' ? 'Default font' : fontName} · ${pct}%`);
   set('youTextSizeLabel', `${pct}%`); set('youFontLabel', fontName === 'Default' ? 'Default font' : fontName); set('youVersionLabel', ver);
   const remOn = localStorage.getItem('reminderEnabled') === 'true';
-  set('youSubNotify', remOn ? `Reminder at ${localStorage.getItem('reminderTime') || 'your set time'}` : 'Reminders, Google Calendar');
+  set('youSubNotify', remOn ? `Reminder at ${localStorage.getItem('reminderTime') || 'your set time'}` : 'Daily study reminders');
   set('youReminderLabel', remOn ? `On · ${localStorage.getItem('reminderTime') || ''}` : 'Off');
   set('youSubLessons', getLessonMode?.() === 'advanced' ? 'Advanced path' : 'Basic path');
   set('youVersionNote', `Rhēma version ${APP_VERSION}`);
@@ -457,7 +457,11 @@ function signOutAccount() {
   if (!confirm("Sign out of your account?")) return;
   _unsubUserDoc?.();
   _unsubUserDoc = null;
-  window.Auth.logout().then(() => {
+  // Stop this phone getting the account's pushes once signed out.
+  const uid = window.Auth?.getCurrentUser()?.uid;
+  const token = localStorage.getItem("fcmToken");
+  const unregister = uid && token ? window.FCM?.removeToken(uid, token).catch(() => {}) : null;
+  Promise.resolve(unregister).then(() => window.Auth.logout()).then(() => {
     localStorage.clear();
     location.reload();
   });

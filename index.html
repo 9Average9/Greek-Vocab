@@ -11,7 +11,7 @@ window.__rhemaInstallEvent = null;
 window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__rhemaInstallEvent = e; try { window.dispatchEvent(new Event('rhema:installable')); } catch (x) {} });
 </script>
 <script>
-/* Was this copy of the app in use before the Rhēma rename (v3.0.716)? A fresh
+/* Was this copy of the app in use before the Rhēma rename (v3.0.717)? A fresh
    install starts with empty storage. Lets the guide ask people still on an old
    Home Screen copy to add the app again for the new name and icon. */
 try { if (!/[?&]mv=/.test(location.search) && !localStorage.getItem('rhemaInstallEra')) localStorage.setItem('rhemaInstallEra', localStorage.length ? 'pre' : 'fresh'); } catch (e) {}
@@ -397,41 +397,40 @@ antique: {
 <meta content="yes" name="apple-mobile-web-app-capable"/>
 <meta content="black-translucent" name="apple-mobile-web-app-status-bar-style"/>
 <meta content="Rhēma" name="apple-mobile-web-app-title"/>
-<link href="assets/icons/rhema-icon-180.png?v=3.0.716" rel="apple-touch-icon"/>
-<link href="assets/icons/rhema-icon-192.png?v=3.0.716" rel="icon" sizes="192x192" type="image/png"/>
-<link href="assets/icons/rhema-icon-512.png?v=3.0.716" rel="icon" sizes="512x512" type="image/png"/>
-<link href="style.css?v=3.0.716" rel="stylesheet"/>
-<link href="css/leaderboard.css?v=3.0.716" rel="stylesheet"/>
-<link href="css/lesson-mode.css?v=3.0.716" rel="stylesheet"/>
-<link href="css/friends.css?v=3.0.716" rel="stylesheet"/>
-<link href="css/syntax-tree.css?v=3.0.716" rel="stylesheet"/>
-<link href="css/atlas.css?v=3.0.716" rel="stylesheet"/>
-<link href="css/reader-panel.css?v=3.0.716" rel="stylesheet"/>
-<link href="css/home-studies.css?v=3.0.716" rel="stylesheet"/>
-<link href="css/study-tools.css?v=3.0.716" rel="stylesheet"/>
-<link href="css/study-workspace.css?v=3.0.716" rel="stylesheet"/>
-<link href="css/sermon-workshop.css?v=3.0.716" rel="stylesheet"/>
-<link href="css/word-log.css?v=3.0.716" rel="stylesheet"/>
-<link href="css/praises.css?v=3.0.716" rel="stylesheet"/>
-<link href="css/verse-structure.css?v=3.0.716" rel="stylesheet"/>
-<link href="css/calendar.css?v=3.0.716" rel="stylesheet"/>
-<link href="css/memorization.css?v=3.0.716" rel="stylesheet"/>
-<link href="css/reading-plan.css?v=3.0.716" rel="stylesheet"/>
-<link href="css/threads.css?v=3.0.716" rel="stylesheet"/>
-<link href="css/multi-view.css?v=3.0.716" rel="stylesheet"/>
-<link href="css/reader-fonts.css?v=3.0.716" rel="stylesheet"/>
-<link href="css/reader-top.css?v=3.0.716" rel="stylesheet"/>
-<link href="css/reader-book-picker.css?v=3.0.716" rel="stylesheet"/>
-<link href="css/reader-version-picker.css?v=3.0.716" rel="stylesheet"/>
-<link href="css/word-quick.css?v=3.0.716" rel="stylesheet"/>
-<link href="css/translation-views.css?v=3.0.716" rel="stylesheet"/>
-<link href="css/challenge.css?v=3.0.716" rel="stylesheet"/>
-<link href="css/guide-news.css?v=3.0.716" rel="stylesheet"/>
-<link href="css/journey-story.css?v=3.0.716" rel="stylesheet"/>
-<link href="css/habits.css?v=3.0.716" rel="stylesheet"/>
-<link href="sermon-notes.css?v=3.0.716" rel="stylesheet"/>
-<link href="bible-quiz.css?v=3.0.716" rel="stylesheet"/>
-<link href="greek-classes.css?v=3.0.716" rel="stylesheet"/>
+<link href="assets/icons/rhema-icon-180.png?v=3.0.717" rel="apple-touch-icon"/>
+<link href="assets/icons/rhema-icon-192.png?v=3.0.717" rel="icon" sizes="192x192" type="image/png"/>
+<link href="assets/icons/rhema-icon-512.png?v=3.0.717" rel="icon" sizes="512x512" type="image/png"/>
+<link href="style.css?v=3.0.717" rel="stylesheet"/>
+<link href="css/leaderboard.css?v=3.0.717" rel="stylesheet"/>
+<link href="css/lesson-mode.css?v=3.0.717" rel="stylesheet"/>
+<link href="css/friends.css?v=3.0.717" rel="stylesheet"/>
+<link href="css/syntax-tree.css?v=3.0.717" rel="stylesheet"/>
+<link href="css/atlas.css?v=3.0.717" rel="stylesheet"/>
+<link href="css/reader-panel.css?v=3.0.717" rel="stylesheet"/>
+<link href="css/home-studies.css?v=3.0.717" rel="stylesheet"/>
+<link href="css/study-tools.css?v=3.0.717" rel="stylesheet"/>
+<link href="css/study-workspace.css?v=3.0.717" rel="stylesheet"/>
+<link href="css/sermon-workshop.css?v=3.0.717" rel="stylesheet"/>
+<link href="css/word-log.css?v=3.0.717" rel="stylesheet"/>
+<link href="css/praises.css?v=3.0.717" rel="stylesheet"/>
+<link href="css/verse-structure.css?v=3.0.717" rel="stylesheet"/>
+<link href="css/memorization.css?v=3.0.717" rel="stylesheet"/>
+<link href="css/reading-plan.css?v=3.0.717" rel="stylesheet"/>
+<link href="css/threads.css?v=3.0.717" rel="stylesheet"/>
+<link href="css/multi-view.css?v=3.0.717" rel="stylesheet"/>
+<link href="css/reader-fonts.css?v=3.0.717" rel="stylesheet"/>
+<link href="css/reader-top.css?v=3.0.717" rel="stylesheet"/>
+<link href="css/reader-book-picker.css?v=3.0.717" rel="stylesheet"/>
+<link href="css/reader-version-picker.css?v=3.0.717" rel="stylesheet"/>
+<link href="css/word-quick.css?v=3.0.717" rel="stylesheet"/>
+<link href="css/translation-views.css?v=3.0.717" rel="stylesheet"/>
+<link href="css/challenge.css?v=3.0.717" rel="stylesheet"/>
+<link href="css/guide-news.css?v=3.0.717" rel="stylesheet"/>
+<link href="css/journey-story.css?v=3.0.717" rel="stylesheet"/>
+<link href="css/habits.css?v=3.0.717" rel="stylesheet"/>
+<link href="sermon-notes.css?v=3.0.717" rel="stylesheet"/>
+<link href="bible-quiz.css?v=3.0.717" rel="stylesheet"/>
+<link href="greek-classes.css?v=3.0.717" rel="stylesheet"/>
 <!-- Self-hosted fonts (icons + skin fonts): cached by the service worker so the
      app looks identical offline — Google-hosted fonts never made it into the cache. -->
 <link href="assets/fonts/fonts.css?v=3.0.415" rel="stylesheet"/>
@@ -445,7 +444,7 @@ antique: {
 </div>
 <div class="app-launch-screen" id="appLaunchScreen" aria-live="polite" aria-label="Loading Rhēma">
 <div class="app-launch-emblem" aria-hidden="true">
-<img class="app-launch-emblem-art" src="assets/icons/rhema-splash.png?v=3.0.716" alt=""/>
+<img class="app-launch-emblem-art" src="assets/icons/rhema-splash.png?v=3.0.717" alt=""/>
 </div>
 </div>
 <main class="app">
@@ -582,10 +581,6 @@ Open Your Study
 <span class="material-symbols-outlined">group</span>
 <span class="notif-badge hidden" id="homeFriendsBadge"></span>
 </button>
-<button class="ht-btn home-calendar-btn" id="calendarBtn" onclick="openCalendarModal()" aria-label="Group Calendar">
-<span class="material-symbols-outlined">calendar_month</span>
-<span class="notif-badge hidden" id="calEventBadge"></span>
-</button>
 </div>
 </div>
 <div class="home-greeting-wrap">
@@ -612,7 +607,7 @@ Habit Builder</span>
 <strong class="hhw-count" id="hhwCount"></strong>
 </div>
 </div>
-<div class="hhw-art" aria-hidden="true"><img src="assets/icons/habit-builder-cut.webp?v=3.0.716" alt="" width="260" height="155"/><span class="hhw-art-tint"></span></div>
+<div class="hhw-art" aria-hidden="true"><img src="assets/icons/habit-builder-cut.webp?v=3.0.717" alt="" width="260" height="155"/><span class="hhw-art-tint"></span></div>
 </div>
 <div class="home-swipe" id="homeSwipe">
 <div class="home-swipe-track" id="homeSwipeTrack">
@@ -668,7 +663,7 @@ Journey Maps</span>
 </button>
 <button class="home-action-tile quick-action-memorize" id="memorizationHomeBtn" onclick="openHomeToolFromElement(this, 'memorization')">
 <div class="hat-icon hat-icon-memorization">
-<img class="qa-img" src="assets/icons/quick-memorize.webp?v=3.0.716" alt="" loading="lazy"/>
+<img class="qa-img" src="assets/icons/quick-memorize.webp?v=3.0.717" alt="" loading="lazy"/>
 </div>
 <div class="hat-text"><strong>Memorize</strong><small>Train your memory</small></div>
 <span class="hat-chev">&rarr;</span>
@@ -1018,7 +1013,7 @@ Journey Maps</span>
 <button class="hb-home" type="button" onclick="showNavPage('home')" aria-label="Home"><span class="material-symbols-outlined">home</span></button>
 <div class="habits-scroll">
 <div class="hb-hero">
-<img class="hb-hero-img" src="assets/icons/habit-header.webp?v=3.0.716" alt="" width="2172" height="724"/>
+<img class="hb-hero-img" src="assets/icons/habit-header.webp?v=3.0.717" alt="" width="2172" height="724"/>
 </div>
 <div class="hb-head">
 <h1>Habits</h1>
@@ -1757,7 +1752,7 @@ Verb Endings
 <button class="you-row " onclick="openYouSheet('Account')" type="button"><span class="you-ic"><span class="material-symbols-outlined">person</span></span><span class="you-rt"><b>Account</b><small id="youSubAccount">Picture, email, password</small></span><span class="material-symbols-outlined you-chev">chevron_right</span></button>
 <button class="you-row " onclick="openYouSheet('Look')" type="button"><span class="you-ic"><span class="material-symbols-outlined">palette</span></span><span class="you-rt"><b>Look</b><small id="youSubLook">Mode, style, colors</small></span><span class="material-symbols-outlined you-chev">chevron_right</span></button>
 <button class="you-row " onclick="openYouSheet('Reading')" type="button"><span class="you-ic"><span class="material-symbols-outlined">menu_book</span></span><span class="you-rt"><b>Reading</b><small id="youSubReading">Text size, font, version</small></span><span class="material-symbols-outlined you-chev">chevron_right</span></button>
-<button class="you-row " onclick="openYouSheet('Notify')" type="button"><span class="you-ic"><span class="material-symbols-outlined">notifications</span></span><span class="you-rt"><b>Reminders &amp; calendar</b><small id="youSubNotify">Reminders, Google Calendar</small></span><span class="material-symbols-outlined you-chev">chevron_right</span></button>
+<button class="you-row " onclick="openYouSheet('Notify')" type="button"><span class="you-ic"><span class="material-symbols-outlined">notifications</span></span><span class="you-rt"><b>Reminders</b><small id="youSubNotify">Daily study reminders</small></span><span class="material-symbols-outlined you-chev">chevron_right</span></button>
 <button class="you-row " onclick="openYouSheet('Lessons')" type="button"><span class="you-ic"><span class="material-symbols-outlined">school</span></span><span class="you-rt"><b>Lessons</b><small id="youSubLessons">Lesson path, progress</small></span><span class="material-symbols-outlined you-chev">chevron_right</span></button>
 </div>
 <div class="you-lbl">More</div>
@@ -1883,10 +1878,9 @@ Verb Endings
 <div class="you-sheet" id="youSheetNotify" role="dialog" aria-modal="true" aria-labelledby="youSheetNotifyTitle" hidden>
 <img class="you-sheet-guide" src="assets/mascot/guide-wow.webp" alt="" decoding="async" loading="lazy">
 <div class="you-sheet-grab" aria-hidden="true"></div>
-<div class="you-sheet-head"><h3 id="youSheetNotifyTitle">Reminders &amp; calendar</h3><button class="you-sheet-x" onclick="closeYouSheet()" type="button" aria-label="Close"><span class="material-symbols-outlined">close</span></button></div>
+<div class="you-sheet-head"><h3 id="youSheetNotifyTitle">Reminders</h3><button class="you-sheet-x" onclick="closeYouSheet()" type="button" aria-label="Close"><span class="material-symbols-outlined">close</span></button></div>
 <div class="you-sheet-body"><div class="you-card you-rows">
 <button class="you-row " onclick="closeYouSheet(); setTimeout(openReminderModal, 240)" type="button"><span class="you-ic"><span class="material-symbols-outlined">notifications</span></span><span class="you-rt"><b>Reminders</b><small id="youReminderLabel">Daily study reminders</small></span><span class="material-symbols-outlined you-chev">chevron_right</span></button>
-<button class="you-row " id="settingsCalendarRow" onclick="closeYouSheet(); setTimeout(openCalendarSyncModal, 240)" type="button"><span class="you-ic"><span class="material-symbols-outlined">calendar_month</span></span><span class="you-rt"><b>Google Calendar</b><small>Add your events to Google Calendar</small></span><span class="material-symbols-outlined you-chev">chevron_right</span></button>
 </div>
 <p class="you-note">Reading plan reminders are set on each plan, in Reading Plan.</p></div>
 </div>
@@ -3415,7 +3409,6 @@ Verb Endings
 <div class="notif-panel-header">
 <div class="notif-tabs">
 <span class="notif-tab active">Notifications</span>
-<button class="notif-tab notif-tab-btn" onclick="openRemindersTab()">Reminders</button>
 </div>
 <button class="notif-close-btn" onclick="closeNotifications()"><span class="material-symbols-outlined">close</span></button>
 </div>
@@ -4506,77 +4499,76 @@ Verb Endings
 </section>
 
 </main>
-<script src="vocab.js?v=3.0.716"></script>
-<script src="rhema-align.js?v=3.0.716"></script>
-<script src="js/data/practice-sentences.js?v=3.0.716"></script>
-<script src="js/data/bible-journeys.js?v=3.0.716"></script>
-<script src="js/data/greek-advanced-checks.js?v=3.0.716"></script>
-<script src="js/studies.js?v=3.0.716"></script>
-<script src="js/word-library-search.js?v=3.0.716"></script>
-<script src="js/study-community.js?v=3.0.716"></script>
-<script src="js/maps.js?v=3.0.716"></script>
-<script src="js/reading-plan.js?v=3.0.716"></script>
-<script src="js/device-backup.js?v=3.0.716"></script>
-<script src="js/memorization.js?v=3.0.716"></script>
-<script src="js/habits.js?v=3.0.716"></script>
-<script src="js/calendar.js?v=3.0.716"></script>
-<script src="js/notifications.js?v=3.0.716"></script>
-<script src="js/greek-practice-tools.js?v=3.0.716"></script>
-<script src="js/themes.js?v=3.0.716"></script>
-<script src="js/greek-lessons.js?v=3.0.716"></script>
-<script src="js/profile.js?v=3.0.716"></script>
-<script src="js/leaderboard.js?v=3.0.716"></script>
-<script src="js/praises-community.js?v=3.0.716"></script>
-<script src="js/friends.js?v=3.0.716"></script>
-<script src="js/reader/state-and-versions.js?v=3.0.716"></script>
-<script src="js/reader/ot-numbering.js?v=3.0.716"></script>
-<script src="js/reader/pos-highlights.js?v=3.0.716"></script>
-<script src="js/reader/verse-marks.js?v=3.0.716"></script>
-<script src="js/reader/compare-trails.js?v=3.0.716"></script>
-<script src="js/reader/word-by-word.js?v=3.0.716"></script>
-<script src="js/reader/interpretations.js?v=3.0.716"></script>
-<script src="js/reader/english-dictionary.js?v=3.0.716"></script>
-<script src="js/reader/morphology.js?v=3.0.716"></script>
-<script src="js/reader/data-loading.js?v=3.0.716"></script>
-<script src="js/reader/shell.js?v=3.0.716"></script>
-<script src="js/reader/side-menu.js?v=3.0.716"></script>
-<script src="js/reader/copy-and-pickers.js?v=3.0.716"></script>
-<script src="js/reader/chrome.js?v=3.0.716"></script>
-<script src="js/reader/verse-rendering.js?v=3.0.716"></script>
-<script src="js/reader/syntax.js?v=3.0.716"></script>
-<script src="js/reader/word-sheet.js?v=3.0.716"></script>
-<script src="js/reader/hebrew.js?v=3.0.716"></script>
-<script src="js/reader/lexicon.js?v=3.0.716"></script>
-<script src="js/navigation.js?v=3.0.716"></script>
-<script src="js/home.js?v=3.0.716"></script>
-<script src="js/launch.js?v=3.0.716"></script>
-<script src="js/account.js?v=3.0.716"></script>
-<script src="js/startup.js?v=3.0.716"></script>
-<script src="js/tours.js?v=3.0.716"></script>
-<script src="js/sermons.js?v=3.0.716"></script>
-<script src="js/desktop.js?v=3.0.716"></script>
-<script src="js/multi-view.js?v=3.0.716"></script>
-<script src="js/reader/hebrew-senses.js?v=3.0.716"></script>
-<script src="app.js?v=3.0.716"></script>
-<script src="rhema-word-study.js?v=3.0.716"></script>
-<script src="rhema-grammar-search.js?v=3.0.716"></script>
-<script src="rhema-xl-views.js?v=3.0.716"></script>
-<script src="rhema-glance.js?v=3.0.716"></script>
-<script src="challenge.js?v=3.0.716"></script>
-<script src="guide-news.js?v=3.0.716"></script>
-<script src="bible-atlas.js?v=3.0.716"></script>
+<script src="vocab.js?v=3.0.717"></script>
+<script src="rhema-align.js?v=3.0.717"></script>
+<script src="js/data/practice-sentences.js?v=3.0.717"></script>
+<script src="js/data/bible-journeys.js?v=3.0.717"></script>
+<script src="js/data/greek-advanced-checks.js?v=3.0.717"></script>
+<script src="js/studies.js?v=3.0.717"></script>
+<script src="js/word-library-search.js?v=3.0.717"></script>
+<script src="js/study-community.js?v=3.0.717"></script>
+<script src="js/maps.js?v=3.0.717"></script>
+<script src="js/reading-plan.js?v=3.0.717"></script>
+<script src="js/device-backup.js?v=3.0.717"></script>
+<script src="js/memorization.js?v=3.0.717"></script>
+<script src="js/habits.js?v=3.0.717"></script>
+<script src="js/notifications.js?v=3.0.717"></script>
+<script src="js/greek-practice-tools.js?v=3.0.717"></script>
+<script src="js/themes.js?v=3.0.717"></script>
+<script src="js/greek-lessons.js?v=3.0.717"></script>
+<script src="js/profile.js?v=3.0.717"></script>
+<script src="js/leaderboard.js?v=3.0.717"></script>
+<script src="js/praises-community.js?v=3.0.717"></script>
+<script src="js/friends.js?v=3.0.717"></script>
+<script src="js/reader/state-and-versions.js?v=3.0.717"></script>
+<script src="js/reader/ot-numbering.js?v=3.0.717"></script>
+<script src="js/reader/pos-highlights.js?v=3.0.717"></script>
+<script src="js/reader/verse-marks.js?v=3.0.717"></script>
+<script src="js/reader/compare-trails.js?v=3.0.717"></script>
+<script src="js/reader/word-by-word.js?v=3.0.717"></script>
+<script src="js/reader/interpretations.js?v=3.0.717"></script>
+<script src="js/reader/english-dictionary.js?v=3.0.717"></script>
+<script src="js/reader/morphology.js?v=3.0.717"></script>
+<script src="js/reader/data-loading.js?v=3.0.717"></script>
+<script src="js/reader/shell.js?v=3.0.717"></script>
+<script src="js/reader/side-menu.js?v=3.0.717"></script>
+<script src="js/reader/copy-and-pickers.js?v=3.0.717"></script>
+<script src="js/reader/chrome.js?v=3.0.717"></script>
+<script src="js/reader/verse-rendering.js?v=3.0.717"></script>
+<script src="js/reader/syntax.js?v=3.0.717"></script>
+<script src="js/reader/word-sheet.js?v=3.0.717"></script>
+<script src="js/reader/hebrew.js?v=3.0.717"></script>
+<script src="js/reader/lexicon.js?v=3.0.717"></script>
+<script src="js/navigation.js?v=3.0.717"></script>
+<script src="js/home.js?v=3.0.717"></script>
+<script src="js/launch.js?v=3.0.717"></script>
+<script src="js/account.js?v=3.0.717"></script>
+<script src="js/startup.js?v=3.0.717"></script>
+<script src="js/tours.js?v=3.0.717"></script>
+<script src="js/sermons.js?v=3.0.717"></script>
+<script src="js/desktop.js?v=3.0.717"></script>
+<script src="js/multi-view.js?v=3.0.717"></script>
+<script src="js/reader/hebrew-senses.js?v=3.0.717"></script>
+<script src="app.js?v=3.0.717"></script>
+<script src="rhema-word-study.js?v=3.0.717"></script>
+<script src="rhema-grammar-search.js?v=3.0.717"></script>
+<script src="rhema-xl-views.js?v=3.0.717"></script>
+<script src="rhema-glance.js?v=3.0.717"></script>
+<script src="challenge.js?v=3.0.717"></script>
+<script src="guide-news.js?v=3.0.717"></script>
+<script src="bible-atlas.js?v=3.0.717"></script>
 <script src="bible-genealogy.js?v=3.0.476"></script>
 <script src="bible-regions.js?v=3.0.472"></script>
-<script src="rhema-crossrefs-ui.js?v=3.0.716"></script>
-<script src="rhema-api-versemap.js?v=3.0.716"></script>
-<script src="verse-structure.js?v=3.0.716"></script>
-<script src="vs-structure.js?v=3.0.716"></script>
-<script src="greek-verbs.js?v=3.0.716"></script>
-<script src="greek-classes.js?v=3.0.716"></script>
-<script src="greek-practice-ui.js?v=3.0.716"></script>
-<script src="sermon-notes.js?v=3.0.716"></script>
-<script src="bible-quiz.js?v=3.0.716"></script>
-<script src="firebase-lb.js?v=3.0.716" type="module"></script>
+<script src="rhema-crossrefs-ui.js?v=3.0.717"></script>
+<script src="rhema-api-versemap.js?v=3.0.717"></script>
+<script src="verse-structure.js?v=3.0.717"></script>
+<script src="vs-structure.js?v=3.0.717"></script>
+<script src="greek-verbs.js?v=3.0.717"></script>
+<script src="greek-classes.js?v=3.0.717"></script>
+<script src="greek-practice-ui.js?v=3.0.717"></script>
+<script src="sermon-notes.js?v=3.0.717"></script>
+<script src="bible-quiz.js?v=3.0.717"></script>
+<script src="firebase-lb.js?v=3.0.717" type="module"></script>
 <!-- Leaderboard Intro Modal -->
 <div class="modal-overlay lb-intro-overlay" id="lbIntroModal">
 <div class="lb-intro-card">
@@ -6083,154 +6075,5 @@ Save
   </div>
 </div>
 
-<!-- ══ CALENDAR MODAL ══════════════════════════════════════════════════════════ -->
-<div class="cal-modal-overlay" id="calendarModal" style="display:none" onclick="if(event.target===this)closeCalendarModal()">
-  <div class="cal-modal-sheet" onclick="event.stopPropagation()">
-    <div class="cal-modal-header">
-      <button class="cal-back-btn" onclick="closeCalendarModal()"><span class="material-symbols-outlined">arrow_back</span></button>
-      <span class="cal-modal-title">Group Calendar</span>
-      <button class="cal-add-btn" onclick="openCreateEventModal()"><span class="material-symbols-outlined">add</span></button>
-    </div>
-    <div class="cal-month-nav">
-      <button class="cal-nav-btn" onclick="_calendarPrevMonth()"><span class="material-symbols-outlined">chevron_left</span></button>
-      <span class="cal-month-label" id="calMonthLabel">June 2025</span>
-      <button class="cal-nav-btn" onclick="_calendarNextMonth()"><span class="material-symbols-outlined">chevron_right</span></button>
-    </div>
-    <div class="cal-grid-wrap">
-      <div class="cal-day-headers">
-        <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
-      </div>
-      <div class="cal-grid" id="calGrid"></div>
-    </div>
-    <div class="cal-events-section">
-      <div class="cal-events-label" id="calEventsLabel">Events</div>
-      <div class="cal-events-list" id="calEventsList"></div>
-    </div>
-  </div>
-</div>
-
-<!-- ══ CREATE / EDIT EVENT MODAL ══════════════════════════════════════════════ -->
-<div class="cal-modal-overlay" id="createEventModal" style="display:none" onclick="if(event.target===this)closeCreateEventModal()">
-  <div class="cal-modal-sheet cal-form-sheet" onclick="event.stopPropagation()">
-    <div class="cal-modal-header">
-      <button class="cal-text-btn" onclick="closeCreateEventModal()">Cancel</button>
-      <span class="cal-modal-title" id="createEventModalTitle">New Event</span>
-      <button class="cal-text-btn cal-text-btn--primary" id="eventSaveBtn" onclick="saveEvent()">Create</button>
-    </div>
-    <div class="cal-form-body">
-      <div class="cal-field-group">
-        <input class="cal-input" id="eventTitleInput" placeholder="Event name" maxlength="80" />
-      </div>
-      <div class="cal-field-row">
-        <div class="cal-field-group cal-field-group--half">
-          <label class="cal-field-label">Date</label>
-          <input type="hidden" id="eventDateInput" />
-          <button class="cal-picker-btn" id="eventDatePickerBtn" type="button" onclick="openEventDatePicker()">
-            <span class="material-symbols-outlined">calendar_today</span>
-            <span id="eventDatePickerLabel">Pick date</span>
-          </button>
-        </div>
-        <div class="cal-field-group cal-field-group--half">
-          <label class="cal-field-label">Time</label>
-          <input type="hidden" id="eventTimeInput" />
-          <button class="cal-picker-btn" id="eventTimePickerBtn" type="button" onclick="openEventTimePicker()">
-            <span class="material-symbols-outlined">schedule</span>
-            <span id="eventTimePickerLabel">Pick time</span>
-          </button>
-        </div>
-      </div>
-      <div class="cal-field-group">
-        <input class="cal-input" id="eventLocationInput" placeholder="Location (optional)" maxlength="100" />
-      </div>
-      <div class="cal-field-group">
-        <textarea class="cal-input cal-textarea" id="eventDescInput" placeholder="Description (optional)" rows="3" maxlength="400"></textarea>
-      </div>
-      <div class="cal-section-label">Reminders</div>
-      <div class="event-reminders-list">
-        <label class="event-reminder-row"><input class="event-reminder-cb" type="checkbox" data-key="3week" /><span>3 weeks before</span></label>
-        <label class="event-reminder-row"><input class="event-reminder-cb" type="checkbox" data-key="2week" /><span>2 weeks before</span></label>
-        <label class="event-reminder-row"><input class="event-reminder-cb" type="checkbox" data-key="1week" checked /><span>1 week before</span></label>
-        <label class="event-reminder-row"><input class="event-reminder-cb" type="checkbox" data-key="3day" checked /><span>3 days before</span></label>
-        <label class="event-reminder-row"><input class="event-reminder-cb" type="checkbox" data-key="1day" checked /><span>1 day before</span></label>
-        <label class="event-reminder-row"><input class="event-reminder-cb" type="checkbox" data-key="dayof" checked /><span>Day of event</span></label>
-      </div>
-      <div class="event-invite-header">
-        <div class="cal-section-label">Invite Friends</div>
-        <button class="event-select-all-btn" type="button" id="eventInviteSelectAllBtn" onclick="toggleAllEventInviteFriends()">Select all</button>
-      </div>
-      <div class="event-invite-list" id="eventInviteList"></div>
-    </div>
-  </div>
-</div>
-
-<!-- ══ EVENT DATE / TIME PICKER ═══════════════════════════════════════════════ -->
-<div class="cal-modal-overlay cal-picker-overlay" id="eventDateTimePickerModal" style="display:none" onclick="if(event.target===this)closeEventDateTimePicker()">
-  <div class="cal-picker-sheet" onclick="event.stopPropagation()">
-    <div class="cal-picker-header">
-      <button class="cal-text-btn" onclick="closeEventDateTimePicker()">Cancel</button>
-      <span class="cal-modal-title" id="calPickerTitle">Pick Date</span>
-      <button class="cal-text-btn cal-text-btn--primary" onclick="applyEventDateTimePicker()">Done</button>
-    </div>
-    <div class="cal-picker-body" id="calPickerBody"></div>
-  </div>
-</div>
-
-<!-- ══ EVENT DETAIL MODAL ═════════════════════════════════════════════════════ -->
-<div class="cal-modal-overlay" id="eventDetailModal" style="display:none" onclick="if(event.target===this)closeEventDetail()">
-  <div class="cal-modal-sheet" onclick="event.stopPropagation()">
-    <div class="cal-modal-header">
-      <button class="cal-back-btn" onclick="closeEventDetail()"><span class="material-symbols-outlined">arrow_back</span></button>
-      <span class="cal-modal-title">Event</span>
-      <span></span>
-    </div>
-    <div class="evt-detail-body" id="eventDetailBody"></div>
-  </div>
-</div>
-
-<div class="cal-modal-overlay" id="eventAttendeesModal" style="display:none" onclick="if(event.target===this)closeEventAttendees()">
-  <div class="cal-modal-sheet" onclick="event.stopPropagation()">
-    <div class="cal-modal-header">
-      <button class="cal-back-btn" onclick="closeEventAttendees()"><span class="material-symbols-outlined">arrow_back</span></button>
-      <span class="cal-modal-title">Attendees</span>
-      <span></span>
-    </div>
-    <div class="evt-detail-body" id="eventAttendeesBody"></div>
-  </div>
-</div>
-
-<!-- ══ GOOGLE CALENDAR SYNC PROMPT ═══════════════════════════════════════════ -->
-<div class="cal-modal-overlay cal-commit-overlay" id="eventCommitModal" style="display:none" onclick="if(event.target===this)closeEventCommitPrompt()">
-  <div class="cal-commit-card" onclick="event.stopPropagation()">
-    <button class="cal-sync-dismiss-btn" onclick="closeEventCommitPrompt()"><span class="material-symbols-outlined">close</span></button>
-    <div class="cal-sync-icon-wrap"><span class="material-symbols-outlined">event_available</span></div>
-    <h3 class="cal-sync-title">Are you sure you can commit?</h3>
-    <p class="cal-sync-body" id="eventCommitSummary">Checking your calendar for that day...</p>
-    <div class="event-commit-list" id="eventCommitList"></div>
-    <div class="event-commit-actions">
-      <button class="evt-rsvp-btn evt-rsvp-btn--accept" id="eventCommitYesBtn" onclick="confirmEventCommit(true)">
-        <span class="material-symbols-outlined">check_circle</span>Yep!
-      </button>
-      <button class="evt-rsvp-btn evt-rsvp-btn--decline" id="eventCommitNoBtn" onclick="confirmEventCommit(false)">
-        <span class="material-symbols-outlined">cancel</span>No, I can't
-      </button>
-    </div>
-  </div>
-</div>
-
-<div class="cal-modal-overlay cal-sync-overlay" id="calSyncPromptModal" style="display:none" onclick="if(event.target===this)dismissCalSyncPrompt()">
-  <div class="cal-sync-card" onclick="event.stopPropagation()">
-    <button class="cal-sync-dismiss-btn" onclick="dismissCalSyncPrompt(true)"><span class="material-symbols-outlined">close</span></button>
-    <div class="cal-sync-icon-wrap"><span class="material-symbols-outlined">calendar_month</span></div>
-    <h3 class="cal-sync-title">Link Your Google Calendar</h3>
-    <p class="cal-sync-body">Any accepted invites, updates, or changes sync instantly to Google Calendar and right here in the app.</p>
-    <div class="cal-sync-btns">
-      <button class="main-btn" onclick="connectGoogleCalendar()">Link Google Calendar</button>
-    </div>
-    <button class="cal-sync-later-btn" onclick="dismissCalSyncPrompt(true)">Maybe Later</button>
-  </div>
-</div>
-
-<!-- Google Identity Services for optional Google Calendar OAuth -->
-<script src="https://accounts.google.com/gsi/client" async defer></script>
 </body>
 </html>

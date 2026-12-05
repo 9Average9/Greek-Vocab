@@ -249,136 +249,11 @@ async function _openCollabStudy(studyId) {
 }
 
 // ── Collab notifications ──────────────────────────────────────────────────────
-
-let _encSeenIds = null; // null = first batch not yet processed
+// The inbox itself lives in js/notifications.js; these answer study invites and
+// join requests from it.
 
 function _startEncouragementListener(uid) {
-  _unsubEncouragements?.();
-  _encSeenIds = null;
-  _unsubEncouragements = window.Studies?.listenEncouragements?.(uid, msgs => {
-    _mergeStudyNotificationMessages(msgs);
-    _updateNotifBadge();
-  });
-}
-
-function _mergeStudyNotificationMessages(msgs = []) {
-  const upsert = (id, item) => {
-    const existing = _notifItems.find(n => n.id === id);
-    if (existing) Object.assign(existing, item, { read: existing.read || item.read });
-    else _notifItems.push(item);
-  };
-
-  // Track which message IDs we've already seen so we can detect truly new arrivals.
-  const isFirstBatch = _encSeenIds === null;
-  if (isFirstBatch) _encSeenIds = new Set();
-
-  const newMsgs = msgs.filter(m => m.id && !_encSeenIds.has(m.id));
-  msgs.forEach(m => { if (m.id) _encSeenIds.add(m.id); });
-
-  msgs.filter(m => m.type === 'studyCollabRequest' && !m._read).forEach(m => {
-    upsert('collab_' + m.id, {
-      id: 'collab_' + m.id, type: 'collab_request',
-      requesterUid: m.fromUid, requesterName: m.fromName || 'Someone',
-      studyId: m.studyId, studyName: m.studyName || '', msgId: m.id, read: false
-    });
-  });
-
-  msgs.filter(m => m.type === 'studyInvite' && !m._read).forEach(m => {
-    upsert('invite_' + m.id, {
-      id: 'invite_' + m.id, type: 'study_invite',
-      fromName: m.fromName || 'Someone', fromUid: m.fromUid,
-      studyId: m.studyId, studyName: m.studyName || '', msgId: m.id, read: false
-    });
-  });
-
-  msgs.filter(m => m.type === 'studyCollabApproved' && !m._read).forEach(m => {
-    upsert('collab_approved_' + m.id, {
-      id: 'collab_approved_' + m.id, type: 'collab_approved',
-      fromName: m.fromName || 'Someone', studyId: m.studyId,
-      studyName: m.studyName || '', msgId: m.id, read: false
-    });
-    if (!_myStudies.find(s => s.id === m.studyId)) _loadMyStudies();
-  });
-
-  msgs.filter(m => m.type === 'habitEncouragement' && !m._read).forEach(m => {
-    upsert('habit_encourage_' + m.id, {
-      id: 'habit_encourage_' + m.id, type: 'habit_encouragement',
-      fromName: m.fromName || 'Someone',
-      habitName: m.habitName || 'habit',
-      msgId: m.id,
-      read: false
-    });
-  });
-
-  msgs.filter(m => m.type === 'eventInvite' && !m._read).forEach(m => {
-    upsert('evtinvite_' + m.id, {
-      id: 'evtinvite_' + m.id, type: 'event_invite',
-      fromName: m.fromName || 'Someone', fromUid: m.fromUid,
-      eventId: m.eventId, eventTitle: m.eventTitle || 'an event',
-      date: m.date, time: m.time, msgId: m.id, read: false
-    });
-  });
-
-  msgs.filter(m => m.type === 'eventUpdate' && !m._read).forEach(m => {
-    upsert('evtupdate_' + m.id, {
-      id: 'evtupdate_' + m.id, type: 'event_update',
-      fromName: m.fromName || 'Someone',
-      eventId: m.eventId, eventTitle: m.eventTitle || 'an event',
-      date: m.date, time: m.time, msgId: m.id, read: false
-    });
-  });
-
-  msgs.filter(m => m.type === 'eventReminder' && !m._read).forEach(m => {
-    upsert('evtremind_' + m.id, {
-      id: 'evtremind_' + m.id, type: 'event_reminder',
-      fromName: m.fromName || 'Rhēma',
-      eventId: m.eventId, eventTitle: m.eventTitle || 'an event',
-      date: m.date, time: m.time, reminderKey: m.reminderKey, msgId: m.id, read: false
-    });
-  });
-
-  msgs.filter(m => m.type === 'eventAccepted' && !m._read).forEach(m => {
-    upsert('evtaccepted_' + m.id, {
-      id: 'evtaccepted_' + m.id, type: 'event_accepted',
-      fromName: m.fromName || 'Someone',
-      eventId: m.eventId, eventTitle: m.eventTitle || 'your event', msgId: m.id, read: false
-    });
-  });
-
-  msgs.filter(m => m.type === 'eventDeclined' && !m._read).forEach(m => {
-    upsert('evtdeclined_' + m.id, {
-      id: 'evtdeclined_' + m.id, type: 'event_declined',
-      fromName: m.fromName || 'Someone',
-      eventId: m.eventId, eventTitle: m.eventTitle || 'your event', msgId: m.id, read: false
-    });
-  });
-
-  msgs.filter(m => m.type === 'eventCancelled' && !m._read).forEach(m => {
-    upsert('evtcancelled_' + m.id, {
-      id: 'evtcancelled_' + m.id, type: 'event_cancelled',
-      fromName: m.fromName || 'Someone',
-      eventId: m.eventId, eventTitle: m.eventTitle || 'an event', msgId: m.id, read: false
-    });
-  });
-
-  // Show an in-app toast for any genuinely new (post-initial-load) unread messages.
-  if (!isFirstBatch) {
-    newMsgs.filter(m => !m._read).forEach(m => {
-      const name = m.fromName || 'Someone';
-      let text;
-      if (m.type === 'studyInvite')           text = `${name} invited you to "${m.studyName || 'a study'}"`;
-      else if (m.type === 'studyCollabRequest')  text = `${name} wants to collaborate on "${m.studyName || 'your study'}"`;
-      else if (m.type === 'studyCollabApproved') text = `${name} approved your collaboration request`;
-      else if (m.type === 'habitEncouragement')  text = `${name} encouraged you on ${m.habitName || 'your habit'}!`;
-      else if (m.type === 'eventInvite')         text = `${name} invited you to "${m.eventTitle || 'an event'}"`;
-      else if (m.type === 'eventUpdate')         text = `${name} updated "${m.eventTitle || 'an event'}"`;
-      else if (m.type === 'eventReminder')       text = `Reminder: "${m.eventTitle || 'an event'}" is coming up!`;
-      else if (m.type === 'eventAccepted')       text = `${name} is coming to your event!`;
-      else if (m.type === 'eventDeclined')       text = `${name} declined "${m.eventTitle || 'your event'}"`;
-      else if (m.type === 'eventCancelled')      text = `${name} canceled "${m.eventTitle || 'an event'}"`;
-      if (text) _showStudyToast(text);
-    });
-  }
+  _inboxStart(uid);
 }
 
 async function notifApproveCollab(studyId, requesterUid, requesterName, itemId) {
@@ -386,21 +261,14 @@ async function notifApproveCollab(studyId, requesterUid, requesterName, itemId) 
   if (!uid) return;
   const item = _notifItems.find(n => n.id === itemId);
   await window.Studies?.approveCollab(studyId, requesterUid, requesterName);
-  if (item?.msgId) await window.Studies?.deleteMsg(uid, item.msgId);
-  _notifItems = _notifItems.filter(n => n.id !== itemId);
-  _updateNotifBadge();
+  await _inboxRemove(item);
   await _loadMyStudies();
-  _loadNotifications();
 }
 
 async function notifDenyCollab(studyId, requesterUid, itemId) {
-  const uid = window.Auth?.getCurrentUser()?.uid;
   const item = _notifItems.find(n => n.id === itemId);
   await window.Studies?.denyCollab(studyId, requesterUid);
-  if (uid && item?.msgId) await window.Studies?.deleteMsg(uid, item.msgId);
-  _notifItems = _notifItems.filter(n => n.id !== itemId);
-  _updateNotifBadge();
-  _loadNotifications();
+  await _inboxRemove(item);
 }
 
 async function notifJoinStudy(studyId, itemId) {
@@ -410,15 +278,14 @@ async function notifJoinStudy(studyId, itemId) {
   const displayName = localStorage.getItem('authDisplayName') || localStorage.getItem('authUsername') || 'Anonymous';
   const ok = await window.Studies?.selfApproveInvite(studyId, uid, displayName);
   if (ok) {
-    if (item?.msgId) await window.Studies?.deleteMsg(uid, item.msgId);
-    _notifItems = _notifItems.filter(n => n.id !== itemId);
-    _updateNotifBadge();
-    _loadNotifications();
+    await _inboxRemove(item);
+    closeNotifications();
     await _loadMyStudies();
     const study = _myStudies.find(s => s.id === studyId);
     if (study) openStudySandbox(studyId, study);
   } else {
     _showStudyToast('Could not join study. It may have been deleted.');
+    _renderInbox();
   }
 }
 
@@ -427,10 +294,7 @@ async function notifDenyStudyInvite(studyId, itemId) {
   if (!uid) return;
   const item = _notifItems.find(n => n.id === itemId);
   await window.Studies?.denyCollab(studyId, uid);
-  if (item?.msgId) await window.Studies?.deleteMsg(uid, item.msgId);
-  _notifItems = _notifItems.filter(n => n.id !== itemId);
-  _updateNotifBadge();
-  _loadNotifications();
+  await _inboxRemove(item);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
