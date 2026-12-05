@@ -235,3 +235,135 @@ button.hb-chip { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   #habitsPage.hb-enter *, #habitsPage .hb-home::after { animation: none !important; }
 }
+
+/* ── New habit: three short steps with a live card at the top ─────────────
+   --hw-c is the habit's color (the theme color until one is picked) and
+   --hw-ink the text on it; the sheet, card, progress and buttons follow it. */
+#habitCreateModal { --hw-c: var(--secondary-color, #1d4ed8); --hw-ink: #fff; --hw-t: color-mix(in srgb, var(--hw-c) 82%, var(--font-color, #0f172a)); --hw-surface: var(--card-solid-color, #fff);
+  position: fixed; inset: 0; z-index: 1600; display: none; background: rgba(15, 23, 42, .38); }
+:is(html.is-dark, html[data-skin="chalkboard"], html[data-skin="terminal"]) #habitCreateModal { --hw-t: color-mix(in srgb, var(--hw-c) 50%, #fff); --hw-surface: color-mix(in srgb, #fff 7%, var(--card-solid-color, #111827)); }
+#habitCreateModal.open { display: block; animation: hwFade .3s ease both; }
+#habitCreateModal.closing { animation: hwFadeOut .3s ease forwards; }
+body.hw-open { overflow: hidden; }
+#habitCreateModal *, #habitCreateModal *::before, #habitCreateModal *::after { box-sizing: border-box; }
+#habitCreateModal .material-symbols-outlined { font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24; }
+#habitCreateModal .hw-sheet { position: absolute; inset: 0; display: flex; flex-direction: column; max-width: 560px; margin: 0 auto;
+  padding: calc(env(safe-area-inset-top, 0px) + 12px) 20px 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--hw-c) 13%, var(--card-solid-color, #fff)) 0%, color-mix(in srgb, var(--hw-c) 4%, var(--card-solid-color, #fff)) 42%, var(--card-solid-color, #fff) 100%);
+  animation: hwUp .55s cubic-bezier(.2, .9, .25, 1) both; }
+:is(html.is-dark, html[data-skin="chalkboard"], html[data-skin="terminal"]) #habitCreateModal .hw-sheet { background: linear-gradient(180deg, color-mix(in srgb, var(--hw-c) 24%, var(--card-solid-color, #111827)) 0%, var(--card-solid-color, #111827) 55%); }
+#habitCreateModal.closing .hw-sheet { animation: hwDown .3s cubic-bezier(.4, 0, 1, 1) forwards; }
+
+/* Top: close/back and the three-part progress bar */
+#habitCreateModal .hw-top { display: flex; align-items: center; gap: 14px; flex: none; }
+#habitCreateModal .hw-nav { width: 42px; height: 42px; flex: none; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; background: var(--hw-surface); box-shadow: 0 4px 14px color-mix(in srgb, var(--hw-c) 16%, transparent); -webkit-tap-highlight-color: transparent; transition: transform .15s; }
+#habitCreateModal .hw-nav:active { transform: scale(.9); }
+#habitCreateModal .hw-nav .material-symbols-outlined { font-size: 22px; color: var(--hw-t) !important; }
+#habitCreateModal .hw-prog { flex: 1; display: flex; gap: 6px; }
+#habitCreateModal .hw-prog i { flex: 1; height: 5px; border-radius: 9px; background: color-mix(in srgb, var(--hw-c) 16%, transparent); position: relative; overflow: hidden; }
+#habitCreateModal .hw-prog i::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--hw-c); transform: scaleX(0); transform-origin: left; transition: transform .45s cubic-bezier(.2, .9, .25, 1), background .3s; }
+#habitCreateModal[data-step="1"] .hw-prog i:nth-child(1)::after,
+#habitCreateModal[data-step="2"] .hw-prog i:nth-child(-n+2)::after,
+#habitCreateModal[data-step="3"] .hw-prog i::after { transform: scaleX(1); }
+
+/* The live card */
+#habitCreateModal .hw-card { flex: none; position: relative; overflow: hidden; margin-top: 16px; padding: 16px; border-radius: 24px; color: var(--hw-ink) !important;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--hw-c) 86%, #fff), color-mix(in srgb, var(--hw-c) 84%, #000));
+  box-shadow: 0 18px 34px color-mix(in srgb, var(--hw-c) 34%, transparent), inset 0 1px 0 rgba(255, 255, 255, .25);
+  transition: box-shadow .35s; animation: hwCardIn .6s cubic-bezier(.34, 1.4, .64, 1) .08s both; }
+#habitCreateModal .hw-card::after { content: ""; position: absolute; right: -50px; top: -70px; width: 200px; height: 200px; border-radius: 50%; background: radial-gradient(rgba(255, 255, 255, .24), transparent 68%); pointer-events: none; }
+#habitCreateModal .hw-card.pop { animation: hwPop .45s cubic-bezier(.34, 1.56, .64, 1); }
+#habitCreateModal .hw-card :is(b, small, strong, span, p) { color: inherit !important; }
+#habitCreateModal .hw-card-row { display: flex; align-items: center; gap: 12px; position: relative; z-index: 1; }
+#habitCreateModal .hw-ico { width: 52px; height: 52px; flex: none; border-radius: 17px; display: grid; place-items: center; background: color-mix(in srgb, var(--hw-ink) 18%, transparent); box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 35%, transparent); }
+#habitCreateModal .hw-ico .material-symbols-outlined { font-size: 29px; }
+#habitCreateModal .hw-card-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+#habitCreateModal .hw-card-t b { font-size: 1.22rem; font-weight: 800; letter-spacing: -.01em; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#habitCreateModal .hw-card-t b.empty { opacity: .72; }
+#habitCreateModal .hw-card-t small { font-size: .8rem; font-weight: 650; opacity: .82; margin-top: 2px; }
+#habitCreateModal .hw-card-streak { flex: none; text-align: right; line-height: 1; }
+#habitCreateModal .hw-card-streak strong { display: flex; align-items: center; justify-content: flex-end; gap: 1px; font-size: 1.45rem; font-weight: 900; }
+#habitCreateModal .hw-card-streak strong .material-symbols-outlined { font-size: 20px; }
+#habitCreateModal .hw-card-streak small { font-size: .62rem; font-weight: 800; opacity: .78; text-transform: uppercase; letter-spacing: .08em; }
+#habitCreateModal .hw-card-note { position: relative; z-index: 1; margin: 10px 0 0; font-size: .82rem; font-weight: 600; opacity: .88; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#habitCreateModal .hw-week { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 14px; }
+#habitCreateModal .hw-day { height: 34px; border-radius: 11px; display: grid; place-items: center; font-size: .72rem; font-weight: 800; background: color-mix(in srgb, var(--hw-ink) 15%, transparent); transition: opacity .3s, background .3s; }
+#habitCreateModal .hw-card .hw-day.today { background: var(--hw-ink); color: var(--hw-c) !important; }
+#habitCreateModal .hw-day.off { opacity: .32; }
+
+/* Steps */
+#habitCreateModal .hw-steps { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; margin: 0 -20px; padding: 0 20px 18px; }
+#habitCreateModal .hw-step[hidden] { display: none; }
+#habitCreateModal .hw-step.in-next { animation: hwStepNext .4s cubic-bezier(.2, .9, .25, 1) both; }
+#habitCreateModal .hw-step.in-back { animation: hwStepBack .4s cubic-bezier(.2, .9, .25, 1) both; }
+#habitCreateModal .hw-kick { margin-top: 22px; font-size: .72rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--hw-t) !important; }
+#habitCreateModal .hw-h { margin: 6px 0 0; font-family: 'Fraunces', 'Playfair Display', Georgia, 'Times New Roman', serif; font-size: 1.95rem; font-weight: 800; line-height: 1.1; letter-spacing: -.01em; color: var(--font-color) !important; }
+#habitCreateModal .hw-p { margin: 6px 0 0; font-size: .93rem; font-weight: 600; color: var(--muted-color) !important; }
+#habitCreateModal .hw-input { display: block; width: 100%; margin-top: 18px; height: 60px; padding: 0 18px; border: 0; border-radius: 18px; outline: none; font: inherit; font-size: 1.15rem; font-weight: 700; color: var(--font-color); background: var(--hw-surface);
+  box-shadow: 0 0 0 2px var(--hw-c), 0 12px 26px color-mix(in srgb, var(--hw-c) 14%, transparent); -webkit-appearance: none; appearance: none; }
+#habitCreateModal .hw-input::placeholder { color: var(--muted-color); font-weight: 600; opacity: .8; }
+#habitCreateModal .hw-input.shake { animation: hwShake .4s; }
+#habitCreateModal .hw-note { height: 88px; margin-top: 0; padding: 14px 16px; font-size: 1rem; font-weight: 600; line-height: 1.4; resize: none; box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--hw-c) 30%, transparent); }
+#habitCreateModal .hw-note:focus { box-shadow: 0 0 0 2px var(--hw-c), 0 10px 22px color-mix(in srgb, var(--hw-c) 12%, transparent); }
+#habitCreateModal .hw-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+#habitCreateModal .hw-chip { display: inline-flex; align-items: center; gap: 7px; padding: 10px 14px; border: 0; border-radius: 999px; cursor: pointer; font: inherit; font-size: .88rem; font-weight: 700; color: var(--font-color); background: var(--hw-surface);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--border-color, #cbd5e1) 60%, transparent), 0 4px 12px rgba(15, 23, 42, .05); -webkit-tap-highlight-color: transparent; transition: transform .15s; }
+#habitCreateModal .hw-chip:active { transform: scale(.95); }
+#habitCreateModal .hw-chip .material-symbols-outlined { font-size: 19px; color: var(--hw-t) !important; }
+#habitCreateModal .hw-lbl { margin: 22px 2px 10px; font-size: .72rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--muted-color) !important; }
+#habitCreateModal .hw-lbl small { text-transform: none; letter-spacing: 0; font-weight: 600; color: var(--muted-color) !important; }
+#habitCreateModal .hw-hint { margin: -4px 2px 10px; font-size: .82rem; font-weight: 600; color: var(--muted-color) !important; }
+/* Icon and color pickers */
+#habitCreateModal .hw-icons { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 0; }
+#habitCreateModal .habit-icon-option { aspect-ratio: auto; height: 50px; border: 0; border-radius: 15px; background: var(--hw-surface); color: var(--font-color); box-shadow: 0 1px 0 color-mix(in srgb, var(--border-color, #cbd5e1) 55%, transparent); -webkit-tap-highlight-color: transparent; transition: transform .15s, background .2s, box-shadow .2s; }
+#habitCreateModal .habit-icon-option:active { transform: scale(.92); }
+#habitCreateModal .habit-icon-option .material-symbols-outlined { color: inherit !important; }
+#habitCreateModal .habit-icon-option.selected { background: var(--hw-c); color: var(--hw-ink); box-shadow: 0 8px 16px color-mix(in srgb, var(--hw-c) 36%, transparent); }
+#habitCreateModal .hw-colors { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 6px; margin: 0; }
+#habitCreateModal .habit-color-swatch { width: 32px; height: 32px; border: 0; transition: transform .2s, box-shadow .2s; }
+#habitCreateModal .habit-color-swatch.selected { transform: none; box-shadow: 0 0 0 3px var(--card-solid-color, #fff), 0 0 0 5.5px var(--hw-c); }
+#habitCreateModal .habit-color-none { border: 2px dashed color-mix(in srgb, var(--font-color) 28%, transparent); background: transparent; }
+#habitCreateModal .habit-color-none.selected { border-color: transparent; background: var(--hw-surface); }
+#habitCreateModal .habit-color-none .material-symbols-outlined { color: var(--hw-t) !important; font-size: 17px !important; }
+/* How often */
+#habitCreateModal .hw-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 15px; background: color-mix(in srgb, var(--font-color) 7%, transparent); }
+#habitCreateModal .hw-seg button { border: 0; padding: 11px 0; border-radius: 11px; background: transparent; cursor: pointer; font: inherit; font-size: .88rem; font-weight: 700; color: var(--muted-color); -webkit-tap-highlight-color: transparent; transition: background .2s, color .2s, box-shadow .2s; }
+#habitCreateModal .hw-seg button.on { background: var(--hw-surface); color: var(--hw-t); box-shadow: 0 2px 8px rgba(15, 23, 42, .1); }
+/* Partners */
+#habitCreateModal .habit-friend-chip { border: 0; border-radius: 16px; padding: 12px 14px; background: var(--hw-surface); box-shadow: 0 1px 0 color-mix(in srgb, var(--border-color, #cbd5e1) 55%, transparent); }
+#habitCreateModal .habit-friend-chip.selected { background: color-mix(in srgb, var(--hw-c) 12%, var(--hw-surface)); box-shadow: 0 0 0 2px var(--hw-c); }
+#habitCreateModal .habit-friend-chip .material-symbols-outlined { color: var(--hw-t) !important; }
+#habitCreateModal .hw-friends .study-board-empty { margin: 0; padding: 14px 16px; border-radius: 16px; background: color-mix(in srgb, var(--font-color) 5%, transparent); font-size: .88rem; font-weight: 600; color: var(--muted-color) !important; text-align: left; }
+/* Bottom button */
+#habitCreateModal .hw-foot { flex: none; display: flex; flex-direction: column; align-items: stretch; padding: 10px 0 calc(env(safe-area-inset-bottom, 0px) + 16px); }
+#habitCreateModal .hw-cta { height: 58px; border: 0; border-radius: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; font: inherit; font-size: 1.05rem; font-weight: 800;
+  background: var(--hw-c); color: var(--hw-ink); box-shadow: 0 16px 30px color-mix(in srgb, var(--hw-c) 32%, transparent), inset 0 1px 0 rgba(255, 255, 255, .25); -webkit-tap-highlight-color: transparent; transition: transform .15s, opacity .25s, background .3s; }
+#habitCreateModal .hw-cta :is(span) { color: inherit !important; }
+#habitCreateModal .hw-cta:active { transform: scale(.97); }
+#habitCreateModal .hw-cta.wait { opacity: .55; }
+#habitCreateModal .hw-cta:disabled { opacity: .6; }
+#habitCreateModal .hw-csv { margin-top: 12px; border: 0; background: none; cursor: pointer; font: inherit; font-size: .82rem; font-weight: 650; color: var(--muted-color); }
+#habitCreateModal .hw-csv[hidden] { display: none; }
+/* Short phones: a tighter card and heading so each step still fits. */
+@media (max-height: 700px) {
+  #habitCreateModal .hw-card { margin-top: 12px; padding: 13px 14px; }
+  #habitCreateModal .hw-week { margin-top: 10px; }
+  #habitCreateModal .hw-day { height: 28px; }
+  #habitCreateModal .hw-kick { margin-top: 16px; }
+  #habitCreateModal .hw-h { font-size: 1.65rem; }
+  #habitCreateModal .hw-lbl { margin-top: 16px; }
+  #habitCreateModal .habit-icon-option { height: 44px; }
+}
+@keyframes hwFade { from { background: rgba(15, 23, 42, 0); } }
+@keyframes hwFadeOut { to { background: rgba(15, 23, 42, 0); } }
+@keyframes hwUp { from { transform: translateY(100%); } }
+@keyframes hwDown { to { transform: translateY(100%); } }
+@keyframes hwCardIn { from { opacity: 0; transform: translateY(14px) scale(.96); } }
+@keyframes hwPop { 0% { transform: scale(1); } 40% { transform: scale(1.025); } 100% { transform: scale(1); } }
+@keyframes hwStepNext { from { opacity: 0; transform: translateX(30px); } }
+@keyframes hwStepBack { from { opacity: 0; transform: translateX(-30px); } }
+@keyframes hwShake { 0%, 100% { transform: none; } 20% { transform: translateX(-7px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(2px); } }
+@media (prefers-reduced-motion: reduce) {
+  #habitCreateModal, #habitCreateModal * { animation: none !important; transition: none !important; }
+}
+:is(html.is-dark, html[data-skin="chalkboard"], html[data-skin="terminal"]) #habitCreateModal .hw-seg button.on { background: color-mix(in srgb, var(--hw-c) 26%, var(--hw-surface)); color: #fff; box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--hw-c) 60%, transparent); }
