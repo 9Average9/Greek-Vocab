@@ -541,7 +541,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.711";
+const APP_VERSION = "3.0.712";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -564,6 +564,10 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.712 — Cleaner Habits header</div>
+<ul>
+<li>Habits: the top now shows just the word Habits over the picture. The bottom bar is gone from this page; a white Home button sits at the top left like in Rhēma, and gets a small frosted circle once you scroll down.</li>
+</ul>
 <div class="un-version-label">v3.0.711 — New Habit Builder look</div>
 <ul>
 <li>Habit Builder has a new look: a full-width picture across the top, colored cards for each habit with a big streak number, day tiles for the week, and a wide Complete Today button. Everything that was on the page is still there.</li>

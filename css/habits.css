@@ -9,7 +9,7 @@
 .hb-hero {
   position: relative; overflow: hidden;
   height: calc(env(safe-area-inset-top, 0px) + 250px);
-  margin-bottom: -50px;
+  margin-bottom: -44px;
 }
 .hb-hero-img {
   position: absolute; inset: 0; width: 100%; height: 100%;
@@ -21,13 +21,7 @@
 :is(html.is-dark, html[data-skin="chalkboard"], html[data-skin="terminal"]) .hb-hero-img { filter: brightness(.86) saturate(.95); }
 
 .hb-head { position: relative; z-index: 1; padding: 0 18px 14px; color: var(--font-color); }
-.hb-kicker {
-  display: block; font-size: .7rem; font-weight: 900; letter-spacing: .12em; text-transform: uppercase;
-  color: color-mix(in srgb, var(--secondary-color) 78%, #000);
-}
-:is(html.is-dark, html[data-skin="chalkboard"], html[data-skin="terminal"]) .hb-kicker { color: color-mix(in srgb, var(--secondary-color) 45%, #fff); }
 .hb-head h1 { margin: 2px 0 0; font-size: 2rem; font-weight: 900; line-height: 1.05; color: var(--font-color); }
-.hb-head p { margin: 6px 0 0; font-size: .84rem; line-height: 1.4; font-weight: 600; color: var(--muted-color); max-width: 330px; }
 
 .hb-body { padding: 0 16px; color: var(--font-color); }
 .hb-body *, .hb-card * { box-sizing: border-box; }
@@ -170,9 +164,35 @@ button.hb-chip { cursor: pointer; }
 :is(#habitsPage, #friendHabitsModal) :is(.hb-act, .hb-done, .hb-ib, .hb-chip, .hb-catch, .hb-tab) :is(strong, small, span) { color: inherit !important; }
 :is(#habitsPage, #friendHabitsModal) .hb-chip.gold .material-symbols-outlined { color: #c48a06 !important; }
 :is(#habitsPage, #friendHabitsModal) .hb-big strong .material-symbols-outlined { color: #ea7a12 !important; }
-:is(html.is-dark, html[data-skin="chalkboard"], html[data-skin="terminal"]) #habitsPage .hb-kicker { color: color-mix(in srgb, var(--secondary-color) 45%, #fff) !important; }
-:is(html.is-dark, html[data-skin="chalkboard"], html[data-skin="terminal"]) #habitsPage .hb-head p,
 :is(html.is-dark, html[data-skin="chalkboard"], html[data-skin="terminal"]) :is(#habitsPage, #friendHabitsModal) :is(.hb-name small, .hb-big small, .hb-stat > span:last-child) { color: var(--muted-color) !important; }
 :is(html.is-dark, html[data-skin="chalkboard"], html[data-skin="terminal"]) :is(#habitsPage, #friendHabitsModal) .hb-big strong { color: color-mix(in srgb, var(--c) 55%, #fff) !important; }
 :is(html.is-dark, html[data-skin="chalkboard"], html[data-skin="terminal"]) #habitsPage .hb-stat > .material-symbols-outlined { color: var(--c) !important; }
 :is(html.is-dark, html[data-skin="chalkboard"], html[data-skin="terminal"]) :is(#habitsPage, #friendHabitsModal) .hb-ico .material-symbols-outlined { color: color-mix(in srgb, var(--c) 55%, #fff) !important; }
+
+/* Home: a bare white icon over the picture (like the reader's), top left. */
+#habitsPage { position: relative; }
+#habitsPage .hb-home {
+  position: absolute; z-index: 20; top: calc(env(safe-area-inset-top, 0px) + 8px); left: 10px;
+  width: 42px; height: 42px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; box-shadow: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: background .25s ease, box-shadow .25s ease, transform .2s cubic-bezier(.34, 1.56, .64, 1);
+}
+#habitsPage .hb-home .material-symbols-outlined {
+  font-size: 27px; color: #fff !important; font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .45)); transition: color .25s ease, filter .25s ease;
+}
+#habitsPage .hb-home:active { transform: scale(.9); background: rgba(255, 255, 255, .22); }
+/* Scrolled past the picture: a small frosted circle in the page colors. */
+#habitsPage.hb-scrolled .hb-home {
+  background: color-mix(in srgb, var(--card-solid-color) 82%, transparent);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4); backdrop-filter: blur(12px) saturate(1.4);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, .14), 0 0 0 1px color-mix(in srgb, var(--font-color) 8%, transparent);
+}
+#habitsPage.hb-scrolled .hb-home .material-symbols-outlined { color: var(--secondary-color) !important; filter: none; }
+:is(html.is-dark, html[data-skin="chalkboard"], html[data-skin="terminal"]) #habitsPage.hb-scrolled .hb-home .material-symbols-outlined { color: color-mix(in srgb, var(--secondary-color) 50%, #fff) !important; }
+/* A soft shade along the top of the picture keeps the icon and the clock readable. */
+.hb-hero::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: calc(env(safe-area-inset-top, 0px) + 70px); pointer-events: none;
+  background: linear-gradient(180deg, rgba(12, 18, 40, .32), transparent);
+}
+.hb-head h1 { font-size: 2.2rem; letter-spacing: -.01em; }
