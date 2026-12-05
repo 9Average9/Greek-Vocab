@@ -880,13 +880,24 @@ async function deleteEncouragementMsg(uid, msgId) {
   } catch (e) { console.warn("deleteEncouragementMsg:", e); }
 }
 
+// Mark inbox messages read (opening the inbox). Best-effort.
+async function markEncouragementMsgsRead(uid, ids = []) {
+  try {
+    const batch = writeBatch(db);
+    ids.slice(0, 450).forEach(id => batch.update(doc(db, "encouragements", uid, "messages", id), { read: true }));
+    await batch.commit();
+  } catch (e) { console.warn("markEncouragementMsgsRead:", e); }
+}
+
 // Generic push notification writer — triggers the Cloud Function onEncouragementCreated.
 // Pass dedupeKey to use a fixed document ID (setDoc) so a second write for the same
 // event is an update (onUpdate), not a create (onCreate), and the Cloud Function won't
 // fire a second time. Leave dedupeKey null for one-off messages that use addDoc.
 async function fcmSendPushNotification(toUid, type, fromName, fromUid, extra = {}, dedupeKey = null) {
   try {
-    const data = { type, fromName, fromUid, processed: false, createdAt: serverTimestamp(), ...extra };
+    // read: the inbox badge counts unread messages. A friend request's message
+    // is only its push (the request itself is on the user doc), so it starts read.
+    const data = { type, fromName, fromUid, processed: false, read: type === "friendRequest", createdAt: serverTimestamp(), createdAtMs: Date.now(), ...extra };
     if (dedupeKey) {
       await setDoc(doc(db, "encouragements", toUid, "messages", dedupeKey), data);
     } else {
@@ -1477,8 +1488,8 @@ async function deleteCommunityPost(postId, uid) {
 
 // Listen for incoming encouragement messages (for in-app notifications)
 function listenEncouragements(uid, callback) {
-  // No orderBy — avoids needing a composite index; sort client-side
-  const q = query(collection(db, "encouragements", uid, "messages"), limit(40));
+  // Newest first (a single-field index, made automatically).
+  const q = query(collection(db, "encouragements", uid, "messages"), orderBy("createdAt", "desc"), limit(60));
   return onSnapshot(q, snap => {
     const msgs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     msgs.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
@@ -1488,7 +1499,7 @@ function listenEncouragements(uid, callback) {
 
 async function getEncouragementMessages(uid) {
   try {
-    const q = query(collection(db, "encouragements", uid, "messages"), limit(40));
+    const q = query(collection(db, "encouragements", uid, "messages"), orderBy("createdAt", "desc"), limit(60));
     const snap = await getDocs(q);
     const msgs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     msgs.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
@@ -1573,8 +1584,11 @@ async function notifyHabitPartners(uid, friendUids = [], type, habitId, habitNam
     .map(friendUid => {
       // Deterministic doc ID ensures only one Cloud Function onCreate fires per
       // (habit, date, recipient) regardless of how many times the entry is written.
-      const dedupeKey = `habit_${habitId}_${date}_${friendUid}`;
-      return fcmSendPushNotification(friendUid, type, fromName, uid, { habitId, habitName }, dedupeKey);
+      // Partner invites have no date: one per (habit, partner).
+      const dedupeKey = date
+        ? `habit_${habitId}_${date}_${type}_${friendUid}`
+        : `habit_${habitId}_partner_${friendUid}`;
+      return fcmSendPushNotification(friendUid, type, fromName, uid, { habitId, habitName, ...(date ? { date } : {}) }, dedupeKey);
     }));
 }
 
@@ -1925,6 +1939,7 @@ window.Studies = {
   inviteCollab: studyInviteCollab, selfApproveInvite: studySelfApproveInvite,
   copy: studyCopy, delete: studyDeletePermanent, markHome: studyMarkHome, mergeInto: studyMergeInto, listenEncouragements, getEncouragementMessages,
   deleteMsg: deleteEncouragementMsg,
+  markMsgsRead: markEncouragementMsgsRead,
   getMemberNames: studyGetMemberNames
 };
 

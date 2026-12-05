@@ -345,9 +345,6 @@ window.checkMemorizationThirdDrop = checkMemorizationThirdDrop;
 window.shuffleMemorizationScramble = shuffleMemorizationScramble;
 window.checkMemorizationScramble = checkMemorizationScramble;
 window.memFixGroup = memFixGroup;
-let _calViewYear = new Date().getFullYear();
-let _calViewMonth = new Date().getMonth();
-let _calGCalLinked = localStorage.getItem('calGCalConnected') === '1';
 
 const learnCard = document.getElementById("learnCard");
 
@@ -541,7 +538,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.716";
+const APP_VERSION = "3.0.717";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -564,6 +561,15 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.717 — Notifications that work</div>
+<ul>
+<li><strong>Calendar removed</strong> &mdash; The Home calendar button and the group calendar are gone. Study reminders are still in You &rarr; Reminders.</li>
+<li><strong>Every notification shows up</strong> &mdash; Friends accepting your request, habit partners, finished habits, cheers and encouragements now all appear in Notifications, not just as a push. Each one has a button to answer: Accept, Join, Approve, Cheer them on, Encourage back, or View profile.</li>
+<li><strong>Tapping a push opens the right place</strong> &mdash; Even when Rhēma is already open, tapping a notification brings it forward at the right spot instead of reloading.</li>
+<li><strong>Correct badge</strong> &mdash; The number on the bell and on the app icon counts what&rsquo;s new plus anything waiting for your answer, and clears when you open Notifications.</li>
+<li><strong>Pushes keep arriving</strong> &mdash; Turning off study reminders no longer turns off every notification, and signing out stops this phone getting that account&rsquo;s pushes.</li>
+<li><strong>Turn on notifications</strong> &mdash; If they&rsquo;re off, Notifications shows how to turn them on.</li>
+</ul>
 <div class="un-version-label">v3.0.716 — New habit: three steps with a live card</div>
 <ul>
 <li>Creating a habit is now three short steps: name it, make it yours, then when and who. Your habit card sits at the top and changes as you answer, showing the name, icon, color, how often, and your note.</li><li>Quick picks like Bible reading, Prayer and Memorize a verse fill in the name and icon in one tap.</li>
@@ -3832,9 +3838,6 @@ window.__onAuthStateReady = async (user) => {
     await _loadMyStudies();
     _startHabitsListener();
     _startEncouragementListener(user.uid);
-    _startCalendarListener(user.uid);
-    setTimeout(() => _checkEventReminders(), 5000);
-    setTimeout(() => _tryGCalSilentRefresh(), 2000);
     // If friends modal was opened while auth was still loading, populate it now
     if (document.getElementById("friendsModal")?.classList.contains("open")) {
       switchFriendsTab(_friendsTab);
@@ -3887,7 +3890,6 @@ window.__onAuthStateReady = async (user) => {
 
     _unsubUserDoc?.();
     _unsubUserDoc = window.Auth.listenUserDoc(user.uid, (data) => {
-      const prevOut  = [...friendRequestsOut];
       const prevList = [...friendsList];
       friendsList        = data.friends           || [];
       friendRequestsIn   = data.friendRequestsIn  || [];
@@ -3899,43 +3901,9 @@ window.__onAuthStateReady = async (user) => {
         _startCommunityPosts();
       }
 
-      // Detect accepted requests: uid left requestsOut AND is now in friends
-      const newlyAccepted = prevOut.filter(uid =>
-        !friendRequestsOut.includes(uid) && friendsList.includes(uid)
-      );
-
       updateFriendsBadge();
-
-      // Rebuild incoming-request notif items, preserving accepted notifications
-      const incomingItems = (friendRequestsIn || []).map(uid => ({
-        id: 'fr_' + uid, type: 'friend_request', requesterUid: uid,
-        requesterName: _notifItems.find(n => n.id === 'fr_' + uid)?.requesterName || 'Someone',
-        read: _notifItems.find(n => n.id === 'fr_' + uid)?.read || false
-      }));
-      const incomingIds = new Set(incomingItems.map(n => n.id));
-      const preservedIncoming = _notifItems.filter(n =>
-        n.type === 'friend_request' && !incomingIds.has(n.id)
-      );
-      // Keep existing accepted notifications that haven't been read/dismissed
-      const existingAccepted = _notifItems.filter(n => n.type === 'friend_accepted');
-      // Add newly detected accepted requests
-      newlyAccepted.forEach(uid => {
-        if (!existingAccepted.find(n => n.requesterUid === uid)) {
-          const item = { id: 'fa_' + uid, type: 'friend_accepted', requesterUid: uid, requesterName: 'Someone', read: false };
-          existingAccepted.push(item);
-          // Look up their name async and update the item in place
-          window.Friends?.getUser(uid).then(u => {
-            item.requesterName = u?.displayName || u?.username || 'Someone';
-          }).catch(() => {});
-        }
-      });
-      const studyItems = _notifItems.filter(n =>
-        n.type === 'collab_request' ||
-        n.type === 'collab_approved' ||
-        n.type === 'study_invite'
-      );
-      _notifItems = [...incomingItems, ...preservedIncoming, ...existingAccepted, ...studyItems];
-      _updateNotifBadge();
+      // Incoming requests are part of the inbox (and its badge).
+      _inboxRefresh();
       const modal = document.getElementById("friendsModal");
       if (modal?.classList.contains("open")) {
         if (_friendsTab === "friends") renderFriendsList();
@@ -3976,6 +3944,7 @@ window.__onAuthStateReady = async (user) => {
   } else {
     _unsubUserDoc?.();
     _unsubUserDoc = null;
+    _inboxStop();
     if (_communityPostsUnsub) { _communityPostsUnsub(); _communityPostsUnsub = null; }
     _communityPosts = [];
     if (_merciesUnsub) { _merciesUnsub(); _merciesUnsub = null; }
@@ -4022,6 +3991,7 @@ document.addEventListener("DOMContentLoaded", () => {
   registerServiceWorker();
   _launchFastIntoRhema();
   initFCMForeground();
+  initNotificationRouting();
 
   // Detect if Material Symbols font failed to load (e.g., offline on first launch)
   // and hide icon ligature text so the UI doesn't show raw icon names
@@ -4063,38 +4033,11 @@ document.addEventListener("DOMContentLoaded", () => {
   // Firebase, and ignore deep links into the rest of the app.
   if (_guestMode) _guestEnsureRhema();
   const openParam = _guestMode ? null : new URLSearchParams(location.search).get('open');
-  if (openParam === 'mercies') {
-    setTimeout(async () => {
-      showNavPage('mercies');
-      const friendUid = new URLSearchParams(location.search).get('friend');
-      if (friendUid) {
-        const friend = await window.Friends?.getUser?.(friendUid).catch(() => null);
-        const friendName = friend?.displayName || friend?.username || 'your friend';
-        savePendingMercyFriendEncouragement(friendUid, friendName);
-        openPendingMercyFriendEncouragement();
-      }
-    }, 900);
-  }
-  if (openParam === 'habits') {
-    setTimeout(() => showNavPage('habits'), 900);
-  }
-  if (openParam === 'reading-plan') {
-    // The daily reminder: open today's reading itself when there's one to read.
-    setTimeout(() => {
-      const plan = rpActivePlan();
-      const st = plan ? _rpPlanStatus(plan) : null;
-      if (st && st.next && st.next.date <= st.today) rpStartReading();
-      else openReadingPlanPage(plan ? 'today' : undefined);
-    }, 900);
-  }
-  if (openParam === 'calendar') {
-    setTimeout(() => handleCalendarNotificationOpen(), 900);
-  }
-  if (openParam === 'interp') {
-    const q = new URLSearchParams(location.search);
-    const sel = { book: q.get('b'), chapter: q.get('c'), startVerse: q.get('s'), endVerse: q.get('e') || q.get('s') };
+  if (openParam) {
+    const openParams = new URLSearchParams(location.search);
+    // Drop the query so a reload doesn't open it again.
     try { history.replaceState(null, '', location.pathname); } catch (e) {}
-    setTimeout(() => rhemaOpenInterpretationsAt(sel), 900);
+    rhemaOpenFromParams(openParams, 900);
   }
   if (window.__pendingAuthResolved) setAppLaunchText('Finishing setup');
 
@@ -4106,7 +4049,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
 document.addEventListener("DOMContentLoaded", () => {
   updateLessonCompletionUI();
-  _syncGCalProfileStatusFromStorage();
   _bindHomeLaunchFeedback();
 
   REQUIRED_LESSONS.forEach(lessonId => {

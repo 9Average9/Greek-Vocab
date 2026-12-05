@@ -174,8 +174,8 @@ async function disableReminders() {
   if (!user) return;
   if (!confirm("Disable Greek study reminders?")) return;
 
-  const token = localStorage.getItem("fcmToken");
-  if (token) await window.FCM?.removeToken(user.uid, token);
+  // Only the study reminder stops; this phone stays registered so friends'
+  // notifications and other reminders still arrive.
   await window.FCM?.disableReminder(user.uid);
 
   localStorage.setItem("reminderEnabled", "false");

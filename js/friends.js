@@ -71,9 +71,6 @@ function switchFriendsTab(tab) {
   if (tab === "friends")  renderFriendsList();
   if (tab === "find")     renderFindFriends(_browseSearch);
   if (tab === "requests") {
-    // Mark friend request notifs as read so the What's Going On dot clears
-    _notifItems = _notifItems.map(n => n.type === 'friend_request' ? { ...n, read: true } : n);
-    _updateNotifBadge();
     renderFriendRequests();
   }
 }
@@ -211,7 +208,7 @@ async function showFriendSheet(uid) {
   const friendName = u.displayName || u.username || "your friend";
   let actHTML = "";
   if (status === "friend") {
-    actHTML = `<button class="fr-sheet-btn fr-sheet-encourage" onclick="sendEncouragementToFriend('${uid}', '${friendName.replace(/'/g, "\\'")}')"><span class="material-symbols-outlined">notifications_active</span> Encourage to Study</button>
+    actHTML = `<button class="fr-sheet-btn fr-sheet-encourage" onclick="sendEncouragementToFriend('${uid}', this.dataset.name)" data-name="${_frEsc(friendName)}"><span class="material-symbols-outlined">notifications_active</span> Encourage to Study</button>
                <button class="fr-sheet-btn fr-sheet-remove" onclick="removeFriendAction('${uid}');closeFriendSheet()">Remove Friend</button>`;
   } else if (status === "outgoing") {
     actHTML = `<button class="fr-sheet-btn fr-sheet-pending" disabled>Request Sent</button>
@@ -283,8 +280,7 @@ async function acceptRequestAction(uid) {
   _syncFriendRequestNotifs();
   const ok = await window.Friends.acceptRequest(me.uid, uid, myName);
   if (ok) {
-    _notifItems = _notifItems.filter(n => n.id !== 'fr_' + uid);
-    _updateNotifBadge();
+    _inboxRefresh();
   } else {
     // Rollback on failure
     friendRequestsIn = [...new Set([...friendRequestsIn, uid])];
@@ -302,7 +298,6 @@ async function declineRequestAction(uid) {
   if (!me) return;
   if (await window.Friends.declineRequest(me.uid, uid)) {
     friendRequestsIn = friendRequestsIn.filter(id => id !== uid);
-    _notifItems = _notifItems.filter(n => n.id !== 'fr_' + uid);
     updateFriendsBadge();
     _syncFriendRequestNotifs();
     renderFriendRequests();
