@@ -2526,10 +2526,16 @@ async function fcmSendTestPush(kind, delaySec = 0) {
   }
 }
 
-// Test tool: an inbox notification from "Test Friend" to myself. It goes
-// through the real path (inbox + push + app badge) and is marked test: true.
-function fcmSendInboxTest(uid, type, extra = {}) {
-  return fcmSendPushNotification(uid, type, "Test Friend", uid, { test: true, ...extra });
+// Test tool: an inbox notification from "Test Friend" to myself. The server
+// waits (if asked), then writes it, so it goes through the real path (inbox +
+// push + app badge). Marked test: true.
+async function fcmSendInboxTest(type, extra = {}, delaySec = 0) {
+  try {
+    return (await httpsCallable(functionsApp, "sendTestPush")({ kind: "inbox", type, extra, delaySec })).data || null;
+  } catch (e) {
+    console.warn("fcmSendInboxTest:", e);
+    return null;
+  }
 }
 
 window.FCM = {
