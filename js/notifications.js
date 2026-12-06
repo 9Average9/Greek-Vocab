@@ -766,18 +766,17 @@ async function notifTestSend(id, btn) {
     btn.querySelector('.nt-send').innerHTML = `<span class="material-symbols-outlined">${icon}</span>`;
   };
   mark('hourglass_top', 'nt-busy');
-  let ok;
-  if (t.push) {
-    const res = await window.FCM?.sendTestPush?.(t.id, delaySec);
-    ok = !!res;
-    if (res && !res.sent) { mark('error', 'nt-bad'); _showStudyToast('No phone is set up for notifications on this account yet'); return; }
-  } else {
-    ok = await window.FCM?.sendInboxTest?.(me.uid, t.type || t.id, { ...(t.extra ? t.extra() : {}), ...(delaySec ? { testDelaySec: delaySec } : {}) });
-  }
-  if (!ok) { mark('error', 'nt-bad'); _showStudyToast('Could not send. Try again.'); return; }
+  // The server does the waiting, so it still arrives if you leave the app.
+  if (delaySec) _showStudyToast(t.id === 'habitSkipped'
+    ? 'Arrives in your Inbox in about 8 seconds (no push for this one)'
+    : 'Arrives in about 8 seconds. Lock your phone or leave the app now.');
+  const res = t.push
+    ? await window.FCM?.sendTestPush?.(t.id, delaySec)
+    : await window.FCM?.sendInboxTest?.(t.type || t.id, t.extra ? t.extra() : {}, delaySec);
+  if (!res) { mark('error', 'nt-bad'); _showStudyToast('Could not send. Try again.'); return; }
+  if (t.push && !res.sent) { mark('error', 'nt-bad'); _showStudyToast('No phone is set up for notifications on this account yet'); return; }
   mark('check_circle', 'nt-ok');
-  _showStudyToast(t.id === 'habitSkipped' ? 'Sent to your Inbox (no push for this one)'
-    : delaySec ? 'Sending in about 8 seconds. Lock your phone or leave the app to see it.' : 'Sent');
+  if (!delaySec) _showStudyToast(t.id === 'habitSkipped' ? 'Sent to your Inbox (no push for this one)' : 'Sent');
   setTimeout(() => mark('send'), 6000);
 }
 

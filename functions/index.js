@@ -1310,11 +1310,6 @@ exports.onEncouragementCreated = functions.firestore
     const tokens = userData.fcmTokens || [];
     if (!tokens.length) { await done(); return null; }
 
-    // The test tool can ask for a short wait, so there's time to leave the app
-    // and see the banner the way it arrives from a real friend.
-    if (msg.test && msg.testDelaySec) {
-      await new Promise(r => setTimeout(r, Math.min(10, Math.max(0, Number(msg.testDelaySec) || 0)) * 1000));
-    }
     await purgeOldInbox(targetUid);
     const badge = await inboxBadgeCount(targetUid, userData);
     const result = await sendToUserTokens(userSnap.ref, tokens, {
@@ -2717,19 +2712,47 @@ exports.challengeMyTheology = functions
     return { id: saved.id, ...doc, createdAt: Date.now() };
   });
 
-// Test tool (You → Test notifications): sends one of the app's own reminder
-// pushes to the caller's own phones only, with the same wording as the real one.
+// Test tool (You → Test notifications), always to the caller's own account:
+// an inbox notification from "Test Friend", or one of the app's own reminder
+// pushes with the same wording as the real one.
 const TEST_PUSH_KINDS = new Set(["studyReminder", "habitReminder", "readingPlan", "interpretations"]);
+const TEST_INBOX_TYPES = new Set([
+  "friendRequest", "friendAccepted", "encouragement", "habitCompleted", "habitEncouragement",
+  "habitAccountabilityAdded", "habitSkipped", "studyInvite", "studyCollabRequest", "studyCollabApproved",
+  "communityPost", "postReaction", "postComment", "postPrayer", "mercyPostedTagged", "mercyComment"
+]);
+const TEST_INBOX_FIELDS = ["habitId", "habitName", "reason", "date", "sentOn", "studyId", "studyName", "postKind", "postTitle", "emoji"];
 exports.sendTestPush = functions.https.onCall(async (data, context) => {
   const uid = context.auth && context.auth.uid;
   if (!uid) throw new functions.https.HttpsError("unauthenticated", "Sign in first.");
   const kind = String((data && data.kind) || "");
+  const delay = Math.min(10, Math.max(0, Number(data && data.delaySec) || 0));
+
+  // Inbox kinds: wait here first, then write the message into the caller's own
+  // inbox, so the Inbox row, the app-icon number and the push (sent by
+  // onEncouragementCreated) all arrive after the wait, like a real one.
+  if (kind === "inbox") {
+    const type = String((data && data.type) || "");
+    if (!TEST_INBOX_TYPES.has(type)) throw new functions.https.HttpsError("invalid-argument", "Unknown test.");
+    const extra = {};
+    const src = (data && data.extra) || {};
+    for (const k of TEST_INBOX_FIELDS) {
+      if (typeof src[k] === "string" && src[k].length <= 120) extra[k] = src[k];
+    }
+    if (delay) await new Promise(r => setTimeout(r, delay * 1000));
+    await db.collection("encouragements").doc(uid).collection("messages").add({
+      ...extra, type, fromName: "Test Friend", fromUid: uid, test: true, processed: false,
+      read: type === "friendRequest" || type === "habitSkipped",
+      createdAt: FieldValue.serverTimestamp(), createdAtMs: Date.now()
+    });
+    return { sent: 1 };
+  }
+
   if (!TEST_PUSH_KINDS.has(kind)) throw new functions.https.HttpsError("invalid-argument", "Unknown test.");
   const userRef = db.collection("users").doc(uid);
   const snap = await userRef.get();
   const tokens = (snap.exists && snap.data().fcmTokens) || [];
   if (!tokens.length) return { sent: 0, reason: "noTokens" };
-  const delay = Math.min(10, Math.max(0, Number(data && data.delaySec) || 0));
   if (delay) await new Promise(r => setTimeout(r, delay * 1000));
   let copy, open = "";
   if (kind === "studyReminder") copy = STUDY_REMINDER_COPY;

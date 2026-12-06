@@ -538,7 +538,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.721";
+const APP_VERSION = "3.0.722";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -561,6 +561,10 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.722 — Test notifications wait properly</div>
+<ul>
+<li>Test notifications: with Wait 8 seconds on, the whole notification (banner, Inbox and app-icon number) now arrives after the wait</li>
+</ul>
 <div class="un-version-label">v3.0.721 — Test notifications</div>
 <ul>
 <li>New hidden tool to send yourself a test of every kind of notification, from a pretend "Test Friend", to check the banner, Inbox and app-icon number</li>
