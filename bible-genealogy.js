@@ -1569,6 +1569,7 @@
   // Home button instead of the X (which stays for every other way in).
   function openMap(focusPersonId, opts) {
     var fromHome = !!(opts && opts.fromHome);
+    var launcher = (opts && opts.launcher) || null;
     injectStyles();
     var existing = document.getElementById('bibleGenealogyOverlay');
     if (existing) existing.remove();
@@ -1594,6 +1595,9 @@
       + '<div class="rgen-scroll" id="rgenScroll">' + treeHtml() + '</div>';
     document.body.appendChild(ov);
     document.body.style.overflow = 'hidden';
+    // Grow out of the tile it was opened from, like every other tool.
+    ov._launcher = launcher;
+    if (launcher && typeof _appOverlayExpand === 'function') _appOverlayExpand(ov, launcher);
     // Scrollspy: keep the nav chip for the era you're looking at highlighted.
     var scroll = ov.querySelector('#rgenScroll');
     var spyScheduled = false;
@@ -1720,10 +1724,16 @@
     if (clear) clear.classList.remove('show');
   }
 
-  function closeMap() {
+  // noFold: leaving for the reader, so skip folding into a tile.
+  function closeMap(noFold) {
     var ov = document.getElementById('bibleGenealogyOverlay');
     if (!ov) return;
     if (ov._key) document.removeEventListener('keydown', ov._key);
+    var rect = (noFold !== true && ov._launcher && typeof _appToolCloseRect === 'function') ? _appToolCloseRect('bibleGenealogyOverlay', ov._launcher) : null;
+    if (rect && _appOverlayCollapse(ov, rect, function () { ov.remove(); })) {
+      document.body.style.overflow = '';
+      return;
+    }
     ov.classList.remove('open');
     document.body.style.overflow = '';
     setTimeout(function () { ov.remove(); }, 300);
@@ -1851,7 +1861,7 @@
     if (!m) return;
     var book = m[1], chapter = String(m[2]), verse = String(m[3]);
     closeSheet();
-    closeMap();
+    closeMap(true);
     // Same path Sermon Notes uses: make sure the Rhema reader is open, then
     // set the verse (snSetRhemaVerse jumps without polluting the trail;
     // jumpToRhemaVerse is the fallback).
@@ -1918,6 +1928,7 @@
 
   // Global helpers the reader / home tile call by name.
   window.openGenealogyMap = function (id) { openMap(id); };
-  window.openGenealogyFromHome = function () { openMap(null, { fromHome: true }); };
+  window.openGenealogyFromHome = function (launcher) { openMap(null, { fromHome: true, launcher: launcher }); };
+  window.openGenealogyFromTile = function (launcher) { openMap(null, { launcher: launcher }); };
   window.openGenealogyForVerse = openForVerse;
 })();

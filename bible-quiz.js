@@ -158,6 +158,7 @@
 
   /* ───────── Page shell ───────── */
   let page = null;
+  let launcherEl = null; // the tile the quiz grew out of (Home or All Tools)
   function buildShell() {
     if (page) return;
     page = el('section', { class: 'bq-hidden', id: 'bibleQuizPage' });
@@ -180,15 +181,19 @@
 
   window.openBibleQuiz = function (launcher) {
     buildShell();
+    launcherEl = launcher || null;
+    const grow = () => { if (typeof _appOverlayExpand === 'function') _appOverlayExpand(page, launcher); };
     // Already mid-flight in this context (feature was just hidden, not closed)
     // — re-reveal whatever's on screen instead of resetting to home.
     if (genInFlight || (quiz && (view === 'quiz' || view === 'loading'))) {
       page.classList.remove('bq-hidden');
+      grow();
       requestAnimationFrame(() => page.classList.add('bq-open'));
       return;
     }
     store = loadStore();
     page.classList.remove('bq-hidden');
+    grow();
     requestAnimationFrame(() => page.classList.add('bq-open'));
     // A persisted, recent, unfinished session? Resume it. Otherwise go home.
     const a = store.active;
@@ -199,6 +204,12 @@
 
   function closeFeature() {
     if (!page) return;
+    // Fold back into a tile you can see (the one it opened from, or its Home tile).
+    const rect = typeof _appToolCloseRect === 'function' ? _appToolCloseRect('bibleQuizPage', launcherEl) : null;
+    if (rect && _appOverlayCollapse(page, rect, () => { page.classList.remove('bq-open'); page.classList.add('bq-hidden'); })) {
+      if (typeof window.showBottomNav === 'function') window.showBottomNav();
+      return;
+    }
     page.classList.remove('bq-open');
     setTimeout(() => page && page.classList.add('bq-hidden'), 280);
     if (typeof window.showBottomNav === 'function') window.showBottomNav();
@@ -207,7 +218,10 @@
   // The quiz's own Home button: close the quiz and land on the app's Home.
   function goAppHome() {
     const cur = document.querySelector('.screen.active');
-    if (cur && cur.id !== 'homeScreen' && typeof window.showNavPage === 'function') window.showNavPage('home');
+    if (cur && cur.id !== 'homeScreen') {
+      if (typeof _appShowHomeInstant === 'function') _appShowHomeInstant();
+      else if (typeof window.showNavPage === 'function') window.showNavPage('home');
+    }
     closeFeature();
   }
 

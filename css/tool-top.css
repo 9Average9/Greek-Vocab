@@ -128,3 +128,28 @@ html body .rgen-topbar.tool-top .rgen-x { margin-left: auto; }
 }
 html body .tool-top .home-ic,
 #allToolsPage .at-icon-btn .home-ic { width: 26px; height: 26px; stroke-width: 1.75; }
+
+/* ── Tool open/close motion for the full-screen overlays ──
+   Bible Quiz, Sermon Notes and the Family Tree grow out of the tile they were
+   opened from and fold back into it, exactly like the screen tools
+   (appShellExpand / appShellCollapse in style.css), with the same thin
+   theme-colored ring. Their own fade and rise are switched off while it runs. */
+html body .app-ov-expanding {
+  animation: appShellExpand .46s cubic-bezier(.4, 0, .2, 1) both !important;
+  transform: none !important;
+  transition: none !important;
+  contain: paint;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--secondary-color) 50%, transparent);
+}
+html body .app-ov-collapsing {
+  animation: appShellCollapse .42s cubic-bezier(.4, 0, .2, 1) forwards !important;
+  transform: none !important;
+  transition: none !important;
+  pointer-events: none;
+  contain: paint;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--secondary-color) 50%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  html body .app-ov-expanding,
+  html body .app-ov-collapsing { animation: none !important; }
+}
