@@ -1565,7 +1565,10 @@
 
   var _openPersonAfterMount = null;
 
-  function openMap(focusPersonId) {
+  // opts.fromHome: opened from the Home screen tile, so the top-left shows a
+  // Home button instead of the X (which stays for every other way in).
+  function openMap(focusPersonId, opts) {
+    var fromHome = !!(opts && opts.fromHome);
     injectStyles();
     var existing = document.getElementById('bibleGenealogyOverlay');
     if (existing) existing.remove();
@@ -1574,9 +1577,10 @@
     ov.id = 'bibleGenealogyOverlay';
     ov.innerHTML =
       '<div class="rgen-topbar tool-top">'
+      + (fromHome ? '<button class="rgen-home" aria-label="Home" onclick="BibleGenealogy.close()"><span class="material-symbols-outlined" aria-hidden="true">' + (window.HOME_ICON_SVG || 'home') + '</span></button>' : '')
       + '<div><h2 class="rgen-title">Bible Family Tree</h2>'
       + '<div class="rgen-sub">Who’s who from Adam to Jesus &middot; ' + SPINE.length + ' in the main line, ' + PEOPLE.length + ' people</div></div>'
-      + '<button class="rgen-x" aria-label="Close" onclick="BibleGenealogy.close()"><span class="material-symbols-outlined">close</span></button>'
+      + (fromHome ? '' : '<button class="rgen-x" aria-label="Close" onclick="BibleGenealogy.close()"><span class="material-symbols-outlined">close</span></button>')
       + '</div>'
       + '<div class="rgen-subbar">'
       + '<div class="rgen-search">'
@@ -1914,5 +1918,6 @@
 
   // Global helpers the reader / home tile call by name.
   window.openGenealogyMap = function (id) { openMap(id); };
+  window.openGenealogyFromHome = function () { openMap(null, { fromHome: true }); };
   window.openGenealogyForVerse = openForVerse;
 })();

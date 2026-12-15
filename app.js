@@ -538,7 +538,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.723";
+const APP_VERSION = "3.0.724";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -561,6 +561,10 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.724 — Family Tree Home button</div>
+<ul>
+<li>Bible Family Tree shows a Home button at the top left when you open it from Home, and keeps the X when you open it from anywhere else.</li>
+</ul>
 <div class="un-version-label">v3.0.723 — Tool headers match Rhēma</div>
 <ul>
 <li>Reading Plan, Memorize, Bible Atlas, Theological Threads, Vocab, Translate, Test, Bible Quiz, Sermon Notes, All Tools and the Bible Family Tree now have the same rounded, theme-colored top as Rhēma, with clean white icons.</li><li>Home buttons use the same house as the Home tab on the bottom bar, and keep their own colors.</li><li>Tools whose back button went home now show a Home button instead.</li>
