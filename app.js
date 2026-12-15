@@ -538,7 +538,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.725";
+const APP_VERSION = "3.0.726";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -561,6 +561,10 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.726 — At a glance eye really blinks</div>
+<ul>
+<li>The eye on the At a glance button now blinks: its eyelid slides down over the eye and back up. Before, it looked like a line passing through the eye.</li>
+</ul>
 <div class="un-version-label">v3.0.725 — One open and close motion for every tool</div>
 <ul>
 <li>Every tool now opens the same way: it grows out of the tile you tapped, with a thin ring in your theme color. That now includes Bible Quiz, Sermon Notes, the Family Tree and Journey Maps.</li><li>Closing folds the tool back into its tile on Home, even if you opened it from All Tools.</li><li>The screen behind stays showing while a tool opens, with no blank flash.</li>
