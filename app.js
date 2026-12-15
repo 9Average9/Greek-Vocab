@@ -538,7 +538,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.727";
+const APP_VERSION = "3.0.728";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -558,10 +558,14 @@ const RHEMA_DATA_VERSIONS = {
   'rhema-syntax.js':    '3.0.65',
   'rhema-scripture-notes.js': '3.0.160',
   'rhema-bible-dictionary.js': '3.0.385',
-  'rhema-genealogy-layout.js': '3.0.727',
+  'rhema-genealogy-layout.js': '3.0.728',
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.728 — Genealogy accuracy pass</div>
+<ul>
+<li>Checked every genealogy verse again. Towns that share a name with a person now stay plain text (Ai, Ramah, Anathoth, Carmel, Bozrah, and Bilhah as a town in 1 Chronicles 4:29), and so do Israel and Edom where they mean the nation.</li><li>Haroeh and Beno are now shown as names. Founders in lines like "Salma the father of Bethlehem" are shown the same way every time.</li><li>Branch hooks now only come from a "The sons of …" line, so summary lines and asides no longer start a new branch.</li><li>NIV, NKJV, NASB and other versions: names are found even when the translation orders them differently, and a timeline verse stays a timeline when one name is spelled differently.</li>
+</ul>
 <div class="un-version-label">v3.0.727 — Genealogies read at a glance</div>
 <ul>
 <li>Genealogy chapters now lay out their family lines right in the reader, so you can follow them without opening the Family Tree. Names show as chips.</li><li>Lines like Matthew 1 and Luke 3 ("Abraham was the father of Isaac…") read one link per row down a timeline. A parent with several children fans them out (Judah → Perez and Zerah).</li><li>"The sons of …" lists (Genesis 10, 1 Chronicles 1–9 and more) get a rail in each family's color, and the next generation branches off it.</li><li>The verse text is never changed, word for word. Place names stay plain text. Covers about 860 verses in 31 chapters, in MSB and BSB, and NIV, NKJV and NASB where the names match.</li>
