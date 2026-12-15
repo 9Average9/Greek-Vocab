@@ -114,7 +114,9 @@
     });
     return n;
   }
-  const icon = name => el('span', { class: 'material-symbols-outlined', text: name });
+  const icon = name => name === 'home' && window.HOME_ICON_SVG
+    ? el('span', { class: 'material-symbols-outlined', 'aria-hidden': 'true', html: window.HOME_ICON_SVG })
+    : el('span', { class: 'material-symbols-outlined', text: name });
 
   /* Tiny ⓘ button + auto-hiding helper text. Helper copy stays hidden until the
      info button is tapped, then fades back out after 5 seconds — so every
@@ -202,6 +204,13 @@
     if (typeof window.showBottomNav === 'function') window.showBottomNav();
   }
 
+  // The quiz's own Home button: close the quiz and land on the app's Home.
+  function goAppHome() {
+    const cur = document.querySelector('.screen.active');
+    if (cur && cur.id !== 'homeScreen' && typeof window.showNavPage === 'function') window.showNavPage('home');
+    closeFeature();
+  }
+
   // Contextual back — where "back" goes depends on the current view.
   function back() {
     if (view === 'home') closeFeature();
@@ -214,7 +223,7 @@
   /* ───────── Top bar ───────── */
   function topbar(opts) {
     // opts: { left:{icon,onclick,label}, title, sub, right:{icon,onclick,label} }
-    return el('div', { class: 'bq-topbar' }, [
+    return el('div', { class: 'bq-topbar tool-top' }, [
       opts.left
         ? el('button', { class: 'bq-iconbtn', onclick: opts.left.onclick, 'aria-label': opts.left.label || 'Back' }, [icon(opts.left.icon)])
         : el('span'),
@@ -294,7 +303,7 @@
     }
 
     mount(topbar({
-      left: { icon: 'arrow_back', onclick: closeFeature, label: 'Close' },
+      left: { icon: 'home', onclick: goAppHome, label: 'Home' },
       title: 'Bible Quiz',
       right: { icon: 'folder', onclick: () => renderArchive('history'), label: 'Past quizzes' }
     }), kids);

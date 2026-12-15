@@ -1,0 +1,130 @@
+/* ── Tool headers: the same theme-colored, rounded top as the Rhēma reader ──
+   Reading Plan, Memorize, Bible Atlas, Theological Threads, Vocab, Translate,
+   Test, Bible Quiz, Sermon Notes, All Tools and the Bible Family Tree all put
+   .tool-top on their header. Colors come from --secondary-color the same way
+   css/reader-top.css does it (lightness capped so white stays readable on pale
+   themes). Icons and title are bare white: no circles, borders or cards.
+   Loaded last so it wins over each tool's own header styles. */
+
+.tool-top {
+  --tt-a: color-mix(in srgb, var(--secondary-color) 86%, #000);
+  --tt-b: color-mix(in srgb, var(--secondary-color) 88%, #fff);
+}
+html.is-dark .tool-top,
+body.dark .tool-top {
+  --tt-a: color-mix(in srgb, var(--secondary-color) 40%, #0b0f17);
+  --tt-b: color-mix(in srgb, var(--secondary-color) 24%, #0b0f17);
+}
+@supports (color: oklch(from red l c h)) {
+  .tool-top {
+    --tt-a: oklch(from var(--secondary-color) min(l, 0.5) c h);
+    --tt-b: oklch(from var(--secondary-color) min(calc(l + 0.07), 0.58) c h);
+  }
+  html.is-dark .tool-top,
+  body.dark .tool-top {
+    --tt-a: oklch(from var(--secondary-color) min(l, 0.4) min(c, 0.13) h);
+    --tt-b: oklch(from var(--secondary-color) min(l, 0.3) min(c, 0.1) h);
+  }
+}
+
+html body .tool-top {
+  background: linear-gradient(135deg, var(--tt-a), var(--tt-b)) !important;
+  border: 0 !important;
+  border-radius: 0 0 28px 28px !important;
+  box-shadow: 0 10px 26px color-mix(in srgb, var(--tt-a) 30%, transparent) !important;
+  color: #fff !important;
+  min-height: calc(env(safe-area-inset-top, 0px) + 57px);
+  box-sizing: border-box;
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) 14px 9px !important;
+  margin-top: 0 !important;
+  margin-bottom: 14px !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  position: relative;
+  z-index: 20;
+}
+html.is-dark body .tool-top,
+body.dark .tool-top { box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45) !important; }
+
+/* Bare white buttons */
+html body .tool-top :is(button, .mem-icon-btn, .rp-icon-btn) {
+  width: 40px !important;
+  height: 40px !important;
+  min-width: 40px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #fff !important;
+  opacity: 1;
+  display: grid !important;
+  place-items: center;
+  -webkit-tap-highlight-color: transparent;
+}
+html body .tool-top :is(button:active, .at-icon-btn.on) { background: rgba(255, 255, 255, 0.18) !important; transform: none; }
+html body .tool-top :is(.mem-icon-ghost, .rp-icon-ghost) { opacity: 0.55 !important; }
+html body .tool-top .material-symbols-outlined { color: #fff !important; font-size: 26px !important; }
+html body .tool-top svg { color: #fff; stroke: #fff; }
+html body .tool-top .at-icon-btn svg:not(.home-ic) { width: 24px; height: 24px; }
+
+/* White title; kicker/subtitle a softer white */
+html body .tool-top :is(h1, h2, strong, .nav-title, .at-title, .rgen-title) { color: #fff !important; }
+html body .tool-top :is(.rp-title-stack strong, .mem-title-stack strong, .journeys-title-stack strong,
+  .nav-title, .at-title, .bq-topbar-title strong, .sn-lib-top-titles strong) {
+  font-size: 1.3rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.02em !important;
+}
+html body .tool-top :is(.rp-kicker, .mem-kicker, .journeys-title-stack > span, .bq-topbar-title small,
+  .rgen-sub, .sn-lib-top-kicker) {
+  color: rgba(255, 255, 255, 0.78) !important;
+  opacity: 1 !important;
+}
+
+/* Full width where the page itself is padded */
+html body #learnMenu .tool-top,
+html body #translateMenu .tool-top,
+html body #testMenu .tool-top { margin-left: -18px !important; margin-right: -18px !important; width: auto !important; }
+html body :is(#learnMenu, #translateMenu, #testMenu):has(> .tool-top) { padding-top: 0 !important; }
+html body #allToolsPage .at-top.tool-top {
+  margin: calc(-14px - env(safe-area-inset-top, 0px)) -16px 16px !important;
+  grid-template-columns: 40px 1fr 40px;
+  position: sticky;
+  top: calc(-14px - env(safe-area-inset-top, 0px));
+}
+
+/* Sermon Notes library header (built in sermon-notes.js) */
+html body .sn-lib .sn-lib-top {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: 10px;
+  margin: calc(-16px - env(safe-area-inset-top, 0px)) -16px 16px !important;
+}
+.sn-lib-top-titles { text-align: center; min-width: 0; }
+.sn-lib-top-kicker {
+  display: block; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+}
+.sn-lib-top-titles strong { display: block; }
+
+/* Bible Family Tree: keep its own layout, just colored */
+html body .rgen-topbar.tool-top { margin-bottom: 10px !important; }
+html body .rgen-topbar.tool-top .rgen-x { margin-left: auto; }
+
+/* ── The Home house (same drawing as the bottom bar's Home tab) ──
+   It sits inside the button's own icon span, so it takes that span's size
+   (1em) and color (currentColor): each Home button keeps its own look. */
+.home-ic {
+  display: block;
+  width: 1em;
+  height: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+html body .tool-top .home-ic,
+#allToolsPage .at-icon-btn .home-ic { width: 26px; height: 26px; stroke-width: 1.75; }
