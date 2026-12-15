@@ -59,6 +59,19 @@ function glWords(text) {
   return out;
 }
 
+// Does this word of the text spell the name? exact: same spelling (MSB);
+// otherwise the spelling-tolerant key, or the same consonants (Machir/Makir).
+function glNameMatches(word, name, exact) {
+  if (exact) return word === name;
+  const k = glNameKey(word), key = glNameKey(name);
+  return k === key || (k.length > 3 && key.length > 3 && glSkeleton(k) === glSkeleton(key) && Math.abs(k.length - key.length) <= 2);
+}
+// Every place a one-word name appears in the text.
+function glNameSpans(text, name, exact) {
+  if (String(name).includes(' ')) return [];
+  return glWords(text).filter(w => /^[A-ZÀ-ɏ]/.test(w.w) && glNameMatches(w.w, name, exact)).map(w => ({ s: w.s, e: w.e }));
+}
+
 // Find each name, in order, in the text. exact: true (MSB/BSB) needs the same
 // spelling; otherwise the spelling-tolerant key decides. Returns an array of
 // {s, e} (null where a name was not found).
@@ -68,7 +81,6 @@ function glFindNames(text, names, exact) {
   let wi = 0;
   for (const name of names) {
     const parts = String(name).split(' ');
-    const key = glNameKey(name), skel = glSkeleton(key);
     let hit = null;
     for (let i = wi; i < words.length; i++) {
       const first = words[i].w;
@@ -78,12 +90,7 @@ function glFindNames(text, names, exact) {
         if (seq.length === parts.length && seq.map(x => x.w).join(' ') === name) { hit = { s: seq[0].s, e: seq[seq.length - 1].e }; wi = i + parts.length; break; }
         continue;
       }
-      let ok = exact ? first === name : false;
-      if (!exact) {
-        const k = glNameKey(first);
-        ok = k === key || (k.length > 3 && key.length > 3 && glSkeleton(k) === skel && Math.abs(k.length - key.length) <= 2);
-      }
-      if (ok) { hit = { s: words[i].s, e: words[i].e }; wi = i + 1; break; }
+      if (glNameMatches(first, name, exact)) { hit = { s: words[i].s, e: words[i].e }; wi = i + 1; break; }
     }
     found.push(hit);
   }
@@ -128,28 +135,41 @@ function glVerseHtml(entry, text, exact) {
   if (entry[0] === 'a') {
     const [, lvl, fam, flags, ...names] = entry;
     const spans = glFindNames(text, names, exact);
+    // Another translation may give the names in a different order ("the days
+    // of Adam after he fathered Seth" for "after he had fathered Seth, Adam
+    // lived"): look for any still missing anywhere in the verse.
+    if (!exact && spans.some(sp => !sp)) {
+      const used = spans.filter(Boolean);
+      names.forEach((n, i) => {
+        if (spans[i]) return;
+        const free = glNameSpans(text, n, false).find(c => !used.some(u => c.s < u.e && u.s < c.e));
+        if (free) { spans[i] = free; used.push(free); }
+      });
+      spans.sort((a, b) => (a ? a.s : Infinity) - (b ? b.s : Infinity));
+    }
     return `<span class="gl gl-a gl-l${lvl}${glFamAttr(fam, flags)}">${glPiece(text, 0, text.length, spans)}</span>`;
   }
   if (entry[0] === 'b') {
-    const [, fam, flags, ...rows] = entry;
-    const flat = rows.flat();
-    const spans = glFindNames(text, flat, exact);
-    if (spans.some(s => !s)) return null;
-    // Cut the text into rows at each row's first name.
+    const [, fam, flags, ...rows0] = entry;
+    const spans0 = glFindNames(text, rows0.flat(), exact);
+    // A row starts at its first name. If another translation words a link so
+    // that name can't be found ("Ram" / "Arni"), that row joins the one above
+    // it; its other names still become chips where found.
+    let rows = [], k = 0;
+    for (const r of rows0) {
+      const rs = spans0.slice(k, k + r.length);
+      k += r.length;
+      if (rs[0] || !rows.length) rows.push(rs);
+      else rows[rows.length - 1].push(...rs);
+    }
+    rows = rows.map(r => r.filter(Boolean)).filter(r => r.length);
+    if (!rows.length || (!exact && rows.length < Math.ceil(rows0.length / 2))) return null;
+    if (exact && spans0.some(sp => !sp)) return null;
     const cuts = [0];
-    let k = rows[0].length;
-    for (let r = 1; r < rows.length; r++) {
-      cuts.push(glRowCut(text, spans[k - 1].e, spans[k].s));
-      k += rows[r].length;
-    }
+    for (let r = 1; r < rows.length; r++) cuts.push(glRowCut(text, rows[r - 1][rows[r - 1].length - 1].e, rows[r][0].s));
     cuts.push(text.length);
-    let html = '', si = 0;
-    for (let r = 0; r < rows.length; r++) {
-      const from = cuts[r], to = cuts[r + 1];
-      const rs = spans.slice(si, si + rows[r].length);
-      si += rows[r].length;
-      html += glRowHtml(text, from, to, rs);
-    }
+    let html = '';
+    for (let r = 0; r < rows.length; r++) html += glRowHtml(text, cuts[r], cuts[r + 1], rows[r]);
     return `<span class="gl gl-b${glFamAttr(fam, flags)}">${html}</span>`;
   }
   return null;

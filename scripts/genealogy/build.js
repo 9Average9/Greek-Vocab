@@ -81,6 +81,26 @@ const PLACES = new Set(['Babylon', 'Erech', 'Accad', 'Calneh', 'Assyria', 'Ninev
   'Ono', 'Hadid', 'Lod', 'Geba']);
 const PLACE_BEFORE = /(?:\b(?:in|into|toward|as far as|land of|country of|city of|cities of|towns of|region of|plain of|hill country of|settled from)|\b[Ii]n the land of)\s+$/;
 
+// Towns in particular verses that share a name with a person elsewhere.
+const PLACE_AT = {
+  'GEN 25:18': ['Shur'], 'GEN 36:33': ['Bozrah'], '1CH 1:44': ['Bozrah'], '1CH 2:23': ['Geshur'],
+  '1CH 3:1': ['Jezreel', 'Carmel'], '1CH 3:2': ['Geshur'], '1CH 4:23': ['Gederah'], '1CH 4:29': ['Bilhah'],
+  '1CH 4:31': ['Shaaraim'], '1CH 4:32': ['Etam', 'Rimmon', 'Ashan'], '1CH 4:39': ['Gedor'], '1CH 5:8': ['Baal-meon'],
+  '1CH 5:23': ['Baal-hermon'], '1CH 5:26': ['Hara'], '1CH 7:21': ['Gath'], '1CH 7:28': ['Shechem'], '1CH 8:13': ['Gath'],
+  'EZR 2:23': ['Anathoth'], 'EZR 2:26': ['Ramah'], 'EZR 2:28': ['Ai'], 'NEH 7:27': ['Anathoth'], 'NEH 7:30': ['Ramah'],
+  'NEH 7:32': ['Ai'], 'NEH 7:33': ['Nebo'], '1CH 2:55': ['Jabez'],
+};
+// Founders' towns listed as a family's descendants.
+const NAME_AT = { '1CH 2:53': ['Kiriath-jearim'], '1CH 2:54': ['Bethlehem', 'Atroth-beth-joab'] };
+// Names the Hebrew tags don't give as names but the MSB does.
+const EXTRA_NAMES = new Set(['Haroeh', 'Beno']);
+// Israel, Judah and Edom as the nation rather than the man.
+const NATION = new Set(['Israel', 'Edom']);
+const NATION_BEFORE = /\b(?:God of|men of|king of|Kings of|chiefs of|all|upon|from|for)\s+$/;
+// "X the father of Bethlehem": the founder of a town is named in the line.
+const FOUNDER_BEFORE = /\bfather of\s+$/;
+let CUR_KEY = '';
+
 function namesIn(text, book) {
   const nt = book === 'MAT' || book === 'LUK';
   const out = [];
@@ -91,6 +111,9 @@ function namesIn(text, book) {
     const initial = !before || /[.;!?“"(]$/.test(before);
     if (initial && ENGLISH.has(t.toLowerCase()) && !/^(?:[’']s\b| was the father| fathered| became| son of| had | lived)/.test(text.slice(w.e))) continue;
     const key = GL.glNameKey(t);
+    if ((PLACE_AT[CUR_KEY] || []).includes(t)) continue;
+    if (NATION.has(t) && NATION_BEFORE.test(text.slice(0, w.s))) continue;
+    if (EXTRA_NAMES.has(t) || (NAME_AT[CUR_KEY] || []).includes(t) || (!nt && FOUNDER_BEFORE.test(text.slice(0, w.s)) && !(PLACE_AT[CUR_KEY] || []).includes(t))) { out.push(t); continue; }
     if (PLACES.has(t)) continue;
     if (!nt) {
       if (PLACE_KEYS.has(key) && !WOMEN.has(key)) { if (process.env.GL_DROPS) console.error('atlas', t, '|', text.slice(Math.max(0, w.s - 30), w.e + 20)); continue; }
@@ -110,18 +133,25 @@ const linkCount = t => (t.match(LINK) || []).length;
 // The parent this verse is about: "The sons of X", "X son of Y" (→ Y),
 // "X was the father of", "When X had lived".
 function headOf(text, names) {
+  // Only the verse's first sentence names its parent; a later "All these were
+  // sons of X" is a summary. A summary line has no parent of its own.
+  const first = text.split(/(?<=\.)\s+/)[0];
+  if (/^(?:These (?:were|are) the (?:clans|chiefs|families)|All (?:these|of these|of them)|As their)\b/.test(first)) return null;
   const pats = [
-    /\b(?:sons|son|children|descendants|daughters|daughter|clans|families|grandsons|chiefs|clan|family)\s+(?:born\s+to|of)\s+([A-Z][\w’'-]*)/,
+    // "The sons of X", "the son of X" (not "Joshah son of Amaziah", which
+    // only says who a man is, and not "the daughter of X", X being her father)
+    /\b(?:sons|[Tt]he son|children|descendants|clans|families|grandsons|chiefs|clan|family)\s+(?:born\s+to|of)\s+([A-Z][\w’'-]*)/,
     /^(?:And |Now |These were |This is |So )?([A-Z][\w-]*)(?:[’']s sons| was the father of| fathered| became the father of| had| lived)/,
     /\bWhen ([A-Z][\w-]*) had lived/,
   ];
   let best = null;
   for (const re of pats) {
-    const m = text.match(re);
+    const m = first.match(re);
     if (m && (best === null || m.index < best.i)) best = { i: m.index, n: m[1].replace(/[’']s$/, '') };
   }
   if (!best) return null;
-  return names.find(n => GL.glNameKey(n) === GL.glNameKey(best.n)) || best.n;
+  // The parent has to be one of the verse's names (not "They").
+  return names.find(n => GL.glNameKey(n) === GL.glNameKey(best.n)) || null;
 }
 
 // Chain rows from the MSB clauses: a clause that holds a link and a name starts
@@ -131,7 +161,7 @@ function chainRows(text, book) {
   const rows = [];
   clauses.forEach((c, i) => {
     const names = namesIn(c, book);
-    const starts = i === 0 || (linkCount(c) > 0 && names.length > 0) || (/^\s*(?:and\s+)?[A-Z][\w-]*\s*$/.test(c.replace(/[,;:.]+$/, '')) && names.length === 1 && rows.length && rows[rows.length - 1].bare);
+    const starts = i === 0 || (linkCount(c) > 0 && names.length > 0);
     if (starts || !rows.length) rows.push({ names: [...names], bare: linkCount(c) === 0 && names.length === 1 });
     else rows[rows.length - 1].names.push(...names);
   });
@@ -175,6 +205,7 @@ for (const P of PASSAGES) {
     const text = chap[String(v)];
     if (!text) continue;
     const key = `${P.book} ${P.ch}:${v}`;
+    CUR_KEY = key;
     // Section for this verse.
     let si = 0;
     for (let i = 0; i < sections.length; i++) if (sections[i][0] <= v) si = i;
@@ -206,6 +237,9 @@ for (const P of PASSAGES) {
       // A parent not met yet in this section starts a new line of the family.
       else lvl = Math.min(prevLvl, 1);
     }
+    // A closing line about the whole family ("These were the clans of Judah")
+    // goes back to the family's own level.
+    if (!head && root && /^(?:These (?:were|are) the|All (?:these|of these|of them))\b/.test(text) && new RegExp(`\\b${root}\\b`).test(text)) lvl = 0;
     if (flat) lvl = 0;
     for (const n of names) {
       const k = GL.glNameKey(n);
