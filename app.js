@@ -538,7 +538,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.726";
+const APP_VERSION = "3.0.727";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -558,9 +558,14 @@ const RHEMA_DATA_VERSIONS = {
   'rhema-syntax.js':    '3.0.65',
   'rhema-scripture-notes.js': '3.0.160',
   'rhema-bible-dictionary.js': '3.0.385',
+  'rhema-genealogy-layout.js': '3.0.727',
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.727 — Genealogies read at a glance</div>
+<ul>
+<li>Genealogy chapters now lay out their family lines right in the reader, so you can follow them without opening the Family Tree. Names show as chips.</li><li>Lines like Matthew 1 and Luke 3 ("Abraham was the father of Isaac…") read one link per row down a timeline. A parent with several children fans them out (Judah → Perez and Zerah).</li><li>"The sons of …" lists (Genesis 10, 1 Chronicles 1–9 and more) get a rail in each family's color, and the next generation branches off it.</li><li>The verse text is never changed, word for word. Place names stay plain text. Covers about 860 verses in 31 chapters, in MSB and BSB, and NIV, NKJV and NASB where the names match.</li>
+</ul>
 <div class="un-version-label">v3.0.726 — At a glance eye really blinks</div>
 <ul>
 <li>The eye on the At a glance button now blinks: its eyelid slides down over the eye and back up. Before, it looked like a line passing through the eye.</li>

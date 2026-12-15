@@ -31,6 +31,7 @@ function _rhemaDataGlobalReady(file) {
     'rhema-hebrew-lexicon.js': 'RhemaHebrewLexicon', 'rhema-hebrew-bdb.js': 'RhemaHebrewBDB',
     'rhema-scripture-notes.js': 'RhemaScriptureNotes',
     'rhema-critical-fallbacks.js': 'RhemaCriticalFallbacks', 'rhema-critical-extra.js': 'RhemaCriticalExtra',
+    'rhema-genealogy-layout.js': 'RhemaGenLayout',
   }[file];
   return !!(g && window[g]);
 }

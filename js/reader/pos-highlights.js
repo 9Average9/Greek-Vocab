@@ -711,7 +711,11 @@ function _rhemaEnglishPresentCats() {
 function _renderRhemaEnglishText(text, book = _rhemaBook, chapter = _rhemaChapter, verse = _rhemaVerse) {
   if (!text) return '';
   if (_rhemaFlowSelected()) return _renderRhemaFlowText(text, book, chapter, verse);
-  if (!_rhemaEnglishHighlightSelected() || !_rhemaEnglishNlp) return _escapeRhemaAttr(text);
+  if (!_rhemaEnglishHighlightSelected() || !_rhemaEnglishNlp) {
+    // Genealogy chapters: names as chips, family lines drawn around the text.
+    const gl = typeof glReaderVerseHtml === 'function' ? glReaderVerseHtml(text, book, chapter, verse) : null;
+    return gl || _escapeRhemaAttr(text);
+  }
   const rows = _rhemaEnglishTokenRows(text);
   _rhemaEnglishPosCache.set(_rhemaEnglishCacheKey(book, chapter, verse), _rhemaEnglishRowsToCats(rows));
   let cursor = 0;
