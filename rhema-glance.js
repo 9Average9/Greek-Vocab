@@ -33,14 +33,24 @@
   };
 
   // ── The button ──────────────────────────────────────────────────────────
-  const EYE = `<svg class="glb-eye" viewBox="0 0 28 20" aria-hidden="true">
-      <path class="glb-white" d="M2 10 Q14 -2 26 10 Q14 22 2 10Z"/>
+  // The upper lid is a solid shape whose lower edge curves like a real lid. It
+  // sits above the eye when open and slides down to cover it on a blink, kept
+  // inside the eye's outline by a clip. Each eye gets its own clip id.
+  let _eyeN = 0;
+  const ALMOND = 'M2 10 Q14 -2 26 10 Q14 22 2 10Z';
+  function eyeSvg(extraClass) {
+    const id = 'glbClip' + (++_eyeN);
+    return `<svg class="glb-eye${extraClass ? ' ' + extraClass : ''}" viewBox="0 0 28 20" aria-hidden="true">
+      <defs><clipPath id="${id}"><path d="${ALMOND}"/></clipPath></defs>
+      <path class="glb-white" d="${ALMOND}"/>
       <g class="glb-look"><circle class="glb-iris" cx="14" cy="10" r="5"/><circle class="glb-pupil" cx="14" cy="10" r="2.4"/><circle class="glb-glint" cx="15.6" cy="8.3" r="1"/></g>
-      <path class="glb-lid" d="M2 10 Q14 -2 26 10 Q14 -2 2 10Z"/>
+      <g clip-path="url(#${id})"><path class="glb-lid" d="M-2 -8 H30 V10 H26 Q14 22 2 10 H-2 Z"/></g>
+      <path class="glb-rim" d="${ALMOND}"/>
     </svg>`;
+  }
   function buttonHtml() {
     return `<button type="button" class="glance-btn" onclick="event.stopPropagation();RhemaGlance.open(this)" aria-label="This chapter at a glance">` +
-      `${EYE}<span class="glb-txt">At a glance</span><i class="glb-sp" aria-hidden="true"></i></button>`;
+      `${eyeSvg()}<span class="glb-txt">At a glance</span><i class="glb-sp" aria-hidden="true"></i></button>`;
   }
 
   // ── Data ────────────────────────────────────────────────────────────────
@@ -325,7 +335,7 @@
     ov.className = 'glance-overlay';
     ov.innerHTML = `<div class="glance-backdrop" onclick="RhemaGlance.close()"></div>` +
       `<div class="glance-sheet" role="dialog" aria-modal="true" aria-labelledby="glanceTitle">` +
-            `<div class="glance-top">${EYE.replace('glb-eye', 'glb-eye gls-eye')}<div class="glance-titles"><h2 id="glanceTitle"></h2><p>Counted from the app’s own data.</p></div>` +
+            `<div class="glance-top">${eyeSvg('gls-eye')}<div class="glance-titles"><h2 id="glanceTitle"></h2><p>Counted from the app’s own data.</p></div>` +
       `<button type="button" class="glance-x" onclick="RhemaGlance.close()" aria-label="Close"><span class="material-symbols-outlined">close</span></button></div>` +
       `<div class="glance-body" id="glanceBody"></div></div>`;
     document.body.appendChild(ov);

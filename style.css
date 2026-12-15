@@ -33618,21 +33618,24 @@ body.dark .rhw-xl { --ws-accent: color-mix(in srgb, var(--secondary-color, #2498
 .glance-btn { --g: var(--secondary-color); position: relative; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px 0 7px; border-radius: 999px; border: 1.5px solid color-mix(in srgb, var(--g) 55%, transparent); background: color-mix(in srgb, var(--g) 12%, var(--card-color)); color: var(--font-color); font: inherit; font-size: .78rem; font-weight: 800; letter-spacing: .01em; cursor: pointer; -webkit-tap-highlight-color: transparent; animation: glbBob 4.8s ease-in-out infinite; transition: transform .15s; }
 .glance-btn:active { transform: scale(.92) rotate(-3deg); }
 .glb-eye { width: 25px; height: 18px; overflow: visible; flex-shrink: 0; }
-.glb-white { fill: #fff; stroke: color-mix(in srgb, var(--g) 70%, #000); stroke-width: 1.6; }
+.glb-white { fill: #fff; }
+.glb-rim { fill: none; stroke: color-mix(in srgb, var(--g) 70%, #000); stroke-width: 1.6; stroke-linejoin: round; }
 .glb-iris { fill: var(--g); }
 .glb-pupil { fill: #1b1b1f; }
 .glb-glint { fill: #fff; }
 .glb-look { animation: glbLook 5.5s ease-in-out infinite; transform-box: fill-box; }
-.glb-lid { fill: color-mix(in srgb, var(--g) 35%, var(--card-color)); stroke: color-mix(in srgb, var(--g) 70%, #000); stroke-width: 1.6; transform-origin: 50% 0%; transform-box: fill-box; transform: scaleY(0); animation: glbBlink 4.2s infinite; }
+/* Upper lid: parked above the eye (open), slides down to cover it (closed).
+   Its curved lower edge is drawn as the lash line while it moves. */
+.glb-lid { fill: color-mix(in srgb, var(--g) 35%, var(--card-color)); stroke: color-mix(in srgb, var(--g) 70%, #000); stroke-width: 1.6; transform: translateY(-14px); animation: glbBlink 4.2s infinite; }
 .glb-sp { position: absolute; left: 19px; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; pointer-events: none; opacity: 0; }
 @keyframes glbBob { 0%, 86%, 100% { transform: none; } 90% { transform: translateY(-2px) rotate(-2deg); } 94% { transform: translateY(0) rotate(1.5deg); } }
 @keyframes glbLook { 0%, 18% { transform: translate(0, 0); } 24%, 40% { transform: translate(-3.4px, .6px); } 46%, 62% { transform: translate(3.4px, -.4px); } 68%, 76% { transform: translate(.4px, 1.6px); } 82%, 100% { transform: translate(0, 0); } }
-@keyframes glbBlink { 0%, 91%, 100% { transform: scaleY(0); } 94.5% { transform: scaleY(1.06); } }
+@keyframes glbBlink { 0%, 91%, 100% { transform: translateY(-14px); animation-timing-function: ease-in; } 94% { transform: translateY(0); animation-timing-function: ease-out; } 95% { transform: translateY(0); } }
 /* Tapped: the eye pops wide, looks up, and throws sparkles. */
 .glance-btn.glb-pop { animation: glbPop .42s cubic-bezier(.3, 1.8, .5, 1); }
 .glance-btn.glb-pop .glb-eye { animation: glbEyeWide .42s cubic-bezier(.3, 1.8, .5, 1); }
 .glance-btn.glb-pop .glb-look { animation: none; transform: translate(0, -2.4px) scale(1.12); }
-.glance-btn.glb-pop .glb-lid { animation: none; transform: scaleY(0); }
+.glance-btn.glb-pop .glb-lid { animation: none; transform: translateY(-14px); }
 .glance-btn.glb-pop .glb-sp { animation: glbSpark .5s ease-out forwards; box-shadow: 0 -16px 0 -1px var(--g), 14px -9px 0 -1px #ffc94d, 15px 7px 0 -1px var(--g), 0 16px 0 -1px #ff7aa8, -14px 8px 0 -1px #6fd3ff, -14px -8px 0 -1px #ffc94d; }
 @keyframes glbPop { 0% { transform: none; } 40% { transform: scale(1.14) rotate(-4deg); } 70% { transform: scale(.96) rotate(2deg); } 100% { transform: none; } }
 @keyframes glbEyeWide { 0% { transform: none; } 45% { transform: scale(1.45); } 100% { transform: scale(1.1); } }
@@ -33640,7 +33643,7 @@ body.dark .rhw-xl { --ws-accent: color-mix(in srgb, var(--secondary-color, #2498
 /* Closing: the eye winks. */
 .glance-btn.glb-wink .glb-lid { animation: glbWink .8s ease-in-out; }
 .glance-btn.glb-wink { animation: glbTilt .8s ease-in-out; }
-@keyframes glbWink { 0%, 100% { transform: scaleY(0); } 30%, 62% { transform: scaleY(1.06); } }
+@keyframes glbWink { 0%, 100% { transform: translateY(-14px); } 30%, 62% { transform: translateY(0); } }
 @keyframes glbTilt { 0%, 100% { transform: none; } 35% { transform: rotate(-6deg) scale(1.06); } 65% { transform: rotate(3deg); } }
 
 .glance-overlay { position: fixed; inset: 0; z-index: 1350; display: none; }
