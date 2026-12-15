@@ -407,7 +407,24 @@ function _appExpandTargetFromElement(target, launcher, savedRect = null) {
   if (!rect) return;
   if (target.id) { _appActiveExpandId = target.id; _appActiveExpandRect = rect; }
   _appSetExpandOrigin(target, rect);
+  _appUnderlayLauncherScreen(launcher, target, 540);
   _appPlayAnim(target, 'app-screen-expanding', 540, { bodyClass: 'app-launch-motion' });
+}
+
+// While a tool grows out of a tile, keep the screen that tile sits on (Home or
+// All Tools) showing behind it, instead of a blank backdrop.
+function _appUnderlayLauncherScreen(launcher, target, duration) {
+  const under = launcher?.closest?.('.screen');
+  if (!under || under === target) return;
+  under.classList.add('app-screen-underlay');
+  setTimeout(() => under.classList.remove('app-screen-underlay'), duration);
+}
+
+// Switch to Home at once, with no slide of the screen being left. Used when a
+// full-screen tool folds into its Home tile, so only that fold is seen.
+function _appShowHomeInstant() {
+  _appHomeSlideBypass = true;
+  try { showNavPage('home'); } finally { _appHomeSlideBypass = false; }
 }
 
 // Collapse a screen back into the button it expanded from (reverse of the open),
@@ -433,6 +450,70 @@ function _appCollapseToLauncher(leaving, rect, duration = 460) {
   };
   leaving.addEventListener('animationend', finish, { once: true });
   _appMotionTimer = setTimeout(finish, duration);
+}
+
+// ── One open/close motion for every tool ──
+// Each tool grows out of the tile it was opened from and, when it closes, folds
+// back into a tile you can see: the same tile if you return to where it was
+// opened, or the tool's own tile on Home when its Home button takes you there.
+const _APP_HOME_TILE = {
+  memorizationPage: 'memorizationHomeBtn',
+  readingPlanPage: 'readingPlanHomeBtn',
+  threadsPage: 'threadsHomeBtn',
+  learnMenu: 'vocabHomeBtn',
+  translateMenu: 'translateHomeBtn',
+  testMenu: 'testHomeBtn',
+  bibleQuizPage: 'bibleQuizHomeBtn',
+  sermonNotesPage: 'sermonNotesHomeBtn',
+  bibleGenealogyOverlay: 'genealogyHomeBtn',
+  atlasPage: 'homeJourneyWidget'
+};
+// The on-screen rect of a tile, or null if it is not showing right now.
+function _appVisibleTileRect(el) {
+  if (!el || !el.isConnected) return null;
+  const screen = el.closest('.screen');
+  if (screen && !screen.classList.contains('active')) return null;
+  const r = el.getBoundingClientRect();
+  const vh = window.innerHeight || document.documentElement.clientHeight;
+  if (!r.width || !r.height || r.bottom <= 0 || r.top >= vh) return null;
+  return r;
+}
+// Where a closing tool should fold into: its launcher if that is showing again,
+// otherwise its tile on Home (when Home is the screen underneath).
+function _appToolCloseRect(toolId, launcher) {
+  const own = _appVisibleTileRect(launcher);
+  if (own) return own;
+  if (document.getElementById('homeScreen')?.classList.contains('active')) {
+    return _appVisibleTileRect(document.getElementById(_APP_HOME_TILE[toolId]));
+  }
+  return null;
+}
+// Full-screen overlays (Bible Quiz, Sermon Notes, Family Tree) use the same
+// grow/fold as the screen tools. Returns false when it can't run (no tile, or
+// reduced motion) so the caller keeps its plain fade.
+function _appOverlayExpand(el, launcher) {
+  const rect = _appLauncherRect(launcher);
+  if (!el || !rect || _appReduceMotion()) return false;
+  _appSetExpandOrigin(el, rect);
+  _appPlayAnim(el, 'app-ov-expanding', 540, { bodyClass: 'app-launch-motion' });
+  return true;
+}
+function _appOverlayCollapse(el, rect, done) {
+  if (!el || !rect || _appReduceMotion()) return false;
+  _appSetExpandOrigin(el, rect);
+  el.classList.remove('app-ov-expanding', 'app-ov-collapsing');
+  void el.offsetWidth;
+  el.classList.add('app-ov-collapsing');
+  let fin = false;
+  const finish = () => {
+    if (fin) return;
+    fin = true;
+    el.classList.remove('app-ov-collapsing');
+    if (done) done();
+  };
+  el.addEventListener('animationend', finish, { once: true });
+  setTimeout(finish, 480);
+  return true;
 }
 
 function _appSlideHomeFromCurrent() {
@@ -466,9 +547,11 @@ function _appSlideHomeFromCurrent() {
   if (!_appReduceMotion()) document.body?.classList.add('app-screen-motion');
   _appHomeSlideBypass = true;
   try { showNavPage('home'); } finally { _appHomeSlideBypass = false; }
-  if (expandRect) {
-    // Reverse of opening: fold the screen back into the button it grew from.
-    _appCollapseToLauncher(active, expandRect);
+  // Fold into the tool's own tile on Home when it's on screen (it may have been
+  // opened from All Tools, whose card isn't there any more).
+  const homeTileRect = _appVisibleTileRect(document.getElementById(_APP_HOME_TILE[active.id]));
+  if (homeTileRect || expandRect) {
+    _appCollapseToLauncher(active, homeTileRect || expandRect);
   } else {
     // Back gesture: slide the leaving screen off the way it came in (right).
     const leaveClass = 'app-slide-out-right';
@@ -543,6 +626,18 @@ function _setExpandVars(page, r) {
   page.style.setProperty('--exp-b', Math.max(0, Math.round(vh - r.bottom)) + 'px');
   page.style.setProperty('--exp-l', Math.max(0, Math.round(r.left)) + 'px');
 }
+// All Tools card → Atlas, with the same grow-out-of-the-tile open.
+function openAtlasFromTile(launcher) {
+  const page = document.getElementById('atlasPage');
+  const r = !_journeyReduceMotion() ? _appLauncherRect(launcher) : null;
+  openBibleAtlasPage();
+  if (r && page) {
+    _lastWidgetRect = r;
+    _setExpandVars(page, r);
+    _appUnderlayLauncherScreen(launcher, page, 520);
+    _journeyPlayAnim(page, 'screen-expanding');
+  }
+}
 function openJourneysFromWidget() {
   const w = document.getElementById('homeJourneyWidget');
   const page = document.getElementById('atlasPage');
@@ -551,6 +646,7 @@ function openJourneysFromWidget() {
   openBibleAtlasPage();
   if (_lastWidgetRect && page && !_journeyReduceMotion()) {
     _setExpandVars(page, _lastWidgetRect);
+    _appUnderlayLauncherScreen(w, page, 520);
     _journeyPlayAnim(page, 'screen-expanding');
   }
 }
@@ -559,7 +655,7 @@ function openJourneysFromWidget() {
 function _collapseToHome(pageId) {
   const page = document.getElementById(pageId);
   if (!page || _journeyReduceMotion() || !_lastWidgetRect) { showNavPage('home'); return; }
-  _setExpandVars(page, _lastWidgetRect);
+  let foldRect = _lastWidgetRect;
   // Reveal home AND its bottom nav underneath, settled, before folding the page
   // away. The page keeps .active (its own rule keeps it full-bleed) and rides on
   // top via z-index, so home + nav show through the shrinking clip with no blank
@@ -572,6 +668,10 @@ function _collapseToHome(pageId) {
   if (home) home.classList.add('active');
   showBottomNav();
   setNavActive('home');
+  // Opened from an All Tools card: fold into the Home widget instead of where
+  // that card was.
+  foldRect = _appVisibleTileRect(document.getElementById(_APP_HOME_TILE[pageId])) || foldRect;
+  _setExpandVars(page, foldRect);
   let done = false;
   const finish = () => {
     if (done) return;

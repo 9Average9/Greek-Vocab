@@ -538,7 +538,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.724";
+const APP_VERSION = "3.0.725";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -561,6 +561,10 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.725 — One open and close motion for every tool</div>
+<ul>
+<li>Every tool now opens the same way: it grows out of the tile you tapped, with a thin ring in your theme color. That now includes Bible Quiz, Sermon Notes, the Family Tree and Journey Maps.</li><li>Closing folds the tool back into its tile on Home, even if you opened it from All Tools.</li><li>The screen behind stays showing while a tool opens, with no blank flash.</li>
+</ul>
 <div class="un-version-label">v3.0.724 — Family Tree Home button</div>
 <ul>
 <li>Bible Family Tree shows a Home button at the top left when you open it from Home, and keeps the X when you open it from anywhere else.</li>

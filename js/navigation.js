@@ -19,9 +19,9 @@ const AT_TOOLS = [
   { id: 'habits', name: 'Habit Builder', cat: 'build', img: `assets/icons/habit-builder-cut.webp?v=3.0.654`, tone: '#e11d48', tint: true, wide: true, open: el => openHabitBuilderFromWidget(el) },
   { id: 'reading', name: 'Reading Plan', cat: 'build', img: 'assets/icons/quick-reading-plan.webp?v=3.0.439', tone: '#0d9488', open: el => openHomeToolFromElement(el, 'reading') },
   { id: 'memorize', name: 'Memorize', cat: 'build', img: 'assets/icons/quick-memorize.webp?v=3.0.659', tone: '#5240c2', open: el => openHomeToolFromElement(el, 'memorization') },
-  { id: 'journeys', name: 'Journey Maps', cat: 'explore', img: `assets/icons/quick-journeys-globe.webp?v=${AT_V}`, tone: '#2563eb', open: () => openBibleAtlasPage() },
+  { id: 'journeys', name: 'Journey Maps', cat: 'explore', img: `assets/icons/quick-journeys-globe.webp?v=${AT_V}`, tone: '#2563eb', open: el => openAtlasFromTile(el) },
   { id: 'threads', name: 'Theological Threads', cat: 'explore', img: 'assets/icons/quick-threads.webp?v=3.0.439', tone: '#a8821c', open: el => openHomeToolFromElement(el, 'threads') },
-  { id: 'genealogy', name: 'Family Tree', cat: 'explore', img: 'assets/icons/quick-genealogy.webp?v=3.0.576', tone: '#2f7d50', open: () => window.openGenealogyMap?.() },
+  { id: 'genealogy', name: 'Family Tree', cat: 'explore', img: 'assets/icons/quick-genealogy.webp?v=3.0.576', tone: '#2f7d50', open: el => window.openGenealogyFromTile?.(el) },
   { id: 'test', name: 'Test', cat: 'track', img: 'assets/icons/quick-test.webp?v=3.0.439', tone: '#be123c', lock: 'test', open: el => openHomeToolFromElement(el, 'test') }
 ];
 let _atFilter = 'all';

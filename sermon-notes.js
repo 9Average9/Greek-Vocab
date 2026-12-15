@@ -327,7 +327,7 @@
   /* ══════════════════════════════════════════════════════════════════════
      PAGE SHELL
      ══════════════════════════════════════════════════════════════════════ */
-  let page, launchRect = null, current = null; // current = active sermon id (editor) or null (library)
+  let page, launchRect = null, launcherEl = null, current = null; // current = active sermon id (editor) or null (library)
   let activeTab = 'notes';
   let versesSub = 'added'; // 'added' | 'heard'
 
@@ -365,15 +365,20 @@
   window.openSermonNotes = function (launcher) {
     buildShell();
     try { launchRect = launcher ? launcher.getBoundingClientRect() : null; } catch (e) { launchRect = null; }
+    launcherEl = launcher || null;
     store = loadStore();
     openLibrary();
     page.classList.remove('sn-hidden');
+    if (typeof _appOverlayExpand === 'function') _appOverlayExpand(page, launcher);
     requestAnimationFrame(() => page.classList.add('sn-open'));
   };
 
   window.closeSermonNotes = function () {
     if (!page) return;
     resetAudioSession();
+    // Fold back into a tile you can see (the one it opened from, or its Home tile).
+    const rect = typeof _appToolCloseRect === 'function' ? _appToolCloseRect('sermonNotesPage', launcherEl) : null;
+    if (rect && _appOverlayCollapse(page, rect, () => { page.classList.remove('sn-open'); page.classList.add('sn-hidden'); })) return;
     page.classList.remove('sn-open');
     setTimeout(() => page && page.classList.add('sn-hidden'), 280);
   };
@@ -381,7 +386,10 @@
   // The library's Home button: close the notebook and land on the app's Home.
   function goAppHome() {
     const cur = document.querySelector('.screen.active');
-    if (cur && cur.id !== 'homeScreen' && typeof window.showNavPage === 'function') window.showNavPage('home');
+    if (cur && cur.id !== 'homeScreen') {
+      if (typeof _appShowHomeInstant === 'function') _appShowHomeInstant();
+      else if (typeof window.showNavPage === 'function') window.showNavPage('home');
+    }
     window.closeSermonNotes();
   }
 
