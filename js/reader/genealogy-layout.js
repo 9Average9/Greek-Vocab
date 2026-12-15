@@ -6,8 +6,9 @@
 //   chain — one row per link ("Abraham was the father of Isaac," / "Isaac the
 //           father of Jacob,"), with a rail and dots like a timeline; a parent
 //           with two or more children fans them out (Judah → Perez, Zerah).
-//   list  — "The sons of X: A, B, C." stays a paragraph with the names as
-//           chips, and a rail in the family's color, indented by generation.
+//   list  — "The sons of X: A, B, and C." sets the children out one per line
+//           (two columns for many short names), branching off the parent;
+//           the next generation's verse steps in with a hook.
 //
 // The words are never changed. The layout only cuts the verse text that is on
 // screen into pieces and wraps names, and every piece is a slice of that exact
@@ -129,6 +130,137 @@ function glFamAttr(fam, flags) {
   return c;
 }
 
+// The lists in a list verse: "The sons of Japheth: Gomer, Magog, … and
+// Tiras." gives the lead text, then one item per child ("Gomer, ", …,
+// "and Tiras."), then any text after. Returns [{text:[a,b]} | {items:[[a,b]…]}]
+// whose pieces join back into the exact verse, or null for no list.
+const GL_LIST_WORDS = new Set(('and the of from clan clans son sons daughter daughters sister brother ' +
+  'brothers sisters firstborn first second third fourth fifth sixth seventh eighth his her their in all a an ' +
+  'two three four five six seven eight nine ten half granddaughter woman wife father mother ' +
+  'heads head families family descendants chief chiefs then').split(' '));
+
+function glListParts(text, spans) {
+  const sp = spans.filter(Boolean).sort((a, b) => a.s - b.s);
+  const chipIn = (a, b) => sp.some(s => s.s >= a && s.e <= b);
+  const cands = [];
+  // 1) "…: item, item, and item." — a colon list whose every item names someone.
+  const starts = [];
+  for (let i = text.indexOf(':'); i >= 0; i = text.indexOf(':', i + 1)) starts.push(i + 1);
+  // A verse of "of Seraiah, Meraiah; of Jeremiah, Hananiah;" pairs has no colon.
+  if (!starts.length && (text.match(/;/g) || []).length >= 1) starts.push(0);
+  // A list carried on from the verse before ("the Hezronite clan from Hezron, and …").
+  if (/^(?:and\s+)?the\s+[A-Z]/.test(text) && !starts.includes(0)) starts.unshift(0);
+  for (const st of starts) {
+    let a = st; while (text[a] === ' ') a++;
+    const stop = text.slice(a).search(/\.(?:\s|$)|:/);
+    // A list that runs into another colon is that colon's lead, not a list.
+    if (stop >= 0 && text[a + stop] === ':') continue;
+    const b = stop < 0 ? text.length : a + stop + 1;
+    const seg = text.slice(a, b);
+    const cuts = [a];
+    // Semicolons, when there are any, separate the items (each may hold a comma).
+    const re = /;/.test(seg.replace(/;\s*$/, '')) ? /;\s+/g : /[,;]\s+(?!(?:a|an|who|which|whose)\b|the\s+[a-z])|\s+and\s+(?=[A-Z])/g; let m;
+    while ((m = re.exec(seg))) {
+      // Never inside an aside in brackets.
+      const open = seg.slice(0, m.index);
+      if ((open.match(/\(/g) || []).length > (open.match(/\)/g) || []).length) continue;
+      const at = a + m.index + (m[0].trimStart().startsWith('and') ? m[0].search(/and/) : m[0].length);
+      if (at > cuts[cuts.length - 1]) cuts.push(at);
+    }
+    cuts.push(b);
+    let items = [];
+    for (let k = 0; k < cuts.length - 1; k++) items.push([cuts[k], cuts[k + 1]]);
+    // The list ends at the first item that is more than a name ("but Er and
+    // Onan died in the land of Canaan").
+    // ("and by Timna, Amalek": Timna is the mother; "Reuben, Jacob’s firstborn":
+    // one man.)
+    const wordy = ([x, y]) => {
+      const raw = text.slice(x, y);
+      if (/^\s*(?:but|(?:and\s+)?by)\b/.test(raw) || /^[^,;]*[’']s\s/.test(raw)) return true;
+      let t = raw;
+      sp.forEach(s => { if (s.s >= x && s.e <= y) t = t.replace(text.slice(s.s, s.e), ''); });
+      // An aside in brackets is part of its item ("and Shemed (who built Ono …)").
+      t = t.replace(/\([^)]*\)/g, ' ');
+      // "Jeriah was the first, Amariah the second, …" counts its sons.
+      t = t.replace(/\bwas (?:the |his )?(?:firstborn|first|second|third|fourth|fifth)\b/, ' ');
+      if (/\b(?:died|was|were|had|has|lived|became|bore|is|are)\b/.test(t) || t.replace(/[\s,;.]/g, '').length > 32) return true;
+      // Only the words a list of names is made of ("and the Gileadite clan
+      // from Gilead", "Shemuel, the heads of their families"): anything else is a
+      // sentence ("hear my voice", "took wives for themselves").
+      const words = (t.match(/[A-Za-z’']+/g) || []).filter(w => /^[a-z]/.test(w));
+      return words.some(w => !GL_LIST_WORDS.has(w));
+    };
+    const firstWordy = items.findIndex(wordy);
+    // …but a last item that is a sentence ("and Aaron’s sons were to camp")
+    // makes the names its subject, not a list.
+    if (firstWordy >= 0 && /^\s*and\s+(?!by\b)/.test(text.slice(...items[firstWordy]))) continue;
+    if (firstWordy >= 0) items = items.slice(0, firstWordy);
+    const bEnd = items.length ? items[items.length - 1][1] : b;
+    if (items.length >= 2 && items.every(([x, y]) => chipIn(x, y)) && items.every(([x, y]) => y - x < 70)) cands.push({ a, b: bEnd, items, sep: true });
+  }
+  // 2) a run of names joined by commas / "and" (3 or more, or 2 after a colon).
+  let run = [];
+  const flush = () => {
+    if (run.length >= 2) {
+      const a = run[0].s, before = text.slice(0, a);
+      const after = text.slice(run[run.length - 1].e);
+      // Only a list that stands on its own: it ends the clause ("…, and Hur."
+      // / "… were the sons of Elpaal"), not one inside a sentence.
+      const standsAlone = /^(?:\s*\([^)]*\))?\s*(?:[.;:,—–]|$|were\b|was\b)/.test(after);
+      // …and is introduced as a list: after a colon, "were", "of", "bore him", "then"…
+      const introduced = !before.trim() || /(?:[:.;—–]|\b(?:were|was|of|bore(?: to)?(?: him)?|birth to|mother of|then|named|by|sons|are))\s*(?:the\s+)?$/.test(before);
+      if (standsAlone && introduced && (run.length >= 3 || /:\s*$/.test(before))) {
+        const items = [];
+        run.forEach((k, i) => {
+          const start = i === 0 ? a : items[i - 1][1];
+          let end;
+          if (i < run.length - 1) {
+            const gap = text.slice(k.e, run[i + 1].s);
+            const c = gap.match(/^[^,]*,\s*/);
+            end = c ? k.e + c[0].length : k.e + gap.match(/^\s*/)[0].length;
+          } else end = k.e + text.slice(k.e).match(/^[^\S\n]*[.;,:]?/)[0].length;
+          // "the Kittites": the article stays with the name.
+          items.push([start, end]);
+        });
+        let s0 = items[0][0];
+        const art = text.slice(0, s0).match(/(?:\band\s+)?\bthe\s+$/);
+        if (art) { s0 -= art[0].length; items[0][0] = s0; }
+        cands.push({ a: s0, b: items[items.length - 1][1], items });
+      }
+    }
+    run = [];
+  };
+  for (const s of sp) {
+    if (!run.length) { run = [s]; continue; }
+    const gap = text.slice(run[run.length - 1].e, s.s);
+    if (/^(?:\s*\([^)]*\))?(?:,\s*|,?\s+and\s+)(?:of\s+)?(?:the\s+)?$/.test(gap)) run.push(s);
+    // "Reuben the firstborn of Jacob": one item, so Jacob is not a list member.
+    else if (run.length === 1 && /^\s+(?:the\s+)?(?:firstborn|son|daughter|wife|brother|sister)\s+of\s+$/.test(gap)) { run[0] = { s: run[0].s, e: s.e, joined: true }; }
+    else { flush(); run = [s]; }
+  }
+  flush();
+  // Keep non-overlapping lists, colon lists first.
+  cands.sort((x, y) => x.a - y.a);
+  const chosen = [];
+  for (const c of cands) {
+    const clash = chosen.findIndex(o => c.a < o.b && o.a < c.b);
+    if (clash < 0) chosen.push(c);
+    else if (!chosen[clash].sep && (c.sep || c.items.length > chosen[clash].items.length)) chosen[clash] = c;
+  }
+  chosen.sort((x, y) => x.a - y.a);
+  if (!chosen.length) return null;
+  const parts = []; let cur = 0;
+  for (const c of chosen) {
+    if (c.a > cur) parts.push({ text: [cur, c.a] });
+    parts.push({ items: c.items });
+    cur = c.b;
+  }
+  if (cur < text.length) parts.push({ text: [cur, text.length] });
+  let at = 0;
+  for (const p of parts) for (const [a, b] of (p.text ? [p.text] : p.items)) { if (a !== at) return null; at = b; }
+  return at === text.length ? parts : null;
+}
+
 // Build the layout HTML for one verse, or null to leave it as normal text.
 function glVerseHtml(entry, text, exact) {
   if (!entry || !text) return null;
@@ -147,7 +279,18 @@ function glVerseHtml(entry, text, exact) {
       });
       spans.sort((a, b) => (a ? a.s : Infinity) - (b ? b.s : Infinity));
     }
-    return `<span class="gl gl-a gl-l${lvl}${glFamAttr(fam, flags)}">${glPiece(text, 0, text.length, spans)}</span>`;
+    const cls = `gl gl-a gl-l${lvl}${glFamAttr(fam, flags)}`;
+    const parts = glListParts(text, spans);
+    if (!parts) return `<span class="${cls}">${glPiece(text, 0, text.length, spans)}</span>`;
+    let html = '';
+    for (const p of parts) {
+      if (p.text) { html += `<span class="gl-text">${glPiece(text, p.text[0], p.text[1], spans)}</span>`; continue; }
+      // Two columns when there are many children and every name is short.
+      const cols = p.items.length > 5 && p.items.every(([a, b]) => b - a <= 16);
+      html += `<span class="gl-list${cols ? ' gl-cols' : ''}">` +
+        p.items.map(([a, b]) => `<span class="gl-item">${glPiece(text, a, b, spans)}</span>`).join('') + '</span>';
+    }
+    return `<span class="${cls}">${html}</span>`;
   }
   if (entry[0] === 'b') {
     const [, fam, flags, ...rows0] = entry;
@@ -226,5 +369,5 @@ function glReaderVerseHtml(text, book, chapter, verse) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { glNameKey, glWords, glFindNames, glVerseHtml, glRowCut, GL_CHAPTERS };
+  module.exports = { glNameKey, glWords, glFindNames, glListParts, glVerseHtml, glRowCut, GL_CHAPTERS };
 }

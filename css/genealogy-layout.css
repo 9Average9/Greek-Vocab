@@ -1,7 +1,8 @@
 /* Genealogy layout in the reader (js/reader/genealogy-layout.js).
    Names are chips; chain verses ("A was the father of B") read as rows on a
-   rail; "The sons of X" verses keep their paragraph with a family-colored
-   rail, and a child family branches off it with a hook. */
+   rail; in "The sons of X: A, B, and C." verses the children are set out one
+   per line, branching off the parent like a family tree, and the next
+   generation's verse hangs off the verse above with a hook. */
 
 .rhema-english-verse {
   --gl-c: var(--secondary-color);
@@ -31,56 +32,60 @@ body.dark .rhema-english-verse:has(> .gl-f5) { --gl-c: #4fd1d4; }
 }
 body.dark .gl .gl-n { background: color-mix(in srgb, var(--gl-c) 28%, transparent); }
 
-/* ── List verses: family rail beside the paragraph ─────────────────────────── */
-.rhema-english-verse:has(> .gl-a[class*="gl-f"]) {
+/* ── List verses: the children of a list branch off the parent ───────────── */
+.gl-a .gl-text { display: inline; }
+.gl-a .gl-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px 10px;
   position: relative;
-  padding-left: 24px;
+  margin: 4px 0 6px 6px;
+  padding-left: 16px;
 }
-.rhema-english-verse:has(> .gl-a[class*="gl-f"])::before {
+/* Many short names: two columns. */
+.gl-a .gl-list.gl-cols { grid-template-columns: repeat(2, max-content); }
+.gl-a .gl-list::before {
   content: '';
   position: absolute;
-  left: 9px;
-  top: 0;
-  bottom: 0;
-  width: 3px;
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--gl-c) 70%, transparent);
+  left: 0;
+  top: -2px;
+  bottom: 0.8em;
+  width: 2px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--gl-c) 50%, transparent);
 }
-/* First verse of a family: a dot, and the rail starts there. */
-.rhema-english-verse:has(> .gl-a.gl-start)::before { top: 12px; }
-.rhema-english-verse:has(> .gl-a.gl-start)::after {
+.gl-a .gl-item { position: relative; line-height: 1.55; }
+/* A verse that opens with its list ("the Hezronite clan from Hezron, …"):
+   the list starts beside the verse number, not on the line below it. */
+.rhema-english-verse:has(> .gl-a > .gl-list:first-child) > .rhema-english-vnum { float: left; margin-right: 4px; }
+.gl-a > .gl-list:first-child { margin-top: 0; }
+.gl-a .gl-list:not(.gl-cols) .gl-item::before,
+.gl-a .gl-list.gl-cols .gl-item:nth-child(odd)::before {
   content: '';
   position: absolute;
-  left: 5px;
-  top: 9px;
+  left: -16px;
+  top: 0.8em;
   width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  background: var(--gl-c);
+  height: 2px;
+  background: color-mix(in srgb, var(--gl-c) 50%, transparent);
 }
-.rhema-english-verse:has(> .gl-a.gl-end)::before { bottom: 10px; }
-.rhema-english-verse:has(> .gl-a.gl-start.gl-end)::before { display: none; }
 
-/* Next generation: the text steps in and a hook branches off the rail. */
-.rhema-english-verse:has(> .gl-a.gl-l1) { padding-left: 40px; }
-.rhema-english-verse:has(> .gl-a.gl-l2) { padding-left: 56px; }
-.gl-a.gl-l1[class*="gl-f"]::before,
-.gl-a.gl-l2[class*="gl-f"]::before {
+/* The next generation's verse steps in, with a hook from the verse above. */
+.rhema-english-verse:has(> .gl-a.gl-l1),
+.rhema-english-verse:has(> .gl-a.gl-l2) { position: relative; margin-left: 18px; }
+.rhema-english-verse:has(> .gl-a.gl-l2) { margin-left: 36px; }
+.rhema-english-verse:has(> .gl-a.gl-l1:not(.gl-cont))::before,
+.rhema-english-verse:has(> .gl-a.gl-l2:not(.gl-cont))::before {
   content: '';
   position: absolute;
-  left: 10px;
-  top: 2px;
-  width: 22px;
-  height: 11px;
-  border-left: 2px solid color-mix(in srgb, var(--gl-c) 70%, transparent);
-  border-bottom: 2px solid color-mix(in srgb, var(--gl-c) 70%, transparent);
-  border-bottom-left-radius: 9px;
+  left: -12px;
+  top: -6px;
+  width: 10px;
+  height: 22px;
+  border-left: 2px solid color-mix(in srgb, var(--gl-c) 45%, transparent);
+  border-bottom: 2px solid color-mix(in srgb, var(--gl-c) 45%, transparent);
+  border-bottom-left-radius: 8px;
 }
-.gl-a.gl-l2[class*="gl-f"]::before { width: 38px; }
-.gl-a.gl-cont[class*="gl-f"]::before { display: none; }
-/* A list verse with no family keeps its indent without a rail. */
-.rhema-english-verse:has(> .gl-a.gl-l1:not([class*="gl-f"])) { padding-left: 24px; }
-.rhema-english-verse:has(> .gl-a.gl-l2:not([class*="gl-f"])) { padding-left: 40px; }
 
 /* ── Chain verses: one row per link, on a rail with dots ───────────────────── */
 /* Verse number in a fixed gutter so the rail lines up from verse to verse. */
@@ -179,4 +184,5 @@ body.dark .gl-b .gl-row::after { background: color-mix(in srgb, var(--gl-c) 30%,
 
 /* Single-verse view: the block has no padding. */
 .rhema-english-single .rhema-english-verse:has(> .gl-b)::before { left: 28px; top: 0.85em; bottom: 0.4em; }
-.rhema-english-single .rhema-english-verse:has(> .gl-a[class*="gl-f"])::before { top: 12px; bottom: 10px; }
+.rhema-english-single .rhema-english-verse:has(> .gl-a) { margin-left: 0; }
+.rhema-english-single .rhema-english-verse:has(> .gl-a)::before { display: none; }
