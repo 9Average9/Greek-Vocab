@@ -137,3 +137,33 @@
 .jst-offline small { max-width: 260px; font-size: .85rem; line-height: 1.4; color: var(--j-muted); }
 .jst-peek-host.is-offline .jst-offline img { width: 64px; }
 .jst-peek-host.is-offline .jst-offline small { font-size: .78rem; }
+
+/* Reference names on the story map: seas, rivers, mountains, lands, towns. */
+.jst-ref { pointer-events: none; white-space: nowrap; line-height: 1; display: flex; align-items: center; gap: 4px; font-family: Inter, system-ui, sans-serif;
+  --ref-halo: #f6ead0; --ref-water: #2f7186; --ref-land: #7a4b1f; --ref-town: #3b2a17; --ref-dot: #3b2a17; }
+.jst[data-look="lantern"] .jst-ref { --ref-halo: #141a3c; --ref-water: #a9b4ff; --ref-land: #ffd56b; --ref-town: #ece6ff; --ref-dot: #ece6ff; }
+.jst[data-look="toy"] .jst-ref { --ref-halo: #f4fbe6; --ref-water: #0d6f96; --ref-land: #2f6a2a; --ref-town: #10394a; --ref-dot: #10394a; }
+.jst-ref span { text-shadow: 0 0 2px var(--ref-halo), 0 0 3px var(--ref-halo), 0 0 5px var(--ref-halo); }
+.jst-ref-sea span, .jst-ref-river span, .jst-ref-island span { color: var(--ref-water); font-style: italic; font-weight: 600; font-size: 11.5px; letter-spacing: .02em; }
+.jst-ref-sea span { font-size: 12px; letter-spacing: .04em; }
+.jst-ref-land span, .jst-ref-desert span { color: var(--ref-land); font-weight: 800; font-size: 10.5px; letter-spacing: .2em; text-transform: uppercase; opacity: .85; }
+.jst-ref-desert span { font-weight: 600; font-style: italic; letter-spacing: .12em; }
+.jst-ref-mountain { color: var(--ref-land); font-size: 11px; font-weight: 700; }
+.jst-ref-mountain i { font-style: normal; font-size: 9px; }
+.jst-ref-town span { color: var(--ref-town); font-size: 11.5px; font-weight: 700; }
+.jst-ref-town i { width: 6px; height: 6px; border-radius: 50%; background: var(--ref-dot); box-shadow: 0 0 0 1.5px var(--ref-halo); flex: none; }
+.jst-ref-town.is-left { flex-direction: row-reverse; }
+
+/* Locator: the whole Bible world, with the part on screen framed. */
+.jst-locator { position: absolute; z-index: 3; pointer-events: none; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.jst-loc-map { position: relative; width: 92px; height: 67px; border-radius: 9px; overflow: hidden; border: 2px solid var(--j-card, #fff); box-shadow: 0 3px 10px rgba(0,0,0,.28); background: var(--j-bg); }
+.jst-loc-map img, .jst-loc-map svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.jst-loc-map polygon { fill: rgba(181,69,43,.22); stroke: #b5452b; stroke-width: 6; stroke-linejoin: round; vector-effect: none; }
+.jst-loc-map circle { fill: #b5452b; stroke: #fff; stroke-width: 4; }
+.jst[data-look="lantern"] .jst-loc-map polygon { fill: rgba(255,213,107,.22); stroke: #ffd56b; }
+.jst[data-look="lantern"] .jst-loc-map circle { fill: #ffd56b; stroke: #141a3c; }
+.jst[data-look="toy"] .jst-loc-map polygon { fill: rgba(255,122,89,.25); stroke: #ff7a59; }
+.jst[data-look="toy"] .jst-loc-map circle { fill: #ff7a59; }
+.jst-scale { display: flex; align-items: center; gap: 5px; padding: 2px 7px 2px 6px; border-radius: 99px; background: var(--j-tag); color: var(--j-tag-ink); font: 800 10px/1.4 Inter, system-ui, sans-serif; box-shadow: 0 2px 6px rgba(0,0,0,.18); }
+.jst-scale i { display: block; height: 5px; border: 2px solid currentColor; border-top: 0; }
+.jst-locator[style*="right"] { align-items: flex-end; }
