@@ -284,3 +284,31 @@ test('Word Library English search finds the words the Berean translates that way
   assert.deepEqual(top('hebrew', H, 'shepherd', 1), [7462], 'רָעָה');
   assert.deepEqual(top('hebrew', H, 'not', 2).sort((a, b) => a - b), [408, 3808], 'small words match whole renderings: אַל, לֹא');
 });
+
+test('genealogy layout keeps every verse word for word and finds its names', () => {
+  const GL = require(path.join(ROOT, 'js/reader/genealogy-layout.js'));
+  const load = (file, name) => { const sb = { window: {} }; vm.runInNewContext(read(file), sb); return sb.window[name]; };
+  const data = load('rhema-genealogy-layout.js', 'RhemaGenLayout');
+  const MSB = load('rhema-msb.js', 'RhemaMSB');
+  const BSB = load('rhema-bsb.js', 'RhemaBSB');
+  const plain = h => h.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+  const bad = [];
+  let n = 0;
+  for (const [key, entry] of Object.entries(data.v)) {
+    const [bc, v] = key.split(':');
+    const [book, ch] = bc.split(' ');
+    assert.ok(GL.GL_CHAPTERS.has(bc), `${bc} is missing from GL_CHAPTERS`);
+    const names = entry[0] === 'a' ? entry.slice(4) : entry.slice(3).flat();
+    // MSB: exact spelling, every name found, text unchanged.
+    const msb = MSB[book][ch][v];
+    const html = GL.glVerseHtml(entry, msb, true);
+    if (html === null || plain(html) !== msb) { bad.push(`${key} MSB text`); continue; }
+    if ((html.match(/class="gl-n"/g) || []).length !== names.length) bad.push(`${key} MSB names`);
+    // Other wordings (spelling-tolerant match): the text must never change.
+    const bsb = BSB?.[book]?.[ch]?.[v];
+    if (bsb) { const h2 = GL.glVerseHtml(entry, bsb, false); if (h2 !== null && plain(h2) !== bsb) bad.push(`${key} BSB text`); }
+    n++;
+  }
+  assert.deepEqual(bad, []);
+  assert.ok(n > 800, `only ${n} genealogy verses`);
+});
