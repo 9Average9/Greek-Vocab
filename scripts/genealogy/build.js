@@ -91,6 +91,14 @@ const PLACE_AT = {
   'NEH 7:32': ['Ai'], 'NEH 7:33': ['Nebo'], '1CH 2:55': ['Jabez'],
 };
 // Founders' towns listed as a family's descendants.
+// Verses whose names are a line of descent, not brothers, so they run as chain
+// rows: 'each' gives every name its own row, 'semi' a row per "; " clause, and
+// an array the rows themselves.
+const ROWS_AT = {
+  '1CH 1:1': 'each', '1CH 1:2': 'each', '1CH 1:3': 'each',
+  '1CH 1:24': 'each', '1CH 1:25': 'each', '1CH 1:26': 'each', '1CH 1:27': [['Abram', 'Abraham']],
+  '1CH 24:20': 'semi', '1CH 24:22': 'semi', '1CH 24:24': 'semi', '1CH 24:25': 'semi',
+};
 const NAME_AT = { '1CH 2:53': ['Kiriath-jearim'], '1CH 2:54': ['Bethlehem', 'Atroth-beth-joab'] };
 // Names the Hebrew tags don't give as names but the MSB does.
 const EXTRA_NAMES = new Set(['Haroeh', 'Beno']);
@@ -221,7 +229,16 @@ for (const P of PASSAGES) {
     const names = namesIn(text, P.book);
     const flat = P.flat || (P.flatSections || []).includes(sStart);
     let entry = null;
-    if (P.style === 'chain' || (linkCount(text) >= 2 && !flat)) {
+    if (ROWS_AT[key]) {
+      const how = ROWS_AT[key];
+      const rows = Array.isArray(how) ? how
+        : how === 'each' ? names.map(n => [n])
+        : text.split(/(?<=;)\s+/).map(c => namesIn(c, P.book)).filter(r => r.length);
+      const e = ['b', fam, flags, ...rows];
+      const err = verify(key, e, text);
+      if (err) problems.push(`${key}: rows ${err}`);
+      else entry = e;
+    } else if (P.style === 'chain' || (linkCount(text) >= 2 && !flat)) {
       const rows = chainRows(text, P.book);
       const e = ['b', fam, flags, ...rows];
       const err = rows.length >= 2 || P.style === 'chain' ? verify(key, e, text) : 'one row';
