@@ -163,6 +163,10 @@ function bindHomeNavCollapse() {
   nav.classList.remove('home-collapsed');
 }
 
+// The house from the bottom bar's Home tab. Every Home button in the app uses
+// it (inside its own icon span, so each button keeps its own size and color).
+var HOME_ICON_SVG = '<svg class="home-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.4 12 4l8 6.4V19a1.6 1.6 0 0 1-1.6 1.6H14.6v-5.2a1.4 1.4 0 0 0-1.4-1.4h-2.4a1.4 1.4 0 0 0-1.4 1.4v5.2H5.6A1.6 1.6 0 0 1 4 19z"/></svg>';
+
 let _prevNavPage = 'home';
 let _activeScreenId = 'homeScreen';
 let _nextScreenTransition = null;

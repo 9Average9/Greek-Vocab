@@ -112,7 +112,9 @@
     });
     return n;
   }
-  const icon = name => el('span', { class: 'material-symbols-outlined', text: name });
+  const icon = name => name === 'home' && window.HOME_ICON_SVG
+    ? el('span', { class: 'material-symbols-outlined', 'aria-hidden': 'true', html: window.HOME_ICON_SVG })
+    : el('span', { class: 'material-symbols-outlined', text: name });
 
   /* ───────── Toast ───────── */
   let toastTimer = null;
@@ -376,6 +378,13 @@
     setTimeout(() => page && page.classList.add('sn-hidden'), 280);
   };
 
+  // The library's Home button: close the notebook and land on the app's Home.
+  function goAppHome() {
+    const cur = document.querySelector('.screen.active');
+    if (cur && cur.id !== 'homeScreen' && typeof window.showNavPage === 'function') window.showNavPage('home');
+    window.closeSermonNotes();
+  }
+
   function scrollEl() { return document.getElementById('snScroll'); }
 
   /* ══════════════════════════════════════════════════════════════════════
@@ -397,9 +406,13 @@
     ]);
 
     const wrap = el('div', { class: 'sn-lib' }, [
-      el('div', { style: { display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '14px' } }, [
-        el('button', { class: 'sn-iconbtn', onclick: closeSermonNotes, 'aria-label': 'Close' }, [icon('arrow_back')]),
-        el('strong', { text: 'Your notebook', style: { fontSize: '.95rem', color: 'var(--sn-muted)' } })
+      el('header', { class: 'sn-lib-top tool-top' }, [
+        el('button', { class: 'sn-iconbtn', onclick: goAppHome, 'aria-label': 'Home' }, [icon('home')]),
+        el('div', { class: 'sn-lib-top-titles' }, [
+          el('span', { class: 'sn-lib-top-kicker', text: 'Sermon Notes' }),
+          el('strong', { text: 'Your notebook' })
+        ]),
+        el('span', { 'aria-hidden': 'true' })
       ]),
       hero
     ]);

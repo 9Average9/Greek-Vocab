@@ -1573,7 +1573,7 @@
     ov.className = 'rgen-overlay';
     ov.id = 'bibleGenealogyOverlay';
     ov.innerHTML =
-      '<div class="rgen-topbar">'
+      '<div class="rgen-topbar tool-top">'
       + '<div><h2 class="rgen-title">Bible Family Tree</h2>'
       + '<div class="rgen-sub">Who’s who from Adam to Jesus &middot; ' + SPINE.length + ' in the main line, ' + PEOPLE.length + ' people</div></div>'
       + '<button class="rgen-x" aria-label="Close" onclick="BibleGenealogy.close()"><span class="material-symbols-outlined">close</span></button>'

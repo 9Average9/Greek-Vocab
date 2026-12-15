@@ -655,7 +655,7 @@ function _atlasSetHeaderButtons(view) {
   const icon = document.getElementById('atlasBackIcon');
   const info = document.getElementById('atlasInfoBtn');
   const isPlace = view === 'place';
-  if (icon) icon.textContent = isPlace ? 'arrow_back' : 'home';
+  if (icon) icon.innerHTML = isPlace ? 'arrow_back' : window.HOME_ICON_SVG;
   if (left) left.setAttribute('aria-label', isPlace ? 'Back' : 'Home');
   if (info) info.classList.toggle('hidden', !isPlace);
 }
