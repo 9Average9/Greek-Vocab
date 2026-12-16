@@ -34,7 +34,9 @@ const JOURNEY_MODERN_LANDMARKS = [
   { name: 'Aegean Sea', kind: 'sea', lat: 38.40, lon: 25.00 },
   { name: 'Red Sea', kind: 'sea', lat: 27.20, lon: 35.30 },
   { name: 'Gulf of Aqaba', kind: 'sea', lat: 28.80, lon: 34.65 },
-  { name: 'Dead Sea', kind: 'sea', lat: 31.30, lon: 35.47 },
+  { name: 'Gulf of Suez', kind: 'sea', lat: 29.40, lon: 32.75 },
+  { name: 'Great Bitter Lake', kind: 'lake', lat: 30.35, lon: 32.38 },
+  { name: 'Dead Sea', kind: 'sea', lat: 31.55, lon: 35.50 },
   { name: 'Sea of Galilee', kind: 'lake', lat: 32.82, lon: 35.59 },
   { name: 'Jordan River', kind: 'river', lat: 32.20, lon: 35.57 },
   { name: 'Nile River', kind: 'river', lat: 28.20, lon: 30.80 },
@@ -44,7 +46,7 @@ const JOURNEY_MODERN_LANDMARKS = [
   { name: 'Orontes River', kind: 'river', lat: 35.50, lon: 36.30 },
   { name: 'Litani River', kind: 'river', lat: 33.40, lon: 35.40 },
   { name: 'Sea of Marmara', kind: 'sea', lat: 40.70, lon: 28.20 },
-  { name: 'Black Sea', kind: 'sea', lat: 41.80, lon: 34.50 },
+  { name: 'Black Sea', kind: 'sea', lat: 42.80, lon: 34.50 },
   { name: 'Persian Gulf', kind: 'sea', lat: 29.30, lon: 49.40 },
   { name: 'Lake Van', kind: 'lake', lat: 38.60, lon: 42.90 },
   // ── Islands ──
@@ -52,6 +54,10 @@ const JOURNEY_MODERN_LANDMARKS = [
   { name: 'Crete', kind: 'island', lat: 35.20, lon: 24.90 },
   { name: 'Malta', kind: 'island', lat: 35.90, lon: 14.40 },
   { name: 'Rhodes', kind: 'island', lat: 36.20, lon: 28.00 },
+  { name: 'Lesbos', kind: 'island', lat: 39.20, lon: 26.30 },
+  { name: 'Sicily', kind: 'island', lat: 37.50, lon: 14.20 },
+  { name: 'Ionian Sea', kind: 'sea', lat: 38.50, lon: 19.00 },
+  { name: 'Tyrrhenian Sea', kind: 'sea', lat: 39.50, lon: 12.50 },
   // ── Regions, deserts & mountains ──
   { name: 'Sinai Peninsula', kind: 'region', lat: 29.50, lon: 33.80 },
   { name: 'Negev Desert', kind: 'region', lat: 30.60, lon: 34.90 },
@@ -213,6 +219,13 @@ function _ensureBibleMapLibs() {
         { id: 'bibleMapJs', src: 'bible-map.js?v=' + APP_VERSION, ready: () => !!window.BibleMap },
         { id: 'journeyStoryJs', src: 'journey-story.js?v=' + APP_VERSION, ready: () => !!window.JourneyStory }
       ];
+      // The river courses load alongside (the map does not wait for them).
+      if (!window.BIBLE_RIVERS && !document.getElementById('bibleRiversJs')) {
+        const r = document.createElement('script');
+        r.id = 'bibleRiversJs'; r.src = 'bible-rivers.js?v=' + APP_VERSION; r.async = true;
+        r.onload = () => { try { window.JourneyStory?.refresh?.(); } catch (e) {} };
+        document.head.appendChild(r);
+      }
       let i = 0;
       const next = () => {
         if (i >= need.length) { resolve(); return; }
@@ -1414,7 +1427,8 @@ function _atlasPeekSelect(i) {
     </div>`;
   if (inTiles) {
     const pseudo = { id: 'place:' + place.name, title: place.name, points: [{ ancient: place.name, modern: place.modern, lat: place.lat, lon: place.lon }], steps: [] };
-    setTimeout(() => _jstPeekMount('atlasPeekMapHost', pseudo, [{ kind: 'step', point: 0, bubble: `${place.name.split(/\s*[\/(,]\s*/)[0].slice(0, 20)}!` }], 0), 340);
+    const land = (window.BIBLE_REGIONS || {})[place.name] ? place.name.replace(/\s*\(.*\)$/, '') : '';
+    setTimeout(() => _jstPeekMount('atlasPeekMapHost', pseudo, [{ kind: 'step', point: 0, bubble: `${place.name.split(/\s*[\/(,]\s*/)[0].slice(0, 20)}!` }], 0, land), 340);
   }
 }
 
@@ -1733,7 +1747,104 @@ function _jstOfflineHtml(compact) {
 }
 // Mount the story map into a pop-up (journey or place peek). Only one story
 // map lives at a time, so the journey page's map comes back when it closes.
-function _jstPeekMount(hostId, journey, stops, at) {
+// Reference detail for the story map: the names a reader finds their way by.
+// Seas, rivers and mountains come from the landmark list; the ancient lands
+// from the bundled region outlines; towns from the Atlas, the best known first
+// (they show from far out), the rest only once the map is close in.
+const JST_MAJOR_TOWNS = new Set(['Jerusalem', 'Babylon', 'Nineveh', 'Damascus', 'Ur of the Chaldeans', 'Haran',
+  'Memphis (Noph)', 'Tyre', 'Sidon', 'Antioch (Syria)', 'Rome', 'Athens', 'Corinth', 'Ephesus', 'Alexandria',
+  'Susa (Shushan)', 'Jericho', 'Bethlehem', 'Hebron', 'Beersheba', 'Shechem', 'Bethel', 'Nazareth', 'Capernaum',
+  'Samaria', 'Joppa', 'Caesarea', 'Gaza', 'Dan', 'Megiddo', 'Tarsus', 'Philippi', 'Thessalonica']);
+// Extra spots along a long coast or river, so its name still shows when the
+// map is close in and the middle of the sea is off screen. [lat, lon]
+const JST_LABEL_ALTS = {
+  'Eastern Mediterranean': [[34.00, 24.50], [35.60, 18.00], [36.30, 15.60], [36.80, 13.50], [32.55, 34.72], [32.05, 34.60], [31.85, 34.58], [31.55, 34.38], [31.35, 34.20], [32.95, 34.86], [33.55, 35.22], [32.45, 34.55], [31.75, 34.25], [33.30, 34.95], [31.30, 33.60], [34.40, 35.40], [36.30, 35.60], [36.50, 34.20], [31.60, 32.20]],
+  'Red Sea': [[28.10, 33.40], [27.20, 34.60]],
+  'Gulf of Aqaba': [[29.20, 34.85], [29.40, 34.90], [28.30, 34.60]],
+  'Gulf of Suez': [[29.70, 32.60], [29.00, 32.95], [28.60, 33.15], [28.25, 33.40]],
+  'Dead Sea': [[31.75, 35.52], [31.65, 35.50], [31.40, 35.48], [31.15, 35.45]],
+  'Sinai Peninsula': [[30.20, 33.60], [29.00, 33.90]],
+  'Aegean Sea': [[37.40, 26.10], [39.40, 25.30], [36.40, 25.60], [39.00, 25.70], [38.70, 25.50], [39.60, 25.60], [38.00, 25.80]],
+  'Persian Gulf': [[29.80, 48.90]]
+};
+// Rough outlines of two big areas with no bundled border, so their names can
+// show anywhere inside them when the map is close in. [lon, lat]
+const JST_AREA_RINGS = {
+  'Sinai Peninsula': [[32.56, 29.95], [32.35, 31.12], [34.22, 31.28], [34.88, 29.52], [34.27, 27.75], [33.55, 28.25]],
+  'Negev Desert': [[34.27, 31.25], [34.88, 29.52], [35.08, 29.9], [35.42, 31.0], [34.95, 31.38]]
+};
+let _jstRefCache = null;
+function _jstReference() {
+  if (_jstRefCache) return _jstRefCache;
+  const regions = window.BIBLE_REGIONS || {};
+  const landNames = new Set(Object.keys(regions).map(n => n.replace(/\s*\(.*\)$/, '')));
+  const bare = n => String(n || '').replace(/\s*\(.*\)$/, '');
+  const features = [];
+  // Seas, lakes, islands and the big deserts, from the landmark list (each
+  // spot checked to sit on water, or on land for an island)…
+  JOURNEY_MODERN_LANDMARKS.forEach(l => {
+    let kind = l.kind, rank;
+    // (Priority: the best-known towns, then seas, lands, rivers, mountains,
+    // and the smaller towns last.)
+    if (kind === 'sea') rank = 2.2;
+    else if (kind === 'lake') { kind = 'sea'; rank = 2.4; }
+    else if (kind === 'island') rank = 2.4;
+    else if (kind === 'region' && !landNames.has(l.name) && l.name !== 'Jezreel Valley') { kind = 'desert'; rank = 3; }
+    else return;
+    if (l.name === 'Mediterranean Sea') return;     // one name for the one sea, below
+    const name = l.name === 'Eastern Mediterranean' ? 'Mediterranean Sea' : l.name;
+    features.push({ name, kind, lat: l.lat, lon: l.lon, rank, alts: JST_LABEL_ALTS[l.name], ring: JST_AREA_RINGS[l.name] });
+  });
+  // …rivers, named on their own course (spots every few miles along it)…
+  const rivers = window.BIBLE_RIVERS || {};
+  Object.keys(rivers).forEach(name => {
+    const spots = [];
+    rivers[name].forEach(line => {
+      let last = null;
+      line.forEach(([lon, lat]) => {
+        if (!last || Math.hypot(lon - last[0], lat - last[1]) > 0.06) { spots.push([lat, lon]); last = [lon, lat]; }
+      });
+    });
+    features.push({ name, kind: 'river', lat: spots[0][0], lon: spots[0][1], rank: 3.5, alts: spots.slice(1) });
+  });
+  // …lands the Atlas places by a point (the Wilderness of Shur, Paddan-aram…)…
+  _atlasPlaces().forEach(p => {
+    if ((p.kind !== 'region' && p.kind !== 'nation') || regions[p.name] || p.conf === 'debated' || typeof p.lat !== 'number') return;
+    features.push({ name: bare(p.name).replace(/ \/ .*/, ''), kind: 'land', lat: p.lat, lon: p.lon, rank: 3.2 });
+  });
+  // …and from the Atlas, mountains and a river with no drawn course, only
+  // where the site is known (not debated).
+  _atlasPlaces().forEach(p => {
+    if (typeof p.lat !== 'number' || p.conf === 'debated') return;
+    if (p.kind === 'mountain') features.push({ name: bare(p.name), kind: 'mountain', lat: p.lat, lon: p.lon, rank: 4 });
+    else if (p.kind === 'island') features.push({ name: bare(p.name), kind: 'island', lat: p.lat, lon: p.lon, rank: 2.4 });
+    else if (p.kind === 'valley') features.push({ name: bare(p.name), kind: 'desert', lat: p.lat, lon: p.lon, rank: 4.5, minZoom: 8 });
+    else if (p.kind === 'river' && p.conf === 'certain' && !rivers[bare(p.name)]) features.push({ name: bare(p.name), kind: 'river', lat: p.lat, lon: p.lon, rank: 3.5 });
+  });
+  // Towns (Bible names): the best known show from far out, the rest only
+  // close in; a town whose site is debated is not used to find your way by.
+  const places = [];
+  _atlasPlaces().forEach(p => {
+    if (typeof p.lat !== 'number' || !/^(city|town|village|port|fortress)$/.test(p.kind || '')) return;
+    if (p.conf === 'debated') return;
+    const major = JST_MAJOR_TOWNS.has(p.name);
+    places.push({ name: bare(p.name), kind: 'town', lat: p.lat, lon: p.lon,
+      rank: p.name === 'Jerusalem' ? 1 : major ? 2 : p.kind === 'city' ? 5 : 6, minZoom: major ? 0 : p.kind === 'city' ? 8 : 9.2 });
+  });
+  // Towns (modern names), for the modern map.
+  const modernPlaces = JOURNEY_MODERN_LANDMARKS.filter(l => l.kind === 'city').map(l => ({
+    name: l.name, kind: 'town', lat: l.lat, lon: l.lon, rank: l.name === 'Jerusalem' ? 1 : 2 }));
+  const lands = Object.keys(regions).filter(n => Array.isArray(regions[n]) && regions[n].length >= 3).map(n => {
+    const c = _ringCentroid(regions[n]);
+    return { name: bare(n), ring: regions[n], cx: c.x, cy: c.y };
+  });
+  const ref = { features, places, modernPlaces, regions: lands, rivers };
+  // Rivers arrive in their own small file: keep asking until they have.
+  if (Object.keys(rivers).length) _jstRefCache = ref;
+  return ref;
+}
+
+function _jstPeekMount(hostId, journey, stops, at, focusLand) {
   const host = document.getElementById(hostId);
   if (!host) return;
   _jstGL = false;
@@ -1743,7 +1854,8 @@ function _jstPeekMount(hostId, journey, stops, at) {
     if (!document.getElementById(hostId) || !window.JourneyStory) return null;
     return window.JourneyStory.mount(host, journey, {
       pmtilesUrl: _journeyResolvePmtiles(), terrain: BIBLE_TERRAIN_OPTIONS, look: _jstLook(),
-      names: _journeyMode, stops, side: 52, padding: () => ({ top: 34, bottom: 18 })
+      names: _journeyMode, stops, side: 52, padding: () => ({ top: 34, bottom: 18 }),
+      reference: _jstReference, refTop: 44, singleZoom: 7.9, locator: { left: 8, bottom: 8 }, focusLand: focusLand || ''
     }).then(() => { if (at) window.JourneyStory.go(at, { animate: false }); });
   }).catch(e => { console.warn('peek map:', e); offline(); });
 }
@@ -1842,7 +1954,9 @@ function _jstMount(journey) {
     if (!window.JourneyStory) throw new Error('story module missing');
     return window.JourneyStory.mount(host, journey, {
       pmtilesUrl: _journeyResolvePmtiles(), terrain: BIBLE_TERRAIN_OPTIONS, look: _jstLook(),
-      names: _journeyMode, stops: _jstStops, padding: _jstPadding
+      names: _journeyMode, stops: _jstStops, padding: _jstPadding,
+      reference: _jstReference,
+      locator: { right: 12, top: Math.round((document.querySelector('#jst .jst-top')?.getBoundingClientRect().bottom || 96) + 6) }
     }).then(() => {
       if (_journeySelectedId !== journey.id) return;
       _jstGL = true;
