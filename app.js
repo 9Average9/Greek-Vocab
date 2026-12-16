@@ -538,7 +538,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.729";
+const APP_VERSION = "3.0.730";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -562,6 +562,10 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.730 — Clearer maps with landmarks</div>
+<ul>
+<li>Story maps now show rivers along their real courses, coastlines and outlines of the Bible lands, with the tapped land highlighted.</li><li>Seas, gulfs, lakes, islands, deserts, mountains and major towns are named, placed clear of the guide and the stops.</li><li>A small locator map in the corner shows where you are in the Bible world, with a miles scale.</li>
+</ul>
 <div class="un-version-label">v3.0.729 — Genealogy lists as family trees</div>
 <ul>
 <li>Genealogy lists now read as a family tree: each child on its own line branching off the parent, with two columns for long lists of short names.</li><li>Lines of descent in 1 Chronicles 1 (Adam to Noah, Shem to Abraham) and 1 Chronicles 24 now run as chains instead of lists.</li>

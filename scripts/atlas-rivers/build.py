@@ -26,7 +26,6 @@ RIVERS = {
   'Pharpar River': ['Al Aawaj'],
   'Litani River': ['Litani River'],
   'Cydnus River': ['Berdan Çayı'],
-  'Brook Sorek': ['Nahal Sorek'],
 }
 TILE_NAMES = {n: b for b, ns in RIVERS.items() for n in ns}
 Z = 9

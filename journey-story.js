@@ -103,6 +103,11 @@
           l.minzoom = 5;
           l.paint = { 'line-color': R.river, 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 0.8, 8, 1.8, 11, 3.2] };
         }
+        // Today's borders, shown with modern names.
+        if (l.id === 'boundaries_country') {
+          l.layout = Object.assign({}, l.layout || {}, { visibility: st.names === 'modern' ? 'visible' : 'none' });
+          l.paint = { 'line-color': R.land, 'line-width': ['interpolate', ['linear'], ['zoom'], 3, 0.8, 8, 1.6], 'line-opacity': 0.7, 'line-dasharray': [4, 2] };
+        }
         out.push(l);
         // A crisp shoreline round every sea and lake.
         if (l.id === 'water') {
@@ -139,7 +144,7 @@
       if (p.blur) paint['line-blur'] = p.blur;
       map.addLayer({ id: id, type: 'line', source: 'js-legs', filter: filter, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: paint });
     };
-    var ref = st.opts.reference;
+    var ref = refData();
     if (ref && ref.regions && ref.regions.length && !map.getSource('js-lands')) {
       var R = REF[st.look] || REF.storybook;
       map.addSource('js-lands', { type: 'geojson', data: { type: 'FeatureCollection', features: ref.regions.map(function (r) {
@@ -156,7 +161,7 @@
           paint: { 'line-color': R.focus, 'line-width': 2.4, 'line-opacity': 0.9 } });
       }
     }
-    if (ref && ref.rivers && !map.getSource('js-rivers')) {
+    if (ref && ref.rivers && Object.keys(ref.rivers).length && !map.getSource('js-rivers')) {
       var feats = [];
       Object.keys(ref.rivers).forEach(function (n) { feats.push({ type: 'Feature', properties: { name: n }, geometry: { type: 'MultiLineString', coordinates: ref.rivers[n] } }); });
       map.addSource('js-rivers', { type: 'geojson', data: { type: 'FeatureCollection', features: feats } });
@@ -167,6 +172,22 @@
     line('js-halo', ['==', ['get', 'done'], true], L.halo);
     line('js-done-land', ['all', ['==', ['get', 'done'], true], ['==', ['get', 'sea'], false]], L.done);
     line('js-done-sea', ['all', ['==', ['get', 'done'], true], ['==', ['get', 'sea'], true]], L.sea);
+    applyNames();
+  }
+
+  // The reference names and outlines (given as a function, since the river
+  // courses may arrive after the map has opened).
+  function refData() {
+    var r = st && st.opts.reference;
+    return typeof r === 'function' ? r() : r;
+  }
+  // Ancient lands for Bible names; today's borders for modern names.
+  function applyNames() {
+    var map = st && st.map;
+    if (!map || !st.opts.reference) return;
+    var modern = st.names === 'modern';
+    ['js-lands'].forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', modern ? 'none' : 'visible'); });
+    if (map.getLayer('boundaries_country')) map.setLayoutProperty('boundaries_country', 'visibility', modern ? 'visible' : 'none');
   }
 
   function label(p) {
@@ -234,8 +255,9 @@
   function drawRefs() {
     if (!st || !st.map) return;
     clearRefs();
-    var ref = st.opts.reference;
+    var ref = refData();
     if (!ref) return;
+    var t0 = performance.now();
     var map = st.map, el = map.getContainer(), W = el.clientWidth, H = el.clientHeight;
     var pad = (st.opts.padding && st.opts.padding()) || { top: 0, bottom: 0 };
     var top = st.opts.refTop != null ? st.opts.refTop : Math.max(8, pad.top - 70), bottom = H - Math.max(8, pad.bottom - 30);
@@ -261,9 +283,26 @@
     }
     var z = map.getZoom();
     var cands = [];
-    (ref.features || []).forEach(function (f) { cands.push({ f: f, rank: f.rank }); });
-    (ref.places || []).forEach(function (p) { if (z >= (p.minZoom || 0)) cands.push({ f: p, rank: p.rank }); });
-    (ref.regions || []).forEach(function (r) {
+    var modern = st.names === 'modern';
+    // Spots across the screen, for naming an area from anywhere inside it
+    // (never out on the water).
+    var grid = [];
+    [0.2, 0.5, 0.8].forEach(function (fx) { [0.25, 0.5, 0.75].forEach(function (fy) {
+      var px = [W * fx, top + (bottom - top) * fy];
+      var wet = false;
+      try { wet = map.queryRenderedFeatures(px, { layers: ['water'] }).length > 0; } catch (e) {}
+      if (!wet) grid.push(map.unproject(px));
+    }); });
+    (ref.features || []).forEach(function (f) {
+      if (z < (f.minZoom || 0)) return;
+      if (f.ring) {
+        var inside = grid.filter(function (g) { return inRing(g.lng, g.lat, f.ring); }).map(function (g) { return [g.lat, g.lng]; });
+        f = Object.assign({}, f, { alts: (f.alts || []).concat(inside) });
+      }
+      cands.push({ f: f, rank: f.rank });
+    });
+    ((modern ? ref.modernPlaces : ref.places) || []).forEach(function (p) { if (z >= (p.minZoom || 0)) cands.push({ f: p, rank: p.rank }); });
+    (modern ? [] : ref.regions || []).forEach(function (r) {
       if (r.cx == null || r.name === st.opts.focusLand) return;   // its flag already names it
       // The middle of the land, or failing that, spots part-way to its edges.
       var alts = [], bb = r.ring.reduce(function (b, q) { return [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[0]), Math.max(b[3], q[1])]; }, [1e9, 1e9, -1e9, -1e9]);
@@ -271,40 +310,85 @@
         var lon = r.cx + o[0] * (bb[2] - bb[0]), lat = r.cy + o[1] * (bb[3] - bb[1]);
         if (inRing(lon, lat, r.ring)) alts.push([lat, lon]);
       });
+      // Close in, the land may fill the screen with its middle far away: any
+      // spot on screen that lies inside it will do.
+      grid.forEach(function (g) { if (inRing(g.lng, g.lat, r.ring)) alts.push([g.lat, g.lng]); });
       cands.push({ f: { name: r.name, kind: 'land', lat: r.cy, lon: r.cx, alts: alts }, rank: 3 });
     });
+    // Only spots on or near the screen are tried, nearest the middle first
+    // (a river is named on the stretch in view, a sea by the coast in view).
+    var bb = map.getBounds(), padLon = (bb.getEast() - bb.getWest()) * 0.05, padLat = (bb.getNorth() - bb.getSouth()) * 0.05;
+    var inView = function (s) { return s[1] > bb.getWest() - padLon && s[1] < bb.getEast() + padLon && s[0] > bb.getSouth() - padLat && s[0] < bb.getNorth() + padLat; };
+    var mid = map.unproject([W / 2, (top + bottom) / 2]), cosLat = Math.cos(mid.lat * Math.PI / 180);
+    var near = function (s) { var dx = (s[1] - mid.lng) * cosLat, dy = s[0] - mid.lat; return dx * dx + dy * dy; };
+    // On a wide view, names along the way come before names far off to the
+    // side of it (the land Paul walks through before a gulf he never sees).
+    // (Measured on screen: a tilted map's bounds run off toward the horizon.)
+    var route = st.pts.filter(hasLL).map(function (p) { var q = map.project([p.lon, p.lat]); return [q.x, q.y]; });
+    var diag = Math.hypot(W, bottom - top);
+    var offRoute = function (f) {
+      if (!route.length || !diag) return 0;
+      var best = Infinity;
+      [[f.lat, f.lon]].concat(f.alts || []).forEach(function (s) {
+        if (!inView(s)) return;
+        var q = map.project([s[1], s[0]]), x = q.x, y = q.y;
+        for (var i = 0; i < route.length; i++) {
+          var a = route[i], b = route[i + 1] || a, dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy;
+          var t = L ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / L)) : 0;
+          best = Math.min(best, Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy));
+        }
+      });
+      return best === Infinity ? 0 : best / diag;
+    };
+    cands = cands.filter(function (c) {
+      var r = offRoute(c.f);
+      // (A town far from the way is no help in finding it.)
+      if (c.f.kind === 'town' && r > 0.22 && c.rank > 1) return false;
+      c.rank += 6 * Math.max(0, Math.min(1, r) - 0.12);
+      return true;
+    });
     cands.sort(function (a, b) { return a.rank - b.rank; });
+    var used = {};
     var shown = 0, towns = 0, max = st.opts.refMax || 14, maxTowns = st.opts.refTowns || 7;
     cands.forEach(function (c) {
       if (shown >= max) return;
       var f0 = c.f;
       if (f0.kind === 'town' && towns >= maxTowns) return;
-      if (st.pts.some(function (p) { return hasLL(p) && Math.abs(p.lat - f0.lat) < 0.02 && Math.abs(p.lon - f0.lon) < 0.02; })) return;
-      var spots = [[f0.lat, f0.lon]].concat(f0.alts || []);
-      for (var si = 0; si < spots.length; si++) if (tryAt(c, f0, spots[si][0], spots[si][1])) return;
+      // A stop is named by its own flag, so a town on the route is skipped.
+      if (f0.kind === 'town' && st.pts.some(function (p) { return hasLL(p) && Math.abs(p.lat - f0.lat) < 0.02 && Math.abs(p.lon - f0.lon) < 0.02; })) return;
+      var spots = [[f0.lat, f0.lon]].concat(f0.alts || []).filter(inView);
+      if (spots.length > 1) spots.sort(function (a, b) { return near(a) - near(b); });
+      for (var si = 0; si < spots.length && si < 40; si++) if (tryAt(c, f0, spots[si][0], spots[si][1])) return;
     });
+    st.refMs = performance.now() - t0;
     function tryAt(c, f0, lat, lon) {
       var f = { name: f0.name, modern: f0.modern, kind: f0.kind, lat: lat, lon: lon };
       var pt = map.project([f.lon, f.lat]);
-      if (pt.x < 6 || pt.x > W - 6 || pt.y < top || pt.y > bottom) return false;
       var kind = f.kind || 'town';
+      var area = kind === 'sea' || kind === 'desert' || kind === 'land';
+      // (A sea's or land's name may sit a little off its spot; a town's may not.)
+      var slack = area ? 30 : 0;
+      if (pt.x < 6 - slack || pt.x > W - 6 + slack || pt.y < top || pt.y > bottom) return false;
       var name = st.names === 'modern' && f.modern ? f.modern : f.name;
+      if (used[name]) return false;
       var isDot = kind === 'town' || kind === 'city';
       var big = kind === 'sea' || kind === 'land' || kind === 'desert';
       var w = textWidth(name, kind) + (isDot || kind === 'mountain' ? 14 : 6), h = big ? 17 : 15;
       var b = isDot ? { x: pt.x - 5, y: pt.y - h / 2, w: w, h: h } : { x: pt.x - w / 2, y: pt.y - h / 2, w: w, h: h };
-      // A sea's name may slide along to fit on screen (it names the whole sea).
+      // A sea's or land's name names the whole area, so it may slide a little
+      // to fit on screen and clear its neighbors.
       var shift = 0, lift = 0;
-      if (kind === 'sea' || kind === 'desert') {
-        if (b.x < 4) shift = 4 - b.x; else if (b.x + w > W - 4) shift = W - 4 - w - b.x;
-        b.x += shift;
-        // …and up or down a little, to clear a neighbor.
-        var y0 = b.y, tries = [0, -10, 10, -20, 20];
-        for (var ti = 0; ti < tries.length; ti++) {
-          b.y = y0 + tries[ti];
-          if (b.y >= top - 4 && b.y + h <= bottom && !hit(b)) { lift = tries[ti]; break; }
+      if (area) {
+        var x0 = b.x, y0 = b.y, fit = false;
+        var xs = [0, 30, -30, 60, -60], ys = [0, -10, 10, -20, 20];
+        for (var xi = 0; xi < xs.length && !fit; xi++) {
+          for (var yi = 0; yi < ys.length && !fit; yi++) {
+            b.x = Math.max(4, Math.min(W - 4 - w, x0 + xs[xi]));
+            b.y = y0 + ys[yi];
+            if (b.y >= top - 4 && b.y + h <= bottom && !hit(b)) { fit = true; shift = b.x - x0; lift = ys[yi]; }
+          }
         }
-        if (hit(b)) b.y = y0;
+        if (!fit) return false;
       }
       c.left = false;
       if (b.x < 2 || b.x + b.w > W - 2 || hit(b)) {
@@ -321,6 +405,7 @@
         opacity: '1', opacityWhenCovered: '1' })
         .setLngLat([f.lon, f.lat]).addTo(map);
       st.refMarkers.push(m);
+      used[name] = true;
       shown++;
       if (kind === 'town') towns++;
       return true;
@@ -328,7 +413,12 @@
   }
   // The locator: a small picture of the whole Bible world in a corner, with
   // the part the map shows framed on it, and a distance scale.
-  var LOCATOR = { bounds: [22, 23.634, 50, 40.752], w: 330, h: 240 };
+  // Two pictures: the east (Greece to Persia) and the west (Italy to Asia Minor).
+  var LOCATORS = {
+    east: { bounds: [22, 23.634, 50, 40.752] },
+    west: { bounds: [8, 29.883, 36, 45.844] }
+  };
+  var LOCATOR = { w: 330, h: 240 };
   function drawLocator() {
     if (!st || !st.map || !st.opts.locator) return;
     var map = st.map, el = map.getContainer(), W = el.clientWidth, H = el.clientHeight;
@@ -339,12 +429,21 @@
       box.innerHTML = '<div class="jst-loc-map"><img alt="" decoding="async"><svg viewBox="0 0 ' + LOCATOR.w + ' ' + LOCATOR.h + '" preserveAspectRatio="none"><polygon/><circle r="9"/></svg></div><div class="jst-scale"><i></i><span></span></div>';
       el.appendChild(box);
     }
-    box.querySelector('img').src = 'assets/maps/locator-' + (LOOKS[st.look] ? st.look : 'storybook') + '.webp';
+    // Whichever picture holds the view's center furthest from its edges.
+    var c0 = map.getCenter();
+    var margin = function (k) {
+      var B = LOCATORS[k].bounds;
+      return Math.min((c0.lng - B[0]) / (B[2] - B[0]), (B[2] - c0.lng) / (B[2] - B[0]), (c0.lat - B[1]) / (B[3] - B[1]), (B[3] - c0.lat) / (B[3] - B[1]));
+    };
+    var part = margin('east') >= margin('west') ? 'east' : 'west';
+    var src = 'assets/maps/locator-' + part + '-' + (LOOKS[st.look] ? st.look : 'storybook') + '.webp';
+    var img = box.querySelector('img');
+    if (img.getAttribute('src') !== src) img.setAttribute('src', src);
     var pos = typeof o === 'object' ? o : {};
     box.style.cssText = (pos.top != null ? 'top:' + pos.top + 'px;' : 'bottom:' + (pos.bottom != null ? pos.bottom : 8) + 'px;') +
       (pos.right != null ? 'right:' + pos.right + 'px;' : 'left:' + (pos.left != null ? pos.left : 8) + 'px;');
     // The ground the map shows, as it falls on the locator.
-    var b = LOCATOR.bounds, m0 = merc([b[0], b[3]]), m1 = merc([b[2], b[1]]);
+    var b = LOCATORS[part].bounds, m0 = merc([b[0], b[3]]), m1 = merc([b[2], b[1]]);
     var toLoc = function (lngLat) {
       var m = merc([lngLat.lng, lngLat.lat]);
       return [(m[0] - m0[0]) / (m1[0] - m0[0]) * LOCATOR.w, (m[1] - m0[1]) / (m1[1] - m0[1]) * LOCATOR.h];
@@ -381,7 +480,13 @@
     town: ['700 11.5px Inter, system-ui, sans-serif', 0]
   };
   var measureCtx = null;
+  var widths = {};
   function textWidth(name, kind) {
+    var key = kind + '|' + name;
+    if (widths[key] == null) widths[key] = measure(name, kind);
+    return widths[key];
+  }
+  function measure(name, kind) {
     var f = FONTS[kind] || FONTS.town, t = f[2] ? name.toUpperCase() : name;
     try {
       measureCtx = measureCtx || document.createElement('canvas').getContext('2d');
@@ -429,7 +534,7 @@
     var ps = cs.map(merc);
     var f = fit(ps);
     // A land asked about: frame all of it.
-    var focusRing = st.opts.focusLand && st.opts.reference && (st.opts.reference.regions || []).find(function (r) { return r.name === st.opts.focusLand; });
+    var focusRing = st.opts.focusLand && refData() && (refData().regions || []).find(function (r) { return r.name === st.opts.focusLand; });
     if (focusRing && cs.length === 1) f = fit(ps.concat(focusRing.ring.map(merc)));
     // Places close together: if a neighbor would sit almost on top of the
     // current stop, frame just the close ones so the space between them shows.
@@ -567,7 +672,7 @@
   function setNames(names) {
     if (!st) return;
     st.names = names === 'modern' ? 'modern' : 'ancient';
-    if (st.map) { drawMarkers(); drawRefs(); }
+    if (st.map) { applyNames(); drawMarkers(); drawRefs(); }
   }
   function destroy() {
     if (!st) return;
@@ -578,5 +683,12 @@
     st = null;
   }
 
-  window.JourneyStory = { _map: function () { return st && st.map; }, mount: mount, go: go, setLook: setLook, setNames: setNames, destroy: destroy, LOOKS: Object.keys(LOOKS) };
+  // New reference data arrived (the river courses): draw it.
+  function refresh() {
+    if (!st || !st.map || !st.map.isStyleLoaded()) return;
+    addLayers();
+    drawRefs();
+  }
+
+  window.JourneyStory = { _map: function () { return st && st.map; }, _refMs: function () { return st && st.refMs; }, refresh: refresh, mount: mount, go: go, setLook: setLook, setNames: setNames, destroy: destroy, LOOKS: Object.keys(LOOKS) };
 })();
