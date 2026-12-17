@@ -11,7 +11,7 @@
 // The sheet goes one step at a time: home (the gist, a shelf of every source,
 // the list of views) → one view (its gist, where to read it, then why / who /
 // verses / quotes behind taps) → or the full commentary shelf.
-const RHEMA_INTERP_STORE = 'rhemaInterpretations.v4';
+const RHEMA_INTERP_STORE = 'rhemaInterpretations.v5';
 const _rhemaInterpCache = new Map();
 const _rhemaInterpInFlight = new Map();
 let _rhemaInterpSel = null;

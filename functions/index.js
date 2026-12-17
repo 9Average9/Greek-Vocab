@@ -1719,7 +1719,7 @@ exports.generateBibleQuiz = functions
 const INTERP_MODEL = "claude-haiku-5-5";        // finds the pages
 const INTERP_WRITE_MODEL = "claude-sonnet-5-5"; // writes the views up
 const INTERP_BACKUP_MODEL = "claude-sonnet-5-5"; // finding, only if Haiku declines or fails
-const INTERP_VERSION = 5; // bump to research every passage again (older saved results still show until then)
+const INTERP_VERSION = 6; // bump to research every passage again (older saved results still show until then)
 const INTERP_OLDEST_VERSION = 3; // older saved results than this are ignored
 const INTERP_COLLECTION = "passageInterpretations";
 const INTERP_JOBS = "passageInterpretationJobs";
@@ -1939,8 +1939,10 @@ function interpFindPrompt() {
     "- The selection is itself the debated unit → exactly the selection, scope selection.",
     "- Rarely debated alone but used with other verses → the selection, scope supporting_verse.",
     "- Never more than about 25 verses or two chapters.",
-    `2. Search the web, at most ${INTERP_MAX_SEARCHES} searches. First the Free Grace reading (Grace Evangelical Society faithalone.org, Zane Hodges, Bob Wilkin, Joseph Dillow, Charles Bing gracelife.org, Charles Ryrie, Tom Constable's notes). If no Free Grace teacher discusses this passage, move on. Then find at least 3 other readings that really differ from each other on what the passage means (for example Reformed, Arminian, Catholic, Lutheran, Orthodox, Dispensational, or a named view such as "warnings as a means"). Traditions that read it the same way count as one reading.`,
-    "3. Pick 2 or 3 pages per reading, 3 to 6 readings, at most " + INTERP_MAX_PAGES + " pages. Prefer verse-by-verse commentaries, articles, sermons and book excerpts by real, named teachers that discuss THIS passage. Free online commentaries count (studylight.org, biblehub.com, ccel.org, bible.org, preceptaustin.org, planobiblechapel.org). Skip forums, video, AI-written pages and pages that only quote the verse.",
+    `2. Search the web, at most ${INTERP_MAX_SEARCHES} searches. First the Free Grace reading (Grace Evangelical Society faithalone.org, Zane Hodges, Bob Wilkin, Joseph Dillow, Charles Bing gracelife.org, Charles Ryrie, Tom Constable's notes). If no Free Grace teacher discusses this passage, move on.`,
+    "3. Variety: find at least 3 other readings that give DIFFERENT answers to what the passage means. First work out the real question readers split on (who is addressed, what a key word means, what is promised or warned, literal or figurative, past or future, how it fits the book), then search for each answer. Traditions that read it the same way count as one reading. If the traditions don't split on this passage, the readings are the different answers careful interpreters give to that question (for example on Genesis 6:2: fallen angels, Seth's line, or kings).",
+    "4. Quality: every reading must come from teachers who work from the text: its context in the book, the meaning of its words (Greek or Hebrew where it matters), its grammar, its historical setting, and other passages. Prefer verse-by-verse commentaries and exegetical articles (bible.org and NET Bible notes, Tom Constable's notes at planobiblechapel.org, studylight.org, biblehub.com, ccel.org, preceptaustin.org, journal articles), then sermons and books that explain the text. At least half the pages must be this kind of close reading of the passage. Skip pages that only state a conclusion, devotionals that don't explain the text, proof-text lists, forums, video and AI-written pages.",
+    "5. Pick 2 or 3 pages per reading, 3 to 6 readings, at most " + INTERP_MAX_PAGES + " pages, all by real, named teachers or ministries that discuss THIS passage.",
     "",
     "Answer with these lines only, nothing else:",
     "@UNIT <startChapter>:<startVerse>-<endChapter>:<endVerse>",
@@ -2022,13 +2024,14 @@ function interpAssemblePrompt() {
     "Views",
     "- One view per distinct reading the excerpts actually support: 3 to 6 when the excerpts allow it.",
     "- Free Grace: excerpts marked (Free Grace) come from Free Grace teachers. If any of them explains this passage, the FIRST view MUST be Free Grace (tradition free_grace), built from those excerpts, even when they are few or short. Only leave it out when no Free Grace excerpt says anything about the passage.",
-    "- Each reading only once: traditions that read the passage the same way are ONE view; say so in the label (\"Arminian & Wesleyan\"). Never invent a position or a reading the excerpts don't give.",
+    "- Each reading only once: traditions that read the passage the same way are ONE view; say so in the label (\"Arminian & Wesleyan\"). Two views must give different answers to what the passage means, not the same answer in different words. Never invent a position or a reading the excerpts don't give.",
+    "- Grounded in the text: keep a view only when its excerpts argue it from the passage (its context, words, grammar, historical setting or other passages), not by assertion alone. The Free Grace view is kept whenever its excerpts explain the passage. After Free Grace, list first the views whose excerpts make the closest case from the text.",
     "- label: the view's short name, a tradition or a descriptive name (\"Warnings as a means\"), at most 4 words.",
     "- gist: the view's answer in one plain sentence, at most 14 words (\"Real believers who drift lose rewards, not eternal life.\").",
     "- summary: 2 or 3 sentences (about 60 words) restating what this view holds about the passage.",
     "- reasons: 3 or 4 when the excerpts support them (at least 2). Each one is an argument the excerpts actually make:",
     "  - point: the claim in under 10 words (\"Only real believers fit the description\").",
-    "  - explain: 35 to 60 words laying out the argument the way its teachers make it: the words, grammar, context, other passages or theology the excerpt points to. Concrete, not vague.",
+    "  - explain: 35 to 60 words laying out the argument the way its teachers make it, naming the evidence the excerpt points to: the context in the book, what a word means (with the Greek or Hebrew word when the excerpt gives it), the grammar, the historical setting, or another passage. Concrete, not vague; never just restate the conclusion.",
     "  - verses: up to 3 other references this argument leans on (\"Hebrews 2:9\"), only ones the excerpt uses; [] if none.",
     "  - page: the number of the excerpt the argument comes from.",
     "- teachers: up to 4 people who hold this view, named in the excerpts (authors or people they cite). Only names that appear in the excerpts.",
@@ -2142,7 +2145,7 @@ async function interpFindPages(client, model, sel, deadline, usage) {
 function interpFreeGracePrompt() {
   return [
     "You find pages where Free Grace teachers explain a Bible passage (Grace Evangelical Society: Bob Wilkin, Zane Hodges, Ken Yates, Shawn Lazar; Charles Bing; Joseph Dillow; Tom Constable's notes; Dennis Rokser). You only pick pages; you don't explain.",
-    `Search at most ${INTERP_FREE_GRACE_SEARCHES} times. Pick up to ${INTERP_FREE_GRACE_PAGES} pages that actually discuss this passage (articles, commentaries or notes on it, journal articles, sermons), best first. If none discuss it, pick none.`,
+    `Search at most ${INTERP_FREE_GRACE_SEARCHES} times. Pick up to ${INTERP_FREE_GRACE_PAGES} pages that actually discuss this passage (articles, commentaries or notes on it, journal articles, sermons), best first. If none discuss it, pick none. Prefer pages that explain the text itself (its context, words, grammar and setting) over pages that only mention it.`,
     "For each page write one line, then one sentence saying what it teaches about the passage:",
     "@PAGE free_grace | <commentary | article | sermon | book> | <exact URL from your search results>"
   ].join("\n");
@@ -2367,6 +2370,14 @@ function interpCleanResult(raw, pages, unit, sel) {
     if (!idx.length) continue; // nothing real behind it → leave it out
     const key = tradition === "other" ? `other:${String(v.label || "").toLowerCase()}` : tradition;
     if (used.has(key)) continue;
+    // Same answer in different words → not a separate view.
+    const gistWords = new Set(interpNorm(v.gist).split(" ").filter(w => w.length > 3));
+    const repeats = gistWords.size >= 4 && views.some(o => {
+      const ow = new Set(interpNorm(o.gist).split(" ").filter(w => w.length > 3));
+      const shared = [...gistWords].filter(w => ow.has(w)).length;
+      return shared / Math.min(gistWords.size, ow.size || 1) >= 0.8;
+    });
+    if (repeats && tradition !== "free_grace") continue;
     used.add(key);
     const viewText = idx.map(i => normFull[i]).join(" ");
     views.push({
