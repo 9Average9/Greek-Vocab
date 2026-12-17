@@ -538,7 +538,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.730";
+const APP_VERSION = "3.0.731";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -562,6 +562,13 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.731 — Interpretations as a commentary finder</div>
+<ul>
+<li>See interpretations now opens one step at a time: a short summary, a bookshelf of every source on the passage, then each way Christians read it. Tap a view to see its main point, where to read it, and the reasons behind it.</li>
+<li>Each view now gives 3 or 4 fuller reasons, each with the verses it leans on and the teacher it comes from. Free Grace is listed first when its teachers cover the passage, and the research looks for at least 3 different readings.</li>
+<li>The commentary shelf shows every source as a book in its view's color: hardbacks for commentaries, paperbacks for articles, ribbon bookmarks for sermons. Filter by kind, tap a book to read it or jump to its view.</li>
+<li>New passages are researched more deeply, so they're limited to 20 new passages a day for everyone and 5 per person. Passages already looked up still open right away.</li>
+</ul>
 <div class="un-version-label">v3.0.730 — Clearer maps with landmarks</div>
 <ul>
 <li>Story maps now show rivers along their real courses, coastlines and outlines of the Bible lands, with the tapped land highlighted.</li><li>Seas, gulfs, lakes, islands, deserts, mountains and major towns are named, placed clear of the guide and the stops.</li><li>A small locator map in the corner shows where you are in the Bible world, with a miles scale.</li>

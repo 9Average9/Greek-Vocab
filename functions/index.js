@@ -1697,37 +1697,43 @@ exports.generateBibleQuiz = functions
 // ─────────────────────────────────────────────────────────────────────────────
 // See interpretations
 //
-// For a selected verse or passage, the server looks up how real Christian
-// traditions read it. Built to be fast and cheap, with Claude Haiku 5.5 (the
-// low-cost model) and real pages:
-// 1. Find: Haiku runs up to 3 web searches and picks the best page or two
-//    for each tradition.
+// For a selected verse or passage, the server finds how real Christian
+// traditions read it, like a commentary finder, from real pages:
+// 1. Find (Claude Haiku 5.5, cheap): up to 8 web searches; picks 2 or 3 pages
+//    for each distinct reading, Free Grace first when its teachers cover the
+//    passage, and at least 3 readings when they exist.
 // 2. Read: the server itself downloads those pages all at once and keeps only
 //    the part about this passage (no AI cost, a few seconds).
-// 3. Assemble: Haiku puts the excerpts together. It copies quotes and writes
-//    only the short overview and summaries. The server keeps a quote only if it
-//    appears word for word on its page, and drops any view without a page.
+// 3. Write up (Claude Sonnet 5.5): from those excerpts only, each view's gist,
+//    summary and reasons (each tied to the page it comes from), and each
+//    source's kind (commentary, article, sermon, book) and author. The server
+//    keeps a quote only if it appears word for word on its page, keeps a name
+//    only if it appears on the pages, and drops any view without a page.
 //
 // Results are saved by "interpretive unit" (for example Hebrews 6:4–6) and
 // shared with everyone. Anyone who opens a verse inside a saved unit gets the
 // saved result right away. Only the first look-up of a new passage costs
-// anything (about $0.03–0.04, mostly the searches).
+// anything (about $0.15–0.20), so new passages are capped per day.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const INTERP_MODEL = "claude-haiku-5-5";
-const INTERP_BACKUP_MODEL = "claude-sonnet-5-5"; // only if Haiku declines or returns nothing usable
-const INTERP_VERSION = 3; // bump to ignore every saved result and research again
+const INTERP_MODEL = "claude-haiku-5-5";        // finds the pages
+const INTERP_WRITE_MODEL = "claude-sonnet-5-5"; // writes the views up
+const INTERP_BACKUP_MODEL = "claude-sonnet-5-5"; // finding, only if Haiku declines or fails
+const INTERP_VERSION = 4; // bump to research every passage again (older saved results still show until then)
+const INTERP_OLDEST_VERSION = 3; // older saved results than this are ignored
 const INTERP_COLLECTION = "passageInterpretations";
 const INTERP_JOBS = "passageInterpretationJobs";
 const INTERP_USAGE = "passageInterpretationUsage";
 const INTERP_REFRESH_MS = 180 * 24 * 60 * 60 * 1000;
-const INTERP_JOB_STALE_MS = 150 * 1000;
+const INTERP_JOB_STALE_MS = 230 * 1000;
 const INTERP_RETRY_AFTER_FAIL_MS = 60 * 1000;
-const INTERP_USER_DAILY = 12;    // new passages one person can start per day
-const INTERP_GLOBAL_DAILY = 300; // new passages everyone together can start per day (≈ $15 max)
+const INTERP_USER_DAILY = 5;    // new passages one person can start per day
+const INTERP_GLOBAL_DAILY = 20; // new passages everyone together can start per day (≈ $4 max)
 const INTERP_MAX_SELECTION = 40; // verses
-const INTERP_DEADLINE_MS = 100 * 1000;
-const INTERP_MAX_SEARCHES = 3;
+const INTERP_DEADLINE_MS = 170 * 1000;
+const INTERP_MAX_SEARCHES = 8;
+const INTERP_MAX_PAGES = 14;
+const INTERP_SOURCE_TYPES = ["commentary", "article", "sermon", "book"];
 // Low-value sources for this job: social media, forums, video.
 const INTERP_BLOCKED_DOMAINS = [
   "reddit.com", "quora.com", "facebook.com", "instagram.com", "tiktok.com",
@@ -1914,24 +1920,24 @@ async function interpFetchPage(url) {
   return { text: /html/i.test(type) ? interpHtmlToText(html) : html, title, author };
 }
 
-// STEP 1 (cheap model + a few searches): pick the passage unit and the best
-// pages for each tradition.
+// STEP 1 (cheap model + web searches): pick the passage unit and the best
+// pages for each distinct reading.
 function interpFindPrompt() {
   return [
-    "You find published pages on how Christian traditions interpret a Bible passage. You do not write the explanation; you only pick pages.",
+    "You find published pages on how Christians interpret a Bible passage, for a commentary finder. You do not write the explanation; you only pick pages.",
     "",
     "1. Pick the interpretive unit: the passage teachers discuss as one piece. It must include every selected verse.",
     "- Inside a well-known debated passage → that passage, scope part_of_larger (Hebrews 6:5 → Hebrews 6:4-6; John 15:6 → John 15:1-8).",
     "- The selection is itself the debated unit → exactly the selection, scope selection.",
     "- Rarely debated alone but used with other verses → the selection, scope supporting_verse.",
     "- Never more than about 25 verses or two chapters.",
-    `2. Search the web, at most ${INTERP_MAX_SEARCHES} searches. First the Free Grace reading (Grace Evangelical Society faithalone.org, Zane Hodges, Bob Wilkin, Joseph Dillow, Charles Bing gracelife.org, Charles Ryrie). Then the other traditions that read it differently (Reformed, Arminian, Catholic, Lutheran, Orthodox, Dispensational and so on).`,
-    "3. Pick 1 or 2 pages per tradition, 3 to 6 traditions, at most 10 pages. Prefer commentaries, articles and sermons by real, named teachers or churches that discuss this passage. Skip forums, video and AI-written pages.",
+    `2. Search the web, at most ${INTERP_MAX_SEARCHES} searches. First the Free Grace reading (Grace Evangelical Society faithalone.org, Zane Hodges, Bob Wilkin, Joseph Dillow, Charles Bing gracelife.org, Charles Ryrie, Tom Constable's notes). If no Free Grace teacher discusses this passage, move on. Then find at least 3 other readings that really differ from each other on what the passage means (for example Reformed, Arminian, Catholic, Lutheran, Orthodox, Dispensational, or a named view such as "warnings as a means"). Traditions that read it the same way count as one reading.`,
+    "3. Pick 2 or 3 pages per reading, 3 to 6 readings, at most " + INTERP_MAX_PAGES + " pages. Prefer verse-by-verse commentaries, articles, sermons and book excerpts by real, named teachers that discuss THIS passage. Free online commentaries count (studylight.org, biblehub.com, ccel.org, bible.org, preceptaustin.org, planobiblechapel.org). Skip forums, video, AI-written pages and pages that only quote the verse.",
     "",
     "Answer with these lines only, nothing else:",
     "@UNIT <startChapter>:<startVerse>-<endChapter>:<endVerse>",
     "@SCOPE <selection | part_of_larger | supporting_verse>",
-    "@PAGE <tradition key> | <exact URL from your search results>",
+    "@PAGE <tradition key> | <commentary | article | sermon | book> | <exact URL from your search results>",
     `Tradition keys: ${Object.keys(INTERP_TRADITIONS).join(", ")}.`
   ].join("\n");
 }
@@ -1942,6 +1948,19 @@ const INTERP_ASSEMBLE_SCHEMA = {
   properties: {
     contextNote: { type: "string" },
     overview: { type: "string" },
+    sources: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          page: { type: "integer" },
+          type: { type: "string", enum: INTERP_SOURCE_TYPES },
+          author: { type: "string" }
+        },
+        required: ["page", "type", "author"]
+      }
+    },
     views: {
       type: "array",
       items: {
@@ -1950,8 +1969,22 @@ const INTERP_ASSEMBLE_SCHEMA = {
         properties: {
           tradition: { type: "string", enum: Object.keys(INTERP_TRADITIONS) },
           label: { type: "string" },
+          gist: { type: "string" },
           summary: { type: "string" },
-          reasons: { type: "array", items: { type: "string" } },
+          reasons: {
+            type: "array",
+            items: {
+              type: "object",
+              additionalProperties: false,
+              properties: {
+                point: { type: "string" },
+                explain: { type: "string" },
+                verses: { type: "array", items: { type: "string" } },
+                page: { type: "integer" }
+              },
+              required: ["point", "explain", "verses", "page"]
+            }
+          },
           teachers: { type: "array", items: { type: "string" } },
           usedWith: { type: "array", items: { type: "string" } },
           usageNote: { type: "string" },
@@ -1966,31 +1999,43 @@ const INTERP_ASSEMBLE_SCHEMA = {
             }
           }
         },
-        required: ["tradition", "label", "summary", "reasons", "teachers", "usedWith", "usageNote", "pages", "quotes"]
+        required: ["tradition", "label", "gist", "summary", "reasons", "teachers", "usedWith", "usageNote", "pages", "quotes"]
       }
     }
   },
-  required: ["contextNote", "overview", "views"]
+  required: ["contextNote", "overview", "sources", "views"]
 };
 
-// STEP 3 (cheap model, no tools): put the page excerpts together. It mostly
-// gathers and copies; the only fresh writing is the short overview and the
-// one- or two-sentence summaries.
+// STEP 3 (Sonnet, no tools): write the guide from the page excerpts only.
 function interpAssemblePrompt() {
   return [
-    "You put together a short, fair guide to how Christian traditions read a Bible passage, using ONLY the page excerpts you are given.",
+    "You write a fair, in-depth guide to how Christians read a Bible passage, for a commentary finder: for each distinct reading, what it holds, why its teachers read it that way, and where to read them. Use ONLY the page excerpts you are given.",
     "",
-    "- Make one view per tradition the excerpts actually support. Free Grace first. Merge traditions that read it the same way and say so in the label. Leave out any tradition the excerpts don't support. Never invent a position.",
-    "- pages: the numbers of the excerpts that support the view.",
-    "- quotes: 1 or 2 short quotes per view (6 to 45 words) COPIED EXACTLY, character for character, from one excerpt, with that excerpt's number. speaker: the person who said it if the excerpt or page names them, otherwise \"\".",
-    "- summary: up to 2 sentences (about 45 words) restating what the excerpts say this tradition holds.",
-    "- reasons: 2 or 3 short reasons the excerpts give, each under 20 words.",
-    "- teachers: up to 3 real teachers named in the excerpts or well known for this reading.",
+    "Views",
+    "- One view per distinct reading the excerpts actually support: 3 to 6 when the excerpts allow it. Free Grace first when the excerpts support it. Traditions that read the passage the same way are ONE view; say so in the label (\"Arminian & Wesleyan\"). Never invent a position or a reading the excerpts don't give.",
+    "- label: the view's short name, a tradition or a descriptive name (\"Warnings as a means\"), at most 4 words.",
+    "- gist: the view's answer in one plain sentence, at most 14 words (\"Real believers who drift lose rewards, not eternal life.\").",
+    "- summary: 2 or 3 sentences (about 60 words) restating what this view holds about the passage.",
+    "- reasons: 3 or 4 when the excerpts support them (at least 2). Each one is an argument the excerpts actually make:",
+    "  - point: the claim in under 10 words (\"Only real believers fit the description\").",
+    "  - explain: 35 to 60 words laying out the argument the way its teachers make it: the words, grammar, context, other passages or theology the excerpt points to. Concrete, not vague.",
+    "  - verses: up to 3 other references this argument leans on (\"Hebrews 2:9\"), only ones the excerpt uses; [] if none.",
+    "  - page: the number of the excerpt the argument comes from.",
+    "- teachers: up to 4 people who hold this view, named in the excerpts (authors or people they cite). Only names that appear in the excerpts.",
     "- usedWith: up to 4 references the excerpts read alongside the passage (\"Book chapter:verse\").",
-    "- usageNote: only when the scope is supporting_verse, one sentence on how this camp uses the verse with those passages; otherwise \"\".",
+    "- usageNote: only when the scope is supporting_verse, one sentence on how this view uses the verse with those passages; otherwise \"\".",
+    "- pages: the numbers of every excerpt that supports the view, best first.",
+    "- quotes: 1 or 2 short quotes (6 to 45 words) COPIED EXACTLY, character for character, from one excerpt, with that excerpt's number. speaker: the person who said it if the excerpt names them, otherwise \"\".",
+    "",
+    "Sources: one entry for EVERY excerpt number.",
+    "- type: commentary (verse-by-verse or passage commentary or study notes), sermon (a preached message or its transcript), book (a book or book excerpt), article (anything else).",
+    "- author: the person who wrote or preached it, only if the excerpt, its title or its byline names them; otherwise \"\".",
+    "",
+    "The whole passage",
     "- overview: up to 2 sentences (about 45 words): what the passage is about and what the views disagree on.",
     "- contextNote: for part_of_larger or supporting_verse, one sentence (about 25 words) on how the passage fits a larger reading; otherwise \"\".",
-    "- Plain, friendly words a new believer understands. Neutral: describe each view as its own teachers would and never say which is right. Never mention AI, yourself, excerpts, pages or sources in the text. Don't refer to the specific verse that was selected; write for the whole unit."
+    "",
+    "Style: plain, friendly words a new believer understands. Neutral: describe each view the way its own teachers would and never say which is right. Never mention AI, yourself, excerpts, pages or sources in the text. Don't refer to the specific verse that was selected; write for the whole unit."
   ].join("\n");
 }
 
@@ -2012,9 +2057,15 @@ function interpParseUnit(text, sel) {
   return { sc, sv, ec, ev, scope };
 }
 
-function interpUsage(usage, msg) {
+function interpUsage(usage, msg, model) {
   const u = (msg && msg.usage) || {};
-  usage.input_tokens += (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0);
+  const input = (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0);
+  if (usage.byModel && model) {
+    const row = usage.byModel[model] || (usage.byModel[model] = { input_tokens: 0, output_tokens: 0 });
+    row.input_tokens += input;
+    row.output_tokens += u.output_tokens || 0;
+  }
+  usage.input_tokens += input;
   usage.output_tokens += u.output_tokens || 0;
   usage.searches += (u.server_tool_use && u.server_tool_use.web_search_requests) || 0;
 }
@@ -2025,18 +2076,18 @@ async function interpFindPages(client, model, sel, deadline, usage) {
   const results = new Map();     // search-result URL → title
   const snippets = new Map();    // URL → cited text the search API returned
   let text = "";
-  for (let turn = 0; turn < 4; turn++) {
+  for (let turn = 0; turn < 5; turn++) {
     const remaining = deadline - Date.now();
-    if (remaining < 15000) throw new Error("ran out of time finding pages");
+    if (remaining < 60000) throw new Error("ran out of time finding pages");
     const msg = await client.messages.create({
       model,
-      max_tokens: 3000,
+      max_tokens: 4000,
       system: interpFindPrompt(),
       output_config: { effort: "low" },
       tools: [{ type: "web_search_20250305", name: "web_search", max_uses: INTERP_MAX_SEARCHES, blocked_domains: INTERP_BLOCKED_DOMAINS }],
       messages
-    }, { timeout: Math.min(remaining - 10000, 60000), maxRetries: 1 });
-    interpUsage(usage, msg);
+    }, { timeout: Math.min(remaining - 55000, 80000), maxRetries: 1 });
+    interpUsage(usage, msg, model);
     for (const block of (msg.content || [])) {
       if (block.type === "web_search_tool_result" && Array.isArray(block.content)) {
         for (const r of block.content) {
@@ -2058,15 +2109,22 @@ async function interpFindPages(client, model, sel, deadline, usage) {
   const unit = interpParseUnit(text, sel);
   const pages = [];
   const seen = new Set();
-  for (const m of text.matchAll(/@PAGE\s*([a-z_ -]+?)\s*\|\s*(\S+)/gi)) {
-    const url = interpCleanUrl(m[2]);
+  const bare = u => u.replace(/^https?:\/\/(www\.)?/, "");
+  for (const m of text.matchAll(/@PAGE\s*([a-z_ -]+?)\s*\|\s*(?:([a-z]+)\s*\|\s*)?(\S+)/gi)) {
+    const url = interpCleanUrl(m[3]);
     // Only pages the search actually returned.
-    const known = url && (results.has(url) ? url : [...results.keys()].find(k => k.replace(/^https?:\/\/(www\.)?/, "") === url.replace(/^https?:\/\/(www\.)?/, "")));
+    const known = url && (results.has(url) ? url : [...results.keys()].find(k => bare(k) === bare(url)));
     if (!known || seen.has(known)) continue;
     seen.add(known);
     const hint = m[1].trim().toLowerCase().replace(/[\s-]+/g, "_");
-    pages.push({ url: known, hint: INTERP_TRADITIONS[hint] ? hint : "other", title: results.get(known) || "" });
-    if (pages.length === 10) break;
+    const type = String(m[2] || "").toLowerCase();
+    pages.push({
+      url: known,
+      hint: INTERP_TRADITIONS[hint] ? hint : "other",
+      type: INTERP_SOURCE_TYPES.includes(type) ? type : "",
+      title: results.get(known) || ""
+    });
+    if (pages.length === INTERP_MAX_PAGES) break;
   }
   return { unit, pages, results, snippets };
 }
@@ -2074,7 +2132,7 @@ async function interpFindPages(client, model, sel, deadline, usage) {
 async function interpResearch(sel) {
   const client = anthropicClient();
   const deadline = Date.now() + INTERP_DEADLINE_MS;
-  const usage = { model: INTERP_MODEL, input_tokens: 0, output_tokens: 0, searches: 0, pagesRead: 0 };
+  const usage = { model: `${INTERP_MODEL} + ${INTERP_WRITE_MODEL}`, input_tokens: 0, output_tokens: 0, searches: 0, pagesRead: 0, byModel: {} };
   const bookName = INTERP_BOOKS[sel.book] || sel.book;
   const selRef = interpRefLabel(sel.book, sel.chapter, sel.startVerse, sel.chapter, sel.endVerse);
 
@@ -2085,56 +2143,57 @@ async function interpResearch(sel) {
   } catch (e) {
     if (!(e && e.declined) && !isRetryableAnthropicError(e)) throw e;
     console.warn("getPassageInterpretations find retry on backup:", e && e.message);
-    usage.model = INTERP_BACKUP_MODEL;
     found = await interpFindPages(client, INTERP_BACKUP_MODEL, sel, deadline, usage);
   }
   const { unit } = found;
 
-  // 2) Read every page at once; keep the part about this passage.
+  // 2) Read every page at once; keep the part about this passage, plus the top
+  //    of the page (where bylines are) for checking names.
+  const per = found.pages.length > 10 ? 3400 : 4200;
   const read = await Promise.all(found.pages.map(async p => {
     try {
       const page = await interpFetchPage(p.url);
-      const excerpt = interpExcerpt(page.text, sel, unit, bookName);
+      const excerpt = interpExcerpt(page.text, sel, unit, bookName).slice(0, per);
       if (excerpt.length < 200) throw new Error("too little text");
-      return { ...p, title: p.title || page.title, author: page.author, excerpt };
+      return { ...p, title: p.title || page.title, author: page.author, head: page.text.slice(0, 3000), excerpt };
     } catch (e) {
       console.warn("getPassageInterpretations page skipped:", p.url, e && e.message);
       // Blocked or slow page: fall back to the exact lines the search API cited.
       const cited = found.snippets.get(p.url);
-      return cited && cited.length > 80 ? { ...p, excerpt: cited, author: "" } : null;
+      return cited && cited.length > 80 ? { ...p, excerpt: cited, author: "", head: "" } : null;
     }
   }));
   const pages = read.filter(Boolean);
   usage.pagesRead = pages.length;
   if (!pages.length) throw new Error("no readable pages");
 
-  // 3) Put it together from those excerpts only.
+  // 3) Write it up from those excerpts only.
   const unitRef = interpRefLabel(sel.book, unit.sc, unit.sv, unit.ec, unit.ev);
   const pageText = pages.map((p, i) =>
-    `[${i + 1}] (${INTERP_TRADITIONS[p.hint] || "unknown"}) ${p.title || interpHost(p.url)} — ${interpHost(p.url)}${p.author ? ` — by ${p.author}` : ""}\n${p.excerpt}`
+    `[${i + 1}] (${INTERP_TRADITIONS[p.hint] || "unknown"}${p.type ? `, ${p.type}` : ""}) ${p.title || interpHost(p.url)} — ${interpHost(p.url)}${p.author ? ` — by ${p.author}` : ""}\n${p.excerpt}`
   ).join("\n\n");
   const assemble = async model => {
     const remaining = deadline - Date.now();
-    if (remaining < 8000) throw new Error("ran out of time assembling");
+    if (remaining < 10000) throw new Error("ran out of time writing up");
     const msg = await client.messages.create({
       model,
-      max_tokens: 6000,
+      max_tokens: 12000,
       system: interpAssemblePrompt(),
       output_config: { effort: "low", format: { type: "json_schema", schema: INTERP_ASSEMBLE_SCHEMA } },
       messages: [{ role: "user", content: `Passage: ${unitRef} (scope: ${unit.scope}; selected: ${selRef})\n\nExcerpts:\n\n${pageText}` }]
     }, { timeout: remaining, maxRetries: 1 });
-    interpUsage(usage, msg);
+    interpUsage(usage, msg, model);
     if (msg.stop_reason === "refusal") { const e = new Error("declined"); e.declined = true; throw e; }
     const block = (msg.content || []).find(b => b.type === "text");
     return JSON.parse(block ? block.text : "{}");
   };
   let raw;
   try {
-    raw = await assemble(INTERP_MODEL);
+    raw = await assemble(INTERP_WRITE_MODEL);
   } catch (e) {
     if (!(e && e.declined) && !(e instanceof SyntaxError) && !isRetryableAnthropicError(e)) throw e;
-    console.warn("getPassageInterpretations assemble retry on backup:", e && e.message);
-    raw = await assemble(INTERP_BACKUP_MODEL);
+    console.warn("getPassageInterpretations write-up retry on Haiku:", e && e.message);
+    raw = await assemble(INTERP_MODEL);
   }
 
   const clean = interpCleanResult(raw, pages, unit, sel);
@@ -2143,55 +2202,108 @@ async function interpResearch(sel) {
   return { clean, usage };
 }
 
+// A name counts only when its surname appears on the pages it came from.
+function interpNameOnPages(name, normText) {
+  const words = interpNorm(name).split(" ").filter(w => w.length >= 3 && !["the", "and", "rev", "dr", "pastor"].includes(w));
+  if (!words.length) return false;
+  const hay = " " + normText + " ";
+  return hay.includes(" " + words[words.length - 1] + " ");
+}
+
+const INTERP_REF_RE = /^[1-3]?\s?[A-Za-z][A-Za-z ]+\s\d{1,3}(:\d{1,3}([–-]\d{1,3}(:\d{1,3})?)?)?$/;
+
 function interpCleanResult(raw, pages, unit, sel) {
   const { sc, sv, ec, ev, scope } = unit;
   const norm = pages.map(p => interpNorm(p.excerpt));
+  const normFull = pages.map((p, i) => interpNorm(`${p.title} ${p.author} ${p.head || ""}`) + " " + norm[i]);
+  const normAll = normFull.join(" ");
+
+  // Each page's kind and author.
+  const info = pages.map(p => ({ type: p.type || "article", author: "" }));
+  for (const s of (Array.isArray(raw && raw.sources) ? raw.sources : [])) {
+    const i = (s && s.page) - 1;
+    if (!pages[i]) continue;
+    if (INTERP_SOURCE_TYPES.includes(s.type)) info[i].type = s.type;
+    const author = interpClip(interpText(s.author), 60);
+    if (author && interpNameOnPages(author, normFull[i])) info[i].author = author;
+  }
+  pages.forEach((p, i) => {
+    if (!info[i].author && p.author && p.author.length <= 60 && !/https?:|www\./i.test(p.author)) info[i].author = interpText(p.author);
+  });
+  const sourceOf = i => ({
+    url: pages[i].url,
+    title: interpClip(pages[i].title || interpHost(pages[i].url), 110),
+    site: interpHost(pages[i].url),
+    type: info[i].type,
+    author: info[i].author
+  });
+  const refs = list => (Array.isArray(list) ? list : [])
+    .map(r => interpClip(interpText(r), 40))
+    .filter(r => INTERP_REF_RE.test(r));
+
   const views = [];
   const used = new Set();
   for (const v of (Array.isArray(raw && raw.views) ? raw.views : [])) {
     if (!v || typeof v !== "object") continue;
     const tradition = INTERP_TRADITIONS[v.tradition] ? v.tradition : "other";
-    const summary = interpClip(interpText(v.summary), 420);
+    const summary = interpClip(interpText(v.summary), 520);
     if (!summary) continue;
-    const idx = new Set((Array.isArray(v.pages) ? v.pages : []).map(n => n - 1).filter(i => pages[i]));
+    const idx = [];
+    const addPage = i => { if (pages[i] && !idx.includes(i)) idx.push(i); };
+    (Array.isArray(v.pages) ? v.pages : []).forEach(n => addPage(n - 1));
     const quotes = [];
     for (const q of (Array.isArray(v.quotes) ? v.quotes : [])) {
       const i = (q && q.page) - 1;
       const text = interpText(q && q.text).replace(/^["“”'\s]+|["“”'\s]+$/g, "");
       if (!pages[i] || !text || text.length > 360) continue;
       if (!interpQuoteOnPage(text, norm[i])) continue; // not on the page → not shown
-      idx.add(i);
+      addPage(i);
       quotes.push({
         text,
-        speaker: interpClip(interpText(q.speaker) || pages[i].author || "", 60),
+        speaker: interpClip(interpText(q.speaker) || info[i].author || "", 60),
         work: interpClip(pages[i].title || interpHost(pages[i].url), 110),
         url: pages[i].url,
         site: interpHost(pages[i].url)
       });
       if (quotes.length === 2) break;
     }
-    const sources = [...idx].slice(0, 3).map(i => ({
-      url: pages[i].url,
-      title: interpClip(pages[i].title || interpHost(pages[i].url), 110),
-      site: interpHost(pages[i].url)
-    }));
-    if (!sources.length) continue; // nothing real behind it → leave it out
+    const reasons = [];
+    for (const r of (Array.isArray(v.reasons) ? v.reasons : [])) {
+      if (!r || typeof r !== "object") continue;
+      const point = interpClip(interpText(r.point), 90);
+      const explain = interpClip(interpText(r.explain), 480);
+      if (!point || !explain) continue;
+      const i = (r.page || 0) - 1;
+      const src = pages[i] ? sourceOf(i) : null;
+      if (src) addPage(i);
+      reasons.push({
+        point,
+        explain,
+        verses: refs(r.verses).slice(0, 3),
+        by: src ? [src.author, src.title].filter(Boolean).join(", ") : "",
+        url: src ? src.url : ""
+      });
+      if (reasons.length === 4) break;
+    }
+    if (!idx.length) continue; // nothing real behind it → leave it out
     const key = tradition === "other" ? `other:${String(v.label || "").toLowerCase()}` : tradition;
     if (used.has(key)) continue;
     used.add(key);
+    const viewText = idx.map(i => normFull[i]).join(" ");
     views.push({
       tradition,
-      label: interpClip(interpText(v.label) || INTERP_TRADITIONS[tradition], 60) || INTERP_TRADITIONS[tradition],
+      label: interpClip(interpText(v.label) || INTERP_TRADITIONS[tradition], 40) || INTERP_TRADITIONS[tradition],
+      gist: interpClip(interpText(v.gist), 140),
       summary,
-      reasons: (Array.isArray(v.reasons) ? v.reasons : []).map(r => interpClip(interpText(r), 220)).filter(Boolean).slice(0, 3),
-      teachers: (Array.isArray(v.teachers) ? v.teachers : []).map(t => interpClip(interpText(t), 50)).filter(t => t.length > 2).slice(0, 3),
-      usageNote: scope === "supporting_verse" ? interpClip(interpText(v.usageNote), 320) : "",
-      usedWith: (Array.isArray(v.usedWith) ? v.usedWith : [])
-        .map(r => interpClip(interpText(r), 40))
-        .filter(r => /^[1-3]?\s?[A-Za-z][A-Za-z ]+\s\d{1,3}(:\d{1,3}([–-]\d{1,3}(:\d{1,3})?)?)?$/.test(r))
+      reasons,
+      teachers: (Array.isArray(v.teachers) ? v.teachers : [])
+        .map(t => interpClip(interpText(t), 50))
+        .filter(t => t.length > 2 && (interpNameOnPages(t, viewText) || interpNameOnPages(t, normAll)))
         .slice(0, 4),
+      usageNote: scope === "supporting_verse" ? interpClip(interpText(v.usageNote), 320) : "",
+      usedWith: refs(v.usedWith).slice(0, 4),
       quotes,
-      sources
+      sources: idx.slice(0, 3).map(sourceOf)
     });
   }
   views.sort((a, b) => (a.tradition === "free_grace" ? 0 : 1) - (b.tradition === "free_grace" ? 0 : 1));
@@ -2208,7 +2320,9 @@ function interpCleanResult(raw, pages, unit, sel) {
   };
 }
 
-// The smallest saved unit that holds the whole selection.
+// The smallest saved unit that holds the whole selection. A result from an
+// older version still shows, and is researched again the next time it's asked
+// for (when today's limit allows).
 async function interpFindSaved(sel) {
   const snap = await db.collection(INTERP_COLLECTION)
     .where("book", "==", sel.book)
@@ -2219,9 +2333,10 @@ async function interpFindSaved(sel) {
   let best = null;
   snap.forEach(doc => {
     const d = doc.data();
-    if (d.version !== INTERP_VERSION || !(d.start <= s && d.end >= e)) return;
+    if (!(d.version >= INTERP_OLDEST_VERSION) || !(d.start <= s && d.end >= e)) return;
     const span = d.end - d.start;
-    if (!best || span < best.span) best = { id: doc.id, span };
+    const current = d.version === INTERP_VERSION;
+    if (!best || (current && !best.current) || (current === best.current && span < best.span)) best = { id: doc.id, span, current };
   });
   if (!best) return null;
   const doc = await db.collection(INTERP_COLLECTION).doc(best.id).get();
@@ -2256,11 +2371,11 @@ async function interpSpend(uid) {
     const a = all.exists ? (all.data().count || 0) : 0;
     if (m >= INTERP_USER_DAILY) {
       throw new functions.https.HttpsError("resource-exhausted",
-        "You've opened a lot of new passages today. Try again tomorrow. Passages other people have already opened still work.");
+        `You've looked up ${INTERP_USER_DAILY} new passages today. Try this one again tomorrow. Passages that have already been looked up still open right away.`);
     }
     if (a >= INTERP_GLOBAL_DAILY) {
       throw new functions.https.HttpsError("resource-exhausted",
-        "Interpretations are busy today. Try this passage again tomorrow.");
+        "Today's new-passage lookups are used up. Try this passage again tomorrow. Passages that have already been looked up still open right away.");
     }
     tx.set(userRef, { uid, day, count: m + 1, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
     tx.set(allRef, { day, count: a + 1, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
@@ -2294,7 +2409,7 @@ async function interpNotify(uid, sel, ref) {
 }
 
 exports.getPassageInterpretations = functions
-  .runWith({ timeoutSeconds: 120, memory: "256MB", secrets: ["ANTHROPIC_API_KEY"] })
+  .runWith({ timeoutSeconds: 210, memory: "256MB", secrets: ["ANTHROPIC_API_KEY"] })
   .https.onCall(async (data, context) => {
     if (!context.auth || !context.auth.uid) {
       throw new functions.https.HttpsError("unauthenticated", "Sign in to see interpretations.");
@@ -2322,7 +2437,7 @@ exports.getPassageInterpretations = functions
       throw new functions.https.HttpsError("unavailable", "Interpretations are unavailable right now. Try again shortly.");
     }
     const updatedMs = saved && saved.updatedAt && saved.updatedAt.toMillis ? saved.updatedAt.toMillis() : 0;
-    const fresh = saved && Date.now() - updatedMs < INTERP_REFRESH_MS;
+    const fresh = saved && saved.version === INTERP_VERSION && Date.now() - updatedMs < INTERP_REFRESH_MS;
     if (fresh) return interpPublic(saved);
 
     // One research run per passage at a time. Anyone else who asks meanwhile
