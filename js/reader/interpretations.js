@@ -328,6 +328,11 @@ function _rhemaInterpSafeUrl(u) {
 
 function _rhemaRenderInterpretations(data, opts = {}) {
   _rhemaInterpClearTimers();
+  // Free Grace first; the rest alphabetically, so the order never ranks them.
+  if (data && Array.isArray(data.views)) {
+    const fg = v => (v.tradition === 'free_grace' ? 0 : 1);
+    data = { ...data, views: [...data.views].sort((a, b) => (fg(a) - fg(b)) || String(a.label || '').localeCompare(String(b.label || ''))) };
+  }
   _rhemaInterpData = data;
   const body = document.getElementById('rhemaInterpBody');
   if (!body || !data) return;
@@ -392,7 +397,7 @@ function _rhemaIpHome(o = {}) {
     ${peek}
     ${views.length ? `<div class="ip-h"><b>${views.length} way${views.length === 1 ? '' : 's'} Christians read it</b><small>Tap one to go deeper</small></div>
       <div class="ip-list">${rows}</div>` : '<p class="rhema-ip-empty">No published views were found for this passage yet.</p>'}
-    <p class="rhema-ip-foot">Each view is described the way its own teachers explain it, from the published sources linked under it; quotes are the pages’ own words. Free Grace, the reading Rhēma follows, is listed first.${updated ? ` Updated ${esc(updated)}.` : ''}</p>
+    <p class="rhema-ip-foot">Each view is described the way its own teachers explain it, from the published sources linked under it; quotes are the pages’ own words. Free Grace, the reading Rhēma follows, is listed first; the others are in alphabetical order, which says nothing about which is right.${updated ? ` Updated ${esc(updated)}.` : ''}</p>
   </div>`;
 }
 

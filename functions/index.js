@@ -2025,7 +2025,7 @@ function interpAssemblePrompt() {
     "- One view per distinct reading the excerpts actually support: 3 to 6 when the excerpts allow it.",
     "- Free Grace: excerpts marked (Free Grace) come from Free Grace teachers. If any of them explains this passage, the FIRST view MUST be Free Grace (tradition free_grace), built from those excerpts, even when they are few or short. Only leave it out when no Free Grace excerpt says anything about the passage.",
     "- Each reading only once: traditions that read the passage the same way are ONE view; say so in the label (\"Arminian & Wesleyan\"). Two views must give different answers to what the passage means, not the same answer in different words. Never invent a position or a reading the excerpts don't give.",
-    "- Grounded in the text: keep a view only when its excerpts argue it from the passage (its context, words, grammar, historical setting or other passages), not by assertion alone. The Free Grace view is kept whenever its excerpts explain the passage. After Free Grace, list first the views whose excerpts make the closest case from the text.",
+    "- Grounded in the text: keep a view only when its excerpts argue it from the passage (its context, words, grammar, historical setting or other passages), not by assertion alone. The Free Grace view is kept whenever its excerpts explain the passage.",
     "- label: the view's short name, a tradition or a descriptive name (\"Warnings as a means\"), at most 4 words.",
     "- gist: the view's answer in one plain sentence, at most 14 words (\"Real believers who drift lose rewards, not eternal life.\").",
     "- summary: 2 or 3 sentences (about 60 words) restating what this view holds about the passage.",
@@ -2396,7 +2396,8 @@ function interpCleanResult(raw, pages, unit, sel) {
       sources: idx.slice(0, 3).map(sourceOf)
     });
   }
-  views.sort((a, b) => (a.tradition === "free_grace" ? 0 : 1) - (b.tradition === "free_grace" ? 0 : 1));
+  // Free Grace first; the rest alphabetically, so the order never ranks them.
+  views.sort((a, b) => ((a.tradition === "free_grace" ? 0 : 1) - (b.tradition === "free_grace" ? 0 : 1)) || a.label.localeCompare(b.label));
   return {
     book: sel.book,
     startChapter: sc, startVerse: sv, endChapter: ec, endVerse: ev,
