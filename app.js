@@ -538,7 +538,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.732";
+const APP_VERSION = "3.0.733";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -562,6 +562,12 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.733 — More varied, text-based interpretations</div>
+<ul>
+<li>See interpretations now looks for readings that give genuinely different answers to what the passage means, not the same answer from different churches. When the traditions don't split, it finds the different answers careful interpreters give (for example, who the sons of God are in Genesis 6).</li>
+<li>Every view must come from teachers who work from the text itself: its context, the meaning of its words in Greek or Hebrew, its grammar and its historical setting. At least half the sources are close, verse-by-verse readings, and each reason names the evidence it rests on.</li>
+<li>Views that only state a conclusion are left out, and Free Grace is still listed first. Passages already looked up are researched again the next time they're opened.</li>
+</ul>
 <div class="un-version-label">v3.0.732 — Free Grace in every interpretation</div>
 <ul>
 <li>See interpretations now runs a separate search of Free Grace teachers (Grace Evangelical Society, Charles Bing, Tom Constable and others) alongside the main search, so the Free Grace reading is listed first whenever its teachers have written on the passage.</li>
