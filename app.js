@@ -538,7 +538,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.733";
+const APP_VERSION = "3.0.734";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -562,6 +562,10 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.734 — Neutral order for interpretations</div>
+<ul>
+<li>See interpretations lists Free Grace first, then every other view in alphabetical order, so the order never suggests which reading is right. The note at the bottom of the page says so.</li>
+</ul>
 <div class="un-version-label">v3.0.733 — More varied, text-based interpretations</div>
 <ul>
 <li>See interpretations now looks for readings that give genuinely different answers to what the passage means, not the same answer from different churches. When the traditions don't split, it finds the different answers careful interpreters give (for example, who the sons of God are in Genesis 6).</li>
