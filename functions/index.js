@@ -1719,7 +1719,7 @@ exports.generateBibleQuiz = functions
 const INTERP_MODEL = "claude-haiku-5-5";        // finds the pages
 const INTERP_WRITE_MODEL = "claude-sonnet-5-5"; // writes the views up
 const INTERP_BACKUP_MODEL = "claude-sonnet-5-5"; // finding, only if Haiku declines or fails
-const INTERP_VERSION = 4; // bump to research every passage again (older saved results still show until then)
+const INTERP_VERSION = 5; // bump to research every passage again (older saved results still show until then)
 const INTERP_OLDEST_VERSION = 3; // older saved results than this are ignored
 const INTERP_COLLECTION = "passageInterpretations";
 const INTERP_JOBS = "passageInterpretationJobs";
@@ -1735,6 +1735,14 @@ const INTERP_MAX_SEARCHES = 8;
 const INTERP_MAX_PAGES = 14;
 const INTERP_SOURCE_TYPES = ["commentary", "article", "sermon", "book"];
 // Low-value sources for this job: social media, forums, video.
+// Free Grace teachers get their own search, run alongside the main one, so the
+// reading Rhēma follows is never left out just because a general search missed it.
+const INTERP_FREE_GRACE_DOMAINS = [
+  "faithalone.org", "gracelife.org", "freegracealliance.com", "planobiblechapel.org",
+  "duluthbiblechurch.org", "expreacherman.com", "chafer.edu"
+];
+const INTERP_FREE_GRACE_SEARCHES = 3;
+const INTERP_FREE_GRACE_PAGES = 4;
 const INTERP_BLOCKED_DOMAINS = [
   "reddit.com", "quora.com", "facebook.com", "instagram.com", "tiktok.com",
   "pinterest.com", "x.com", "twitter.com", "youtube.com", "medium.com"
@@ -2012,7 +2020,9 @@ function interpAssemblePrompt() {
     "You write a fair, in-depth guide to how Christians read a Bible passage, for a commentary finder: for each distinct reading, what it holds, why its teachers read it that way, and where to read them. Use ONLY the page excerpts you are given.",
     "",
     "Views",
-    "- One view per distinct reading the excerpts actually support: 3 to 6 when the excerpts allow it. Free Grace first when the excerpts support it. Traditions that read the passage the same way are ONE view; say so in the label (\"Arminian & Wesleyan\"). Never invent a position or a reading the excerpts don't give.",
+    "- One view per distinct reading the excerpts actually support: 3 to 6 when the excerpts allow it.",
+    "- Free Grace: excerpts marked (Free Grace) come from Free Grace teachers. If any of them explains this passage, the FIRST view MUST be Free Grace (tradition free_grace), built from those excerpts, even when they are few or short. Only leave it out when no Free Grace excerpt says anything about the passage.",
+    "- Each reading only once: traditions that read the passage the same way are ONE view; say so in the label (\"Arminian & Wesleyan\"). Never invent a position or a reading the excerpts don't give.",
     "- label: the view's short name, a tradition or a descriptive name (\"Warnings as a means\"), at most 4 words.",
     "- gist: the view's answer in one plain sentence, at most 14 words (\"Real believers who drift lose rewards, not eternal life.\").",
     "- summary: 2 or 3 sentences (about 60 words) restating what this view holds about the passage.",
@@ -2129,6 +2139,64 @@ async function interpFindPages(client, model, sel, deadline, usage) {
   return { unit, pages, results, snippets };
 }
 
+function interpFreeGracePrompt() {
+  return [
+    "You find pages where Free Grace teachers explain a Bible passage (Grace Evangelical Society: Bob Wilkin, Zane Hodges, Ken Yates, Shawn Lazar; Charles Bing; Joseph Dillow; Tom Constable's notes; Dennis Rokser). You only pick pages; you don't explain.",
+    `Search at most ${INTERP_FREE_GRACE_SEARCHES} times. Pick up to ${INTERP_FREE_GRACE_PAGES} pages that actually discuss this passage (articles, commentaries or notes on it, journal articles, sermons), best first. If none discuss it, pick none.`,
+    "For each page write one line, then one sentence saying what it teaches about the passage:",
+    "@PAGE free_grace | <commentary | article | sermon | book> | <exact URL from your search results>"
+  ].join("\n");
+}
+
+// The Free Grace search: same shape as interpFindPages, limited to Free Grace sites.
+async function interpFindFreeGrace(client, sel, deadline, usage) {
+  const selRef = interpRefLabel(sel.book, sel.chapter, sel.startVerse, sel.chapter, sel.endVerse);
+  const messages = [{ role: "user", content: `Passage: ${selRef} (and the passage around it)` }];
+  const results = new Map();
+  const snippets = new Map();
+  let text = "";
+  for (let turn = 0; turn < 3; turn++) {
+    const remaining = deadline - Date.now();
+    if (remaining < 60000) break;
+    const msg = await client.messages.create({
+      model: INTERP_MODEL,
+      max_tokens: 2000,
+      system: interpFreeGracePrompt(),
+      output_config: { effort: "low" },
+      tools: [{ type: "web_search_20250305", name: "web_search", max_uses: INTERP_FREE_GRACE_SEARCHES, allowed_domains: INTERP_FREE_GRACE_DOMAINS }],
+      messages
+    }, { timeout: Math.min(remaining - 55000, 70000), maxRetries: 1 });
+    interpUsage(usage, msg, INTERP_MODEL);
+    for (const block of (msg.content || [])) {
+      if (block.type === "web_search_tool_result" && Array.isArray(block.content)) {
+        for (const r of block.content) {
+          const url = interpCleanUrl(r && r.url);
+          if (url && !results.has(url)) results.set(url, String(r.title || "").trim());
+        }
+      } else if (block.type === "text") {
+        text += block.text || "";
+        for (const c of (block.citations || [])) {
+          const url = interpCleanUrl(c && c.url);
+          if (url && c.cited_text) snippets.set(url, ((snippets.get(url) || "") + " " + interpText(c.cited_text)).trim());
+        }
+      }
+    }
+    if (msg.stop_reason !== "pause_turn") break;
+    messages.push({ role: "assistant", content: msg.content });
+  }
+  const pages = [];
+  const bare = u => u.replace(/^https?:\/\/(www\.)?/, "");
+  for (const m of text.matchAll(/@PAGE\s*[a-z_ -]+?\s*\|\s*(?:([a-z]+)\s*\|\s*)?(\S+)/gi)) {
+    const url = interpCleanUrl(m[2]);
+    const known = url && (results.has(url) ? url : [...results.keys()].find(k => bare(k) === bare(url)));
+    if (!known || pages.some(p => p.url === known)) continue;
+    const type = String(m[1] || "").toLowerCase();
+    pages.push({ url: known, hint: "free_grace", type: INTERP_SOURCE_TYPES.includes(type) ? type : "", title: results.get(known) || "" });
+    if (pages.length === INTERP_FREE_GRACE_PAGES) break;
+  }
+  return { pages, snippets };
+}
+
 async function interpResearch(sel) {
   const client = anthropicClient();
   const deadline = Date.now() + INTERP_DEADLINE_MS;
@@ -2136,7 +2204,12 @@ async function interpResearch(sel) {
   const bookName = INTERP_BOOKS[sel.book] || sel.book;
   const selRef = interpRefLabel(sel.book, sel.chapter, sel.startVerse, sel.chapter, sel.endVerse);
 
-  // 1) Find pages (backup model only if the cheap one declines or fails).
+  // 1) Find pages (backup model only if the cheap one declines or fails),
+  //    with the Free Grace search running at the same time.
+  const freeGrace = interpFindFreeGrace(client, sel, deadline, usage).catch(e => {
+    console.warn("getPassageInterpretations free grace search failed:", e && e.message);
+    return { pages: [], snippets: new Map() };
+  });
   let found;
   try {
     found = await interpFindPages(client, INTERP_MODEL, sel, deadline, usage);
@@ -2146,6 +2219,12 @@ async function interpResearch(sel) {
     found = await interpFindPages(client, INTERP_BACKUP_MODEL, sel, deadline, usage);
   }
   const { unit } = found;
+  // Free Grace pages first; a page both searches found counts as Free Grace.
+  const fg = await freeGrace;
+  for (const [u, t] of fg.snippets) if (!found.snippets.has(u)) found.snippets.set(u, t);
+  const fgUrls = new Set(fg.pages.map(p => p.url));
+  found.pages = [...fg.pages, ...found.pages.filter(p => !fgUrls.has(p.url))].slice(0, INTERP_MAX_PAGES + 2);
+  usage.freeGracePages = fg.pages.length;
 
   // 2) Read every page at once; keep the part about this passage, plus the top
   //    of the page (where bylines are) for checking names.

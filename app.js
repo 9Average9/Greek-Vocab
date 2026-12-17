@@ -538,7 +538,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.731";
+const APP_VERSION = "3.0.732";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -562,6 +562,11 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.732 — Free Grace in every interpretation</div>
+<ul>
+<li>See interpretations now runs a separate search of Free Grace teachers (Grace Evangelical Society, Charles Bing, Tom Constable and others) alongside the main search, so the Free Grace reading is listed first whenever its teachers have written on the passage.</li>
+<li>Passages already looked up are researched again the next time they're opened, so they pick up the Free Grace reading.</li>
+</ul>
 <div class="un-version-label">v3.0.731 — Interpretations as a commentary finder</div>
 <ul>
 <li>See interpretations now opens one step at a time: a short summary, a bookshelf of every source on the passage, then each way Christians read it. Tap a view to see its main point, where to read it, and the reasons behind it.</li>
