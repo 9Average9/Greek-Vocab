@@ -332,13 +332,18 @@ function _appPlayAnim(el, className, duration = 520, opts = {}) {
   if (opts.bodyClass) document.body?.classList.add(opts.bodyClass);
   el.classList.add(className);
   let done = false;
+  const seq = el._appAnimSeq = (el._appAnimSeq || 0) + 1;
   const finish = () => {
     if (done) return;
     done = true;
+    el.removeEventListener('animationend', onEnd);
+    if (seq !== el._appAnimSeq) return; // opened again since: that run cleans up
     el.classList.remove(className);
     if (opts.bodyClass) document.body?.classList.remove(opts.bodyClass);
   };
-  el.addEventListener('animationend', finish, { once: true });
+  // Its own animation only: the animations of things inside it bubble up too.
+  const onEnd = (e) => { if (e.target === el) finish(); };
+  el.addEventListener('animationend', onEnd);
   setTimeout(finish, duration);
 }
 
@@ -420,17 +425,35 @@ function _appExpandTargetFromElement(target, launcher, savedRect = null) {
   if (!rect) return;
   if (target.id) { _appActiveExpandId = target.id; _appActiveExpandRect = rect; }
   _appSetExpandOrigin(target, rect);
-  _appUnderlayLauncherScreen(launcher, target, 540);
-  _appPlayAnim(target, 'app-screen-expanding', 540, { bodyClass: 'app-launch-motion' });
+  // Growing is this screen's entrance: drop the fade-in showScreen() started, or
+  // it would replay from invisible when the growing ends.
+  target.classList.remove('screen-enter');
+  _appUnderlayLauncherScreen(launcher, target);
+  _appPlayAnim(target, 'app-screen-expanding', 1100, { bodyClass: 'app-launch-motion' });
 }
 
 // While a tool grows out of a tile, keep the screen that tile sits on (Home or
 // All Tools) showing behind it, instead of a blank backdrop.
-function _appUnderlayLauncherScreen(launcher, target, duration) {
+// It is put away in the same moment the growing ends. (It used to be on its own
+// timer, a little longer than the animation: for those few frames it sat on top
+// of the tool that had just opened, which showed as a flash of Home.)
+function _appUnderlayLauncherScreen(launcher, target) {
   const under = launcher?.closest?.('.screen');
-  if (!under || under === target) return;
+  if (!under || !target || under === target) return;
+  under._appUnderlayOff?.();
   under.classList.add('app-screen-underlay');
-  setTimeout(() => under.classList.remove('app-screen-underlay'), duration);
+  let timer = 0;
+  const off = () => {
+    clearTimeout(timer);
+    target.removeEventListener('animationend', onEnd);
+    if (under._appUnderlayOff !== off) return;
+    under._appUnderlayOff = null;
+    under.classList.remove('app-screen-underlay');
+  };
+  const onEnd = (e) => { if (e.target === target) off(); };
+  under._appUnderlayOff = off;
+  target.addEventListener('animationend', onEnd);
+  timer = setTimeout(off, 1100); // backstop: a busy phone can start the animation late
 }
 
 // Switch to Home at once, with no slide of the screen being left. Used when a
@@ -508,7 +531,7 @@ function _appOverlayExpand(el, launcher) {
   const rect = _appLauncherRect(launcher);
   if (!el || !rect || _appReduceMotion()) return false;
   _appSetExpandOrigin(el, rect);
-  _appPlayAnim(el, 'app-ov-expanding', 540, { bodyClass: 'app-launch-motion' });
+  _appPlayAnim(el, 'app-ov-expanding', 1100, { bodyClass: 'app-launch-motion' });
   return true;
 }
 function _appOverlayCollapse(el, rect, done) {
@@ -647,7 +670,7 @@ function openAtlasFromTile(launcher) {
   if (r && page) {
     _lastWidgetRect = r;
     _setExpandVars(page, r);
-    _appUnderlayLauncherScreen(launcher, page, 520);
+    _appUnderlayLauncherScreen(launcher, page);
     _journeyPlayAnim(page, 'screen-expanding');
   }
 }
@@ -659,7 +682,7 @@ function openJourneysFromWidget() {
   openBibleAtlasPage();
   if (_lastWidgetRect && page && !_journeyReduceMotion()) {
     _setExpandVars(page, _lastWidgetRect);
-    _appUnderlayLauncherScreen(w, page, 520);
+    _appUnderlayLauncherScreen(w, page);
     _journeyPlayAnim(page, 'screen-expanding');
   }
 }

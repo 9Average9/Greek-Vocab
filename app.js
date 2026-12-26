@@ -538,7 +538,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.734";
+const APP_VERSION = "3.0.735";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -562,6 +562,10 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.735 — Cold start and opening fixes</div>
+<ul>
+<li>The guide goes to his right spot when you open the app after a while</li><li>Fixed the Inbox opening by itself when you touched certain spots</li><li>Habit Builder and the other Home tools open smoothly, without the flash</li>
+</ul>
 <div class="un-version-label">v3.0.734 — Neutral order for interpretations</div>
 <ul>
 <li>See interpretations lists Free Grace first, then every other view in alphabetical order, so the order never suggests which reading is right. The note at the bottom of the page says so.</li>

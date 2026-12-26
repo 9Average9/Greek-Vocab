@@ -210,7 +210,7 @@ button.hb-chip { cursor: pointer; }
    another, and the Home button springs in. */
 #habitsPage.screen.active:is(.app-screen-expanding, .app-screen-collapsing) { display: flex !important; flex-direction: column; }
 @keyframes hbRise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
-@keyframes hbHeroSettle { from { opacity: .35; transform: scale(1.08); } to { opacity: 1; transform: none; } }
+@keyframes hbHeroSettle { from { opacity: 1; transform: scale(1.08); } to { opacity: 1; transform: none; } }
 @keyframes hbHomeIn {
   0% { opacity: 0; transform: translateX(-10px) scale(.6) rotate(-8deg); }
   60% { opacity: 1; }
@@ -218,18 +218,24 @@ button.hb-chip { cursor: pointer; }
 }
 #habitsPage.hb-enter .hb-hero-img { animation: hbHeroSettle .9s cubic-bezier(.2, .8, .2, 1) both; }
 :is(html.is-dark, html[data-skin="chalkboard"], html[data-skin="terminal"]) #habitsPage.hb-enter .hb-hero-img { animation-name: hbHeroSettleDim; }
-@keyframes hbHeroSettleDim { from { opacity: .3; transform: scale(1.08); } to { opacity: .88; transform: none; } }
-#habitsPage.hb-enter :is(.hb-head, .hb-seg, .hb-acts, .hb-stats, #habitsList > *, #friendsHabitsList > *) {
+@keyframes hbHeroSettleDim { from { opacity: .88; transform: scale(1.08); } to { opacity: .88; transform: none; } }
+#habitsPage.hb-enter :is(.hb-head, .hb-seg, .hb-acts, .hb-stats, #habitsList:not(.hb-in) > .study-board-empty, #friendsHabitsList > *) {
   animation: hbRise .52s cubic-bezier(.2, .8, .2, 1) both;
 }
 #habitsPage.hb-enter .hb-head { animation-delay: .1s; }
 #habitsPage.hb-enter .hb-seg { animation-delay: .15s; }
 #habitsPage.hb-enter .hb-acts { animation-delay: .2s; }
 #habitsPage.hb-enter .hb-stats { animation-delay: .25s; }
-#habitsPage.hb-enter :is(#habitsList, #friendsHabitsList) > :nth-child(1) { animation-delay: .3s; }
-#habitsPage.hb-enter :is(#habitsList, #friendsHabitsList) > :nth-child(2) { animation-delay: .35s; }
-#habitsPage.hb-enter :is(#habitsList, #friendsHabitsList) > :nth-child(3) { animation-delay: .4s; }
-#habitsPage.hb-enter :is(#habitsList, #friendsHabitsList) > :nth-child(n+4) { animation-delay: .45s; }
+#habitsPage.hb-enter #habitsList > .study-board-empty { animation-delay: .3s; }
+#habitsPage.hb-enter #friendsHabitsList > :nth-child(1) { animation-delay: .3s; }
+#habitsPage.hb-enter #friendsHabitsList > :nth-child(2) { animation-delay: .35s; }
+#habitsPage.hb-enter #friendsHabitsList > :nth-child(3) { animation-delay: .4s; }
+#habitsPage.hb-enter #friendsHabitsList > :nth-child(n+4) { animation-delay: .45s; }
+/* The habits rise once, when they first show (--hb-lag from _habitDrawList). */
+#habitsPage #habitsList.hb-in > * { animation: hbRise .52s cubic-bezier(.2, .8, .2, 1) var(--hb-lag, 0ms) both; }
+#habitsPage #habitsList.hb-in > :nth-child(2) { animation-delay: calc(var(--hb-lag, 0ms) + 50ms); }
+#habitsPage #habitsList.hb-in > :nth-child(3) { animation-delay: calc(var(--hb-lag, 0ms) + 100ms); }
+#habitsPage #habitsList.hb-in > :nth-child(n+4) { animation-delay: calc(var(--hb-lag, 0ms) + 150ms); }
 #habitsPage.hb-enter .hb-home { animation: hbHomeIn .55s cubic-bezier(.34, 1.56, .64, 1) .18s both; }
 /* Tap: a quick ring pings out from the Home button, as in the reader. */
 #habitsPage .hb-home::after {
@@ -240,7 +246,7 @@ button.hb-chip { cursor: pointer; }
 #habitsPage .hb-home:active::after { animation: hbHomePing .55s ease-out; }
 @keyframes hbHomePing { 0% { opacity: .6; transform: scale(.7); } 100% { opacity: 0; transform: scale(1.45); } }
 @media (prefers-reduced-motion: reduce) {
-  #habitsPage.hb-enter *, #habitsPage .hb-home::after { animation: none !important; }
+  #habitsPage.hb-enter *, #habitsPage #habitsList.hb-in > *, #habitsPage .hb-home::after { animation: none !important; }
 }
 
 /* ── New habit: three short steps with a live card at the top ─────────────

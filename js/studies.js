@@ -172,7 +172,10 @@ function _isDesktopStudyShell() {
 
 // ── Personal Studies ──────────────────────────────────────────────────────────
 
-function _showStudyToast(msg) {
+// onTap: only for a toast that opens something. The toast stays on the page
+// (invisible) between messages, so it takes taps only while it is showing;
+// otherwise the empty spot it leaves behind would keep catching them.
+function _showStudyToast(msg, onTap) {
   let el = document.getElementById('studyToast');
   if (!el) {
     el = document.createElement('div');
@@ -182,8 +185,11 @@ function _showStudyToast(msg) {
   }
   el.textContent = msg;
   el.style.opacity = '1';
+  const hide = () => { el.style.opacity = '0'; el.style.pointerEvents = 'none'; el.onclick = null; };
+  el.style.pointerEvents = onTap ? 'auto' : 'none';
+  el.onclick = onTap ? () => { hide(); onTap(); } : null;
   clearTimeout(el._t);
-  el._t = setTimeout(() => { el.style.opacity = '0'; }, 3000);
+  el._t = setTimeout(hide, 3000);
 }
 async function _loadMyStudies() {
   const uid = window.Auth?.getCurrentUser()?.uid;

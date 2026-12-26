@@ -157,7 +157,7 @@ function _ssNapPlace() {
   const title = document.getElementById('ssTitle');
   const wrap = g?.parentElement;
   if (!g || !title || !wrap || !title.offsetParent) { g?.classList.remove('placed'); return; }
-  if (!g._ro && typeof ResizeObserver !== 'undefined') { g._ro = new ResizeObserver(() => _ssNapPlace()); g._ro.observe(wrap); }
+  if (!g._ro && typeof ResizeObserver !== 'undefined') { g._ro = new ResizeObserver(() => _ssNapPlace()); g._ro.observe(wrap, { box: 'border-box' }); }
   const wr = wrap.getBoundingClientRect();
   const tr = title.getBoundingClientRect();
   const h = g.offsetHeight || 40;
@@ -231,7 +231,10 @@ function _rhemaNapInit() {
   const header = g.closest('.rhema-header');
   if (typeof ResizeObserver !== 'undefined' && header) {
     const ro = new ResizeObserver(() => _rhemaNapPlace());
-    ro.observe(header);
+    // Border box: on a cold start the iPhone reports the notch height late, which
+    // only changes the header's padding. Watching the content alone missed that,
+    // and he stayed up by the clock until the app was reopened.
+    ro.observe(header, { box: 'border-box' });
     header.querySelectorAll('.rhema-title-block, .rhema-header-actions, #rhemaTitleRef').forEach(el => ro.observe(el));
   }
   const block = header?.querySelector('.rhema-title-block');

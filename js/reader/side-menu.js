@@ -21,6 +21,15 @@ function _rrpGuideEl(pane) {
     if (body && typeof ResizeObserver !== 'undefined') {
       let t = 0;
       new ResizeObserver(() => { clearTimeout(t); t = setTimeout(_rrpGuideRecheck, 80); }).observe(body);
+      // The header's height changes when the iPhone reports the notch late: every
+      // spot moves with it, so he picks a new one.
+      const head = pane.querySelector('.rrp-header');
+      let h = 0;
+      if (head) new ResizeObserver(() => {
+        const now = head.offsetHeight;
+        if (h && now && now !== h && document.getElementById('rhemaReaderPanelOverlay')?.classList.contains('open')) _rrpPlaceGuide();
+        if (now) h = now;
+      }).observe(head, { box: 'border-box' });
     }
     g = document.createElement('button');
     g.type = 'button';

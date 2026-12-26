@@ -573,13 +573,7 @@ function _inboxToastText(m) {
 }
 
 function _inboxToast(m) {
-  _showStudyToast(_inboxToastText(m));
-  const el = document.getElementById('studyToast');
-  if (el && !el._nbTap) {
-    el._nbTap = true;
-    el.style.pointerEvents = 'auto';
-    el.addEventListener('click', () => { el.style.opacity = '0'; openNotifications(); });
-  }
+  _showStudyToast(_inboxToastText(m), () => openNotifications());
 }
 
 // Pushes that arrive while the app is open: inbox messages already show as a

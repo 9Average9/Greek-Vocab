@@ -302,7 +302,7 @@ function showNavPage(page) {
   } else if (page === 'habits') {
     showScreen('habitsPage');
     hideBottomNav(); // the page has its own Home button at the top
-    startHabitsPage();
+    startHabitsPage(true);
     if (fromId === 'homeScreen' && !_appSuppressNextSlideIn) _appAnimateActiveWithPrevious(previousScreen, 'app-slide-in-right');
   } else if (page === 'memorization') {
     openMemorizationPage();

@@ -501,8 +501,36 @@ function _habitPlayEntrance() {
   page.classList.remove("hb-enter");
   void page.offsetWidth;
   page.classList.add("hb-enter");
-  _habitPlayEntrance._t = setTimeout(() => page.classList.remove("hb-enter"), 1100);
+  _habitPlayEntrance._at = performance.now();
+  _habitPlayEntrance._t = setTimeout(() => page.classList.remove("hb-enter"), 1600);
+  const list = document.getElementById("habitsList");
+  if (list) list._hbFresh = true;
 }
+
+// Draws the habits list. The habits rise in once per visit, when they first
+// show. Their data often arrives two or three times while the page opens (saved
+// copy, server, friends' names): the same content isn't drawn again, and a real
+// change mid-rise carries on from where the rise was instead of starting over.
+function _habitDrawList(list, html, isHabits) {
+  const now = performance.now();
+  if (list._hbHtml !== html) {
+    if (list.classList.contains("hb-in")) list.style.setProperty("--hb-lag", `${Math.round(list._hbLag - (now - list._hbAt))}ms`);
+    list._hbHtml = html;
+    list.innerHTML = html;
+  }
+  if (!isHabits || !list._hbFresh) return;
+  list._hbFresh = false;
+  // Right behind the sections above it, or at once if those are already in.
+  list._hbLag = Math.max(0, 300 - (now - (_habitPlayEntrance._at || 0)));
+  list._hbAt = now;
+  list.style.setProperty("--hb-lag", `${Math.round(list._hbLag)}ms`);
+  list.classList.remove("hb-in");
+  void list.offsetWidth;
+  list.classList.add("hb-in");
+  clearTimeout(list._hbT);
+  list._hbT = setTimeout(() => list.classList.remove("hb-in"), list._hbLag + 1000);
+}
+function _habitListNote(list, text) { _habitDrawList(list, `<p class="study-board-empty">${text}</p>`, false); }
 
 // Decode the header picture ahead of time so it is ready the moment the page
 // opens (no late pop-in while the page grows out of the Home card).
@@ -524,28 +552,30 @@ function _habitBindHomeButton() {
   sync();
 }
 
-async function startHabitsPage() {
+// opening: the page was just opened (plays the entrance). Without it, this only
+// catches the page up, e.g. once sign-in has finished behind it.
+async function startHabitsPage(opening = false) {
   const list = document.getElementById("habitsList");
   const uid = window.Auth?.getCurrentUser()?.uid;
   if (!list) return;
   _habitSyncAccentInk();
   _habitBindHomeButton();
   _habitWarmHeader();
-  _habitPlayEntrance();
+  if (opening) _habitPlayEntrance();
   if (!uid) {
     if (!_authReady) {
       // Auth is still resolving — show a neutral loading state and retry
-      list.innerHTML = '<p class="study-board-empty">Loading habits...</p>';
+      _habitListNote(list, 'Loading habits...');
       setTimeout(() => {
         if (document.getElementById("habitsPage")?.classList.contains("active")) startHabitsPage();
       }, 500);
     } else {
-      list.innerHTML = '<p class="study-board-empty">Sign in to track habits.</p>';
+      _habitListNote(list, 'Sign in to track habits.');
     }
     return;
   }
   if (!window.Habits?.listen) {
-    list.innerHTML = '<p class="study-board-empty">Connecting habits...</p>';
+    _habitListNote(list, 'Loading habits...');
     setTimeout(() => {
       if (document.getElementById("habitsPage")?.classList.contains("active")) startHabitsPage();
     }, 500);
@@ -559,7 +589,7 @@ async function startHabitsPage() {
     if (_habitsTab === "friends") loadFriendsHabits();
     return;
   }
-  list.innerHTML = '<p class="study-board-empty">Loading habits...</p>';
+  _habitListNote(list, 'Loading habits...');
   _startHabitsListener();
   if (_habitsTab === "friends") loadFriendsHabits();
 }
@@ -856,16 +886,16 @@ function renderHabits() {
 
   if (!total) {
     if (!_habitsLoaded) return;
-    list.innerHTML = `
+    _habitDrawList(list, `
       <div class="habits-empty">
         <span class="material-symbols-outlined">checklist</span>
         <strong>No habits yet</strong>
         <p>Create one manually or import a HabitShare CSV export.</p>
-      </div>`;
+      </div>`, true);
     return;
   }
 
-  list.innerHTML = _habitItems.map(habit => {
+  _habitDrawList(list, _habitItems.map(habit => {
     const entries = habit.entries || {};
     const todayEntry = entries[today];
     const doneToday = todayEntry?.status === "success";
@@ -911,7 +941,7 @@ function renderHabits() {
           <button class="hb-ib" onclick="openHabitCalendar('${hid}')" title="${_habitEsc(calLabel)}" aria-label="Open calendar"><span class="material-symbols-outlined">calendar_today</span></button>
         </div>
       </article>`;
-  }).join("");
+  }).join(""), true);
 
   // "Unseen" must match the loader's own guard (`uid in cache`), NOT truthiness:
   // failed lookups are cached as null (deleted friend account, revoked access),
