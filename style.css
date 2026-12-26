@@ -19159,7 +19159,6 @@ body.dark .bn-item::before {
   flex-shrink: 0; padding: 7px 13px; border-radius: 999px; border: none; font: inherit; font-size: 0.8rem;
   font-weight: 800; background: var(--secondary-color); color: #fff; cursor: pointer;
 }
-#studyToast { cursor: pointer; }
 #notifPanel .nb-icon .material-symbols-outlined { color: var(--nb-c) !important; }
 #notifPanel .nb-perm > .material-symbols-outlined { color: var(--secondary-color) !important; }
 :is(html.is-dark, html[data-skin="chalkboard"], html[data-skin="terminal"]) #notifPanel .nb-act.primary,
@@ -30137,6 +30136,9 @@ body.tools-theme-match #homeScreen .home-action-tile .hat-text small {
     clip-path: inset(var(--exp-t, 35%) var(--exp-r, 8%) var(--exp-b, 40%) var(--exp-l, 8%) round 22px);
     opacity: .52;
   }
+  /* Solid almost at once: growing half see-through showed Home and the tool on
+     top of each other. */
+  20% { opacity: 1; }
   to {
     clip-path: inset(0 0 0 0 round 0);
     opacity: 1;
