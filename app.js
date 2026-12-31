@@ -538,7 +538,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.739";
+const APP_VERSION = "3.0.740";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -562,6 +562,11 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.740 — Delete a reading plan</div>
+<ul>
+<li>You can now delete a reading plan. Open Edit plan and tap Delete this plan, or use Delete in your list of plans. Your habit and streak stay.</li>
+<li>Deleting a plan or turning off its reminder now stops its daily notification.</li><li>Reminder times show as AM and PM.</li>
+</ul>
 <div class="un-version-label">v3.0.739 — Reading plan fills the screen</div>
 <ul>
 <li>Fixed the bar at the bottom of the reading plan on iPhone. The trail now fills the whole screen.</li>

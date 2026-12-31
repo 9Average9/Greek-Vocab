@@ -219,6 +219,7 @@ body.dark .rp-sheet { background: #111827; }
 .rp-land-t strong { display: block; font-size: 1.02rem; font-weight: 850; color: #fff; }
 .rp-land-t small { font-size: .77rem; font-weight: 700; color: #e6edff; }
 .rp-land .rp-tick { position: absolute; right: 9px; top: 9px; z-index: 3; border-radius: 50%; background: #fff; color: var(--secondary-color); font-size: 25px; line-height: 1; opacity: 0; transform: scale(.6); transition: opacity .16s, transform .2s cubic-bezier(.3, 1.6, .5, 1); }
+html.is-dark .rp-land .rp-tick { background: #111827; color: var(--secondary-color) !important; }
 .rp-land.active .rp-tick { opacity: 1; transform: none; }
 .rp-whens { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
 .rp-when { min-height: 92px; margin: 0; padding: 12px 14px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; border-radius: 18px; border: 2px solid var(--border-color); background: var(--card-solid-color, #fff); box-shadow: none; color: var(--rpt-ink); font: inherit; text-align: left; cursor: pointer; transition: transform .14s; -webkit-tap-highlight-color: transparent; }
@@ -239,6 +240,9 @@ html.is-dark .rp-when:not(.active) em { color: color-mix(in srgb, var(--secondar
 .rp-saved-art { position: relative; height: 84px; margin: -14px -16px 12px; overflow: hidden; }
 html.is-dark .rp-saved-art img { filter: brightness(.68); }
 .rp-saved-actions { flex-wrap: wrap; }
+.rp-delete-plan { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; margin: 6px auto 0; padding: 0 18px; border: 0; background: none; box-shadow: none; color: #b91c1c; font: inherit; font-size: .88rem; font-weight: 800; cursor: pointer; }
+.rp-delete-plan .material-symbols-outlined { font-size: 19px; color: inherit !important; }
+html.is-dark .rp-delete-plan, html.is-dark .rp-saved-actions .rp-del, html.is-dark .rp-saved-actions .rp-del .material-symbols-outlined { color: #fca5a5 !important; }
 .rp-view-row.is-picked { background: color-mix(in srgb, #ffd451 26%, transparent); border-radius: 12px; }
 
 @media (max-height: 700px) {
