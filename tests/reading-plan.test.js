@@ -7,7 +7,7 @@ const path = require('path');
 const vm = require('vm');
 
 const root = path.join(__dirname, '..');
-const SRC = fs.readFileSync(path.join(root, 'js/reading-plan.js'), 'utf8') +
+const SRC = fs.readFileSync(path.join(root, 'js/data/reading-verses.js'), 'utf8') + fs.readFileSync(path.join(root, 'js/reading-plan.js'), 'utf8') +
   fs.readFileSync(path.join(root, 'app.js'), 'utf8').match(/const RP_NAME_LOOKUP = [\s\S]*?\n\}\)\(\);/)[0] +
   ';globalThis.set = o => { _rpState = Object.assign(_rpFreshState(), o, { browseBooks: new Set(o.browseBooks || []) }); }; globalThis.state = () => _rpState;' +
   'globalThis.session = o => { _rpSession = o; }; globalThis.BOOKS = RP_BOOKS;';
@@ -21,9 +21,10 @@ function load(today) {
     Date: D, console, setTimeout: () => 0, clearTimeout() {}, requestAnimationFrame() {},
     localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } },
     document: { getElementById: () => null, querySelector: () => null, querySelectorAll: () => [] },
-    confirm: () => true, _habitItems: [], _habitFriendCache: {}, friendsList: [], _guestMode: false, _showStudyToast: m => { c.toast = m; }
+    confirm: () => true, _habitItems: [], _habitFriendCache: {}, friendsList: [], _guestMode: false, _rhemaChapter: '1', _rhemaVisibleBlocks: () => [], _showStudyToast: m => { c.toast = m; }
   };
   c.window = c;
+  c.clear = () => { for (const k in store) delete store[k]; };
   c.setToday = t => { now = new Date(t + 'T21:30:00').getTime(); };
   c.setToday(today);
   vm.createContext(c);
@@ -33,7 +34,7 @@ function load(today) {
 const key = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const add = (k, n) => { const d = new Date(k + 'T12:00:00'); d.setDate(d.getDate() + n); return key(d); };
 const diff = (a, b) => Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / 864e5);
-const id = x => x.code + x.ch;
+const id = x => x.code + x.ch + (x.v ? ':' + x.v : '');
 
 async function start(c, opts) {
   c.set(opts);
@@ -69,24 +70,36 @@ for (const tz of ['America/New_York', 'Australia/Sydney', 'UTC']) {
   test(`every option ends on its date (${tz})`, async () => {
     process.env.TZ = tz;
     for (const today of ['2026-12-31', '2027-01-01', '2026-11-30', '2027-02-28', '2028-02-29', '2027-08-31', '2027-10-15', '2027-12-05']) {
+      const c = load(today); // one app per date, emptied between plans
       const times = [['year'], ['month'], ['m3'], ['m6'], ['y1'], ['custom', today], ['custom', add(today, 1)], ['custom', add(today, 44)], ['custom', add(today, 365)], ['custom', add(today, 800)]];
-      for (const s of SCOPES) for (const [timeframe, customDate = ''] of times) for (const order of ORDERS) {
-        const label = [today, s.typeText || s.browseBooks || s.scope, timeframe, customDate, order].join(' ');
-        const c = load(today);
-        const { calc, plan } = await start(c, { ...s, timeframe, customDate, order });
+      for (const s of SCOPES) for (const [timeframe, customDate = ''] of times) for (const order of ORDERS) for (const split of ['', 'chapters']) {
+        const label = [today, s.typeText || s.browseBooks || s.scope, timeframe, customDate, order, split].join(' ');
+        c.clear();
+        const { calc, plan } = await start(c, { ...s, timeframe, customDate, order, split });
+        if (split && !calc.short) continue; // the choice is only for short plans
         const end = key(calc.end), days = diff(today, end) + 1;
         if (customDate) assert.equal(end, customDate, label);
         assert.equal(calc.days, days, label);
         const { st, sizes } = checkSchedule(c, plan, today, label);
         const flat = Array.from(st.flat, id);
         assert.equal(new Set(flat).size, calc.total, label + ': no chapter twice');
-        assert.deepEqual([...flat].sort(), Array.from(c.rpFlatChapters(c.rpSegments(c.rpCfgFromPlan(plan)), 'straight'), id).sort(), label + ': same chapters');
+        const chapters = c.rpFlatChapters(c.rpSegments(c.rpCfgFromPlan(plan)), 'straight');
+        assert.equal(calc.short, chapters.length < days, label);
+        assert.equal(plan.verses, calc.short && !split, label);
+        assert.deepEqual([...flat].sort(), Array.from(plan.verses ? c._rpVerseFlat(chapters) : chapters, id).sort(), label + ': same chapters');
         assert.equal(key(calc.finishDate), key(st.finish), label + ': form and plan agree');
         assert.equal(plan.endDate, end, label);
         assert.equal(key(st.finish), calc.total >= days ? end : add(today, calc.total - 1), label + ': finish');
         const lo = Math.min(...sizes), hi = Math.max(...sizes);
-        assert.ok(hi - lo <= 1, label + ': even days');
-        assert.equal(calc.pace, lo === hi ? String(hi) : `${lo}–${hi}`, label + ': pace shown');
+        const avg = calc.total / days;
+        if (plan.verses && avg >= 3) {
+          // A day stays within a quarter day of its even share at each end.
+          assert.ok(lo >= avg / 2 - 1 && hi <= avg * 1.5 + 1, `${label}: ${lo}–${hi} verses around ${avg}`);
+          assert.deepEqual([...calc.pace], [`~${Math.round(avg)}`, 'verses'], label);
+        } else {
+          assert.ok(hi - lo <= 1, label + ': even days');
+          assert.deepEqual([...calc.pace], [lo === hi ? String(hi) : `${lo}–${hi}`, (plan.verses ? 'verse' : 'chapter') + (hi > 1 ? 's' : '')], label + ': pace shown');
+        }
         assert.deepEqual(Array.from(calc.day1, id), flat.slice(0, sizes[0]), label + ': day 1 shown');
       }
     }
@@ -98,6 +111,10 @@ test('the dates behind each choice', () => {
   const end = (today, timeframe) => { const c = load(today); c.set({ timeframe }); return key(c.rpEndDate()); };
   assert.equal(end('2027-03-10', 'year'), '2027-12-31');
   assert.equal(end('2026-12-31', 'year'), '2027-12-31');
+  assert.equal(end('2026-12-02', 'year'), '2026-12-31');
+  assert.equal(end('2026-12-30', 'year'), '2026-12-31');
+  assert.equal(end('2026-12-03', 'month'), '2026-12-31');
+  assert.equal(end('2027-01-30', 'month'), '2027-01-31');
   assert.equal(end('2027-03-10', 'month'), '2027-03-31');
   assert.equal(end('2026-12-31', 'month'), '2027-01-31');
   assert.equal(end('2027-01-31', 'month'), '2027-02-28');
@@ -106,7 +123,7 @@ test('the dates behind each choice', () => {
   assert.equal(end('2028-02-29', 'y1'), '2029-02-28');
   const c = load('2026-12-31');
   c.set({ timeframe: 'custom', customDate: '2027-12-31' });
-  assert.deepEqual([c.rpCompute().pace, key(c.rpCompute().finishDate)], ['3–4', '2027-12-31']);
+  assert.deepEqual([c.rpCompute().pace[0], key(c.rpCompute().finishDate)], ['3–4', '2027-12-31']);
   c.set({ timeframe: 'custom' });
   assert.match(c.rpCalcInner(c.rpCompute()), /Pick the date/);
   c.set({ timeframe: 'custom', customDate: '2026-12-30' });
@@ -129,12 +146,12 @@ test('reading along: on pace, behind, ahead, spread out, new date', async () => 
   process.env.TZ = 'America/New_York';
   let seed = 7;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (const scope of ['whole', 'nt', 'gospels']) for (const len of [30, 89, 200, 366]) for (const order of ['straight', 'balanced']) {
-    const label = `${scope} ${len} ${order}`;
+  for (const scope of ['whole', 'nt', 'gospels']) for (const len of [30, 89, 200, 366]) for (const order of ['straight', 'balanced']) for (const split of ['', 'chapters']) {
+    const label = `${scope} ${len} ${order} ${split}`;
     let today = '2026-12-31';
     const c = load(today);
     const target = add(today, len - 1);
-    let { plan } = await start(c, { scope, order, timeframe: 'custom', customDate: target });
+    let { plan } = await start(c, { scope, order, timeframe: 'custom', customDate: target, split });
     const read = async () => {
       const st = c._rpPlanStatus(c.rpActivePlan());
       c.session({ planId: plan.id, start: st.next.start, end: st.next.end, date: st.next.date, parts: [], part: 0, done: false });
@@ -223,4 +240,66 @@ test('plans saved before the even pace', async () => {
   const s2 = c._rpPlanStatus(c.rpActivePlan());
   assert.deepEqual([key(s2.finish), s2.read, s2.pace], ['2027-12-31', 40, '3–4']);
   assert.deepEqual(Array.from(s2.flat, id), flat);
+});
+
+test('the verse table matches the MSB', () => {
+  assert.equal(fs.readFileSync(path.join(root, 'js/data/reading-verses.js'), 'utf8'), require('../scripts/build-reading-verses.js').build());
+  const c = load('2027-01-01');
+  const all = c._rpVerseFlat(c.rpFlatChapters(Array.from(c.BOOKS, b => ({ code: b.code, from: 1, to: b.ch })), 'straight'));
+  assert.equal(all.length, 31098);
+  assert.equal(all.filter(x => x.stop === 3).length, 1189);
+});
+
+test('split by verses: references and stopping places', async () => {
+  process.env.TZ = 'America/New_York';
+  const c = load('2027-01-01');
+  // Ten chapters or fewer over more days: Ruth (4) in 10, 2 Timothy (4) in 15.
+  for (const [book, days] of [['RUT', 10], ['2TI', 15], ['EPH', 15], ['PSA', 365], ['JUD', 25], ['JUD', 60]]) {
+    const { calc, plan } = await start(c, { scope: 'custom', browseBooks: [book], timeframe: 'custom', customDate: add('2027-01-01', days - 1) });
+    const { rows, st } = checkSchedule(c, plan, '2027-01-01', book + days);
+    assert.equal(rows.length, Math.min(days, calc.total));
+    // Reading every line of the schedule in order gives each verse once.
+    const seen = [];
+    rows.forEach(r => {
+      const m = r.reading.match(/^(.*) (\d+)(?::(\d+))?(?:–(?:(\d+):)?(\d+))?$/);
+      const from = [+m[2], m[3] ? +m[3] : 1];
+      const lastOf = ch => c._rpChapterVerses(book, ch).at(-1).v;
+      const to = m[3] ? (m[4] ? [+m[4], +m[5]] : [+m[2], m[5] ? +m[5] : +m[3]]) : m[5] ? [+m[5], lastOf(+m[5])] : [+m[2], lastOf(+m[2])];
+      for (let ch = from[0]; ch <= to[0]; ch++) for (let v = ch === from[0] ? from[1] : 1; v <= (ch === to[0] ? to[1] : lastOf(ch)); v++) seen.push(book + ch + ':' + v);
+    });
+    assert.deepEqual(seen, Array.from(st.flat, id), book + days + ': the references say exactly what is read');
+  }
+  const label = (a, b) => c.rpFmtReading(c._rpVerseFlat(c.rpFlatChapters([{ code: 'PSA', from: 1, to: 3 }], 'straight')).slice(a, b));
+  assert.deepEqual([label(0, 6), label(0, 4), label(4, 5), label(4, 10), label(0, 18), label(6, 18)],
+    ['Psalm 1', 'Psalm 1:1–4', 'Psalm 1:5', 'Psalms 1:5–2:4', 'Psalms 1–2', 'Psalm 2']);
+});
+
+test('switching a plan already started to verses', async () => {
+  process.env.TZ = 'America/New_York';
+  const c = load('2027-01-01');
+  let { plan } = await start(c, { scope: 'nt', timeframe: 'custom', customDate: '2027-12-31', split: 'chapters' });
+  for (let i = 0; i < 5; i++) {
+    c.setToday(add('2027-01-01', i));
+    const st = c._rpPlanStatus(c.rpActivePlan());
+    c.session({ planId: plan.id, start: st.next.start, end: st.next.end, date: st.next.date, parts: [], part: 0 });
+    await c.rpMarkDone();
+  }
+  const readings = () => Array.from(c._rpScheduleRows(c.rpActivePlan()).filter(r => r.done), r => r.reading);
+  const before = readings();
+  // Only renaming it leaves it alone.
+  c.rpEditPlan(plan.id); c.state().name = 'NT'; await c._rpSavePlanNow();
+  assert.ok(!c.rpActivePlan().verses);
+  c.rpEditPlan(plan.id);
+  assert.ok(c.rpCompute().short);
+  c.rpSetSplit('verses');
+  await c._rpSavePlanNow();
+  plan = c.rpActivePlan();
+  const { st } = checkSchedule(c, plan, '2027-01-06', 'switched');
+  assert.equal(key(st.finish), '2027-12-31');
+  assert.equal(id(st.flat[st.read]), 'MAT6:1');
+  assert.deepEqual(readings(), before);
+  assert.deepEqual(before, ['Matthew 1', 'Matthew 2', 'Matthew 3', 'Matthew 4', 'Matthew 5']);
+  // A later rename keeps the verses, the place and the date.
+  c.rpEditPlan(plan.id); c.state().name = 'NT 2'; await c._rpSavePlanNow();
+  assert.deepEqual([c.rpActivePlan().verses, key(c._rpPlanStatus(c.rpActivePlan()).finish), c.rpActivePlan().read], [true, '2027-12-31', plan.read]);
 });

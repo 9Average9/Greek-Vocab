@@ -538,7 +538,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.736";
+const APP_VERSION = "3.0.737";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -562,6 +562,10 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.737 — Reading plans split by verses</div>
+<ul>
+<li><b>Short plans now end on your date.</b> If there are fewer chapters than days, your plan splits them by verses, like Galatians 5:1–18 one day and 5:19–6:10 the next.</li><li>The reader opens at your first verse, and the Mark done button sits right after your last one.</li><li>Rather read whole chapters and finish early? Pick that on the plan form.</li><li>Already started a plan? Open Edit to switch it. Your place is kept.</li>
+</ul>
 <div class="un-version-label">v3.0.736 — Reading plans finish on your date</div>
 <ul>
 <li><b>Reading plans now end on the date you pick.</b> Chapters are spread evenly, like 3–4 a day, instead of finishing weeks early.</li><li>Changing a plan's name or reminder no longer moves its finish date.</li><li>Already started a plan? Open Edit and save it to spread the rest to its date. Your place is kept.</li>
