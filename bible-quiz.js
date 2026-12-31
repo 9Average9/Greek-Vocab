@@ -1532,6 +1532,8 @@
   }
 
   window.BibleQuiz = {
+    refsIn: extractReferences,      // "John 3; Romans 8:1-17" out of any text
+    bookIn: bibleBookInName,        // the first Bible book named in it
     isHabitQuizEnabled() {
       store = loadStore();
       return !!store.settings.habitQuiz;

@@ -1786,6 +1786,12 @@ async function awardHabitMilestone(uid, habitId, milestone) {
   }
 }
 
+// The guide's reading-trail invitation was answered for this habit.
+async function setHabitTrailAsked(uid, habitId) {
+  try { await updateDoc(doc(db, "users", uid, "habits", habitId), { trailAsked: true }); return true; }
+  catch (e) { console.warn("setHabitTrailAsked:", e); return false; }
+}
+
 async function setHabitEntry(uid, habitId, { date, status, comment = "", source = "disciple-builder", notify = false } = {}) {
   try {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ""))) return false;
@@ -1968,6 +1974,7 @@ window.Habits = {
   update: updateHabit,
   delete: deleteHabit,
   awardMilestone: awardHabitMilestone,
+  setTrailAsked: setHabitTrailAsked,
   encourage: sendHabitEncouragementOnce,
   importHabitShare,
   getFriendHabits,

@@ -398,7 +398,7 @@ function _rpEdited(st) {
   // Split by verses or not: only a plan with fewer chapters left than days has
   // the choice, and one already being read by verses stays that way.
   const ps = _rpPlanStatus(plan);
-  const daysLeft = target >= today ? _rpDayDiff(ps.todayDone && ps.read ? _rpAddDays(today, 1) : today, target) + 1 : 0;
+  const daysLeft = target >= today ? _rpDayDiff(ps.todayDone ? _rpAddDays(today, 1) : today, target) + 1 : 0;
   const short = !plan.verses ? !ps.done && ps.total - ps.read < daysLeft
     : !ps.read && _rpPlanFlat({ ...plan, verses: false }).length < daysLeft;
   let paceAgain = !sameDate;
@@ -908,6 +908,7 @@ async function _rpSavePlanNow() {
     total: calc.total,
     perDay: calc.perDay,
     days: calc.days,
+    ...(prevPlan?.ownHabit ? { ownHabit: true } : {}),
     startDate: prevPlan?.startDate || _rpTodayKeyLocal(),
     endDate: calc.end ? _rpKeyOf(calc.end) : "",
     targetDate: calc.end ? _rpKeyOf(calc.end) : "",
@@ -965,8 +966,13 @@ async function rpCommitToHabit(plan, opts = {}) {
   const endDateObj = plan.endDate ? _rpStartOfDay(plan.endDate + "T00:00:00") : null;
   const desc = `${plan.scopeLabel} · ${plan.total.toLocaleString()} ${_rpUnit(plan)} · ~${_rpPaceText(plan.anchor, _rpPlanFlat(plan)).replace("~", "")}/day · ${rpOrderLabel(plan.order)} · finish by ${rpFmtDate(endDateObj)}`;
   let habitId = plan.habitId || null;
+  // A habit the plan was added to stays the way its owner made it.
+  const own = habitId && plan.ownHabit ? _habitItems.find(h => h.id === habitId) : null;
+  if (habitId && plan.ownHabit && !own && _habitsLoaded) { habitId = null; delete plan.ownHabit; }   // deleted in Habit Builder
   try {
-    if (habitId) {
+    if (own) {
+      if (opts.partnersTouched) await window.Habits?.update?.(uid, habitId, { name: own.name, description: own.description, icon: own.icon, color: own.color, accountabilityUids: plan.partners || [] });
+    } else if (habitId && !plan.ownHabit) {
       // Partners: the plan's tagged friends when they were changed here;
       // otherwise leave the habit's partners (maybe set in Habit Builder) alone.
       const ok = await window.Habits?.update?.(uid, habitId, {
@@ -1251,7 +1257,7 @@ function rpViewPlan(id, at) {
         const isToday = row.date === todayKey;
         const isNext = st.next && row.start === st.next.start;
         const d = _rpStartOfDay(row.date + "T00:00:00");
-        const dateLabel = d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+        const dateLabel = row.sofar ? "Read so far" : d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
         const state = row.done ? ' is-done' : (row.date < todayKey ? ' is-missed' : '');
         return `<button type="button" class="rp-view-row${isToday ? ' is-today' : ''}${isNext ? ' is-next' : ''}${state}" data-from="${row.start}" data-to="${row.end}" onclick="rpOpenScheduleRow('${plan.id}', ${row.start}, ${isNext ? 1 : 0})">
           <span class="rp-view-daynum">${row.done ? '<span class="material-symbols-outlined">check</span>' : i + 1}</span>
@@ -1396,7 +1402,7 @@ function _rpReanchor(plan, endKey, byVerses) {
   if (plan.anchor) _rpBackfillHistory(plan);
   const today = _rpTodayKeyLocal();
   // Today's reading is already done: the rest starts tomorrow.
-  const start = plan.read > 0 && plan.anchor && _rpPlanStatus(plan).todayDone ? _rpAddDays(today, 1) : today;
+  const start = plan.anchor && _rpPlanStatus(plan).todayDone ? _rpAddDays(today, 1) : today;
   if (byVerses && !plan.verses) {
     const verseAt = [0];
     _rpPlanFlat(plan).forEach((c, i) => verseAt.push(verseAt[i] + _rpChapterVerses(c.code, c.ch).length));
@@ -1425,7 +1431,7 @@ function _rpScheduleRows(plan, st) {
   // everything you read that day), then the schedule from the anchor on.
   const hist = (Array.isArray(plan.history) ? plan.history : [])
     .filter(h => h.end > h.start && h.start < st.total)
-    .map(h => ({ date: h.date, start: h.start, end: Math.min(st.total, h.end), reading: rpFmtReading(st.flat.slice(h.start, Math.min(st.total, h.end))), done: true }));
+    .map(h => ({ date: h.date, start: h.start, end: Math.min(st.total, h.end), reading: rpFmtReading(st.flat.slice(h.start, Math.min(st.total, h.end))), done: true, ...(h.sofar ? { sofar: true } : {}) }));
   const covered = i => hist.some(h => i >= h.start && i < h.end);
   const histDates = new Set(hist.map(h => h.date));
   const rows = [];
@@ -1529,11 +1535,13 @@ async function _rpSyncAheadHabit(planId) {
   } catch (e) { console.warn("read-ahead habit sync failed", e); }
   finally { _rpAheadSyncing = false; }
 }
+// What someone wrote on a habit day themselves, without the plan's own line.
+function _rpOwnNote(comment) { return String(comment || "").split("📖")[0].trim(); }
 // Today onward into the habit's note calendar (days already done keep their check).
 async function _rpSeedHabitCalendar(plan, uid, habitId) {
   try {
-    const today = _rpTodayKeyLocal();
-    const entries = _rpScheduleRows(plan).filter(r => r.date >= today && !r.done)
+    const today = _rpTodayKeyLocal(), mine = plan.ownHabit && _habitItems.find(h => h.id === habitId)?.entries;
+    const entries = _rpScheduleRows(plan).filter(r => r.date >= today && !r.done && !_rpOwnNote(mine?.[r.date]?.comment))
       .map(r => ({ date: r.date, status: "open", comment: `📖 ${r.reading}` }));
     plan.calendarSeeded = true;
     return !!(await window.Habits?.setEntriesBulk?.(uid, habitId, entries, { pruneFrom: today }));
@@ -1874,7 +1882,7 @@ function _rpRecord(plan, reads) {
   const undo = {
     on: today, read: plan.read || 0, end, ahead,
     was: { anchor: { ...plan.anchor }, perDay: plan.perDay, days: plan.days, endDate: plan.endDate },
-    days: days.map(date => { const h = (plan.history || []).find(x => x.date === date); return { date, was: h ? { ...h } : null }; })
+    days: days.map(date => { const h = (plan.history || []).find(x => x.date === date); return { date, was: h ? { ...h } : null, ...(plan.log?.[date] ? { logged: true } : {}) }; })
   };
   reads.forEach(r => _rpLogDay(plan, r.date > today ? today : r.date, r.start, r.end));
   plan.read = Math.max(plan.read || 0, end);
@@ -1892,9 +1900,9 @@ function _rpTakeBack(plan) {
   const u = _rpUndoable(plan);
   if (!u) return null;
   Object.assign(plan, u.was, { read: u.read, session: null });
-  u.days.forEach(({ date, was }) => {
+  u.days.forEach(({ date, was, logged }) => {
     plan.history = (plan.history || []).filter(h => h.date !== date);
-    if (was) plan.history.push(was); else if (plan.log) delete plan.log[date];
+    if (was) plan.history.push(was); else if (plan.log && !logged) delete plan.log[date];
   });
   plan.history.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.start - b.start));
   delete plan.undo;
@@ -1908,9 +1916,11 @@ async function rpUndoMark() {
   const uid = window.Auth?.getCurrentUser?.()?.uid;
   if (!uid || !plan.habitId || !window.Habits?.setEntry) return;
   const flat = _rpPlanFlat(plan), rows = _rpScheduleRows(plan), habit = _habitItems.find(h => h.id === plan.habitId);
-  for (const { date, was } of u.days) {
+  for (const { date, was, logged } of u.days) {
     const reading = was ? rpFmtReading(flat.slice(was.start, was.end)) : rows.find(r => r.date === date)?.reading;
-    const entry = { date, status: was ? "success" : "open", comment: reading ? `📖 ${reading}` : "" };
+    // A day checked off before the trail began stays checked.
+    const wrote = plan.ownHabit ? _rpOwnNote(habit?.entries?.[date]?.comment) : "", line = reading && (was || !logged) ? `📖 ${reading}` : "";
+    const entry = { date, status: was || logged ? "success" : "open", comment: [wrote, line].filter(Boolean).join("\n") };
     await window.Habits.setEntry(uid, plan.habitId, { ...entry, source: "reading-plan", notify: false });
     if (habit) habit.entries = { ...(habit.entries || {}), [date]: { ...(habit.entries?.[date] || {}), ...entry } };
   }
@@ -1971,7 +1981,8 @@ async function _rpCompleteHabitDay(plan, dateKey, note, opts = {}) {
   const uid = window.Auth?.getCurrentUser?.()?.uid;
   if (uid && plan.habitId && window.Habits?.setEntry) {
     const habit = _habitItems.find(h => h.id === plan.habitId);
-    const before = new Set(habit?.awardedMilestones || []);
+    const before = new Set(habit?.awardedMilestones || []), wrote = plan.ownHabit && _rpOwnNote(habit?.entries?.[dateKey]?.comment);
+    if (wrote) note = `${wrote}\n${note}`;
     const ok = await window.Habits.setEntry(uid, plan.habitId, {
       date: dateKey, status: "success", comment: note, source: "reading-plan", notify: dateKey <= today && !opts.quiet
     });
@@ -2015,13 +2026,14 @@ function rpHabitDone(habitId, dateKey) {
   }, 480);
   return true;
 }
-function _rpOpenFromHabit(habitId) {
+// Grows out of the habit's card, or `from`; Back always folds into the card.
+function _rpOpenFromHabit(habitId, from) {
   const card = [...document.querySelectorAll('#habitsList .hb-card')].find(c => c.querySelector('.hb-done')?.getAttribute('onclick')?.includes(`'${habitId}'`)) || null;
-  const rect = _appLauncherRect(card), under = document.getElementById('habitsPage');
+  const rect = _appLauncherRect(card), grow = _appLauncherRect(from) || rect, under = document.getElementById('habitsPage');
   const scroll = [under, ...under.querySelectorAll('*')].filter(e => e.scrollTop > 0).map(e => [e, e.scrollTop]);
   _appSuppressNextSlideIn = true;
   try { openReadingPlanPage('today'); } finally { _appSuppressNextSlideIn = false; }
-  if (rect) _appExpandTargetFromElement(document.getElementById('readingPlanPage'), card, rect);
+  if (grow) _appExpandTargetFromElement(document.getElementById('readingPlanPage'), card || from, grow);
   scroll.forEach(([el, y]) => { el.scrollTop = y; });             // leaving the page rewound it; it still shows behind
   _rpFromHabit = { rect, scroll };
   rpRenderToday();
@@ -2030,14 +2042,22 @@ function _rpOpenFromHabit(habitId) {
 function rpHabitNote(habitId, dateKey) {
   const plan = _rpNormalizePlan(rpLoadPlans().find(p => p.habitId === habitId));
   if (!plan) return "";
-  const st = _rpPlanStatus(plan), h = (plan.history || []).find(x => x.date === dateKey);
+  const st = _rpPlanStatus(plan), h = (plan.history || []).find(x => x.date === dateKey && !x.sofar);
   const items = h ? st.flat.slice(h.start, h.end) : st.next?.date === dateKey ? st.next.chapters : null;
   return items ? `📖 ${rpFmtReading(items)}` : "";
+}
+// Deleted in Habit Builder: its plan carries on by itself.
+function rpHabitDeleted(habitId) {
+  const plans = rpLoadPlans(), mine = plans.filter(p => p.habitId === habitId);
+  if (!mine.length) return;
+  mine.forEach(p => { delete p.habitId; delete p.ownHabit; p.reminderOn = false; });
+  rpPersistPlans(plans);
+  _rpRefreshSurfaces();
 }
 // Unchecked again in Habit Builder: the reading it marked is taken back too.
 function rpHabitReopened(habitId, dateKey) {
   const plans = rpLoadPlans(), plan = plans.find(p => p.habitId === habitId), u = _rpUndoable(plan);
-  if (!u || u.days.length !== 1 || u.days[0].date !== dateKey || u.days[0].was) return;
+  if (!u || u.days.length !== 1 || u.days[0].date !== dateKey || u.days[0].was || u.days[0].logged) return;
   _rpTakeBack(plan);
   rpPersistPlans(plans);
   _rpRefreshSurfaces();
