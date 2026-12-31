@@ -72,6 +72,7 @@ function _rpFreshState() {
     customMode: "browse",    // browse | type
     browseBooks: new Set(),  // Set<code> whole-book selection
     typeText: "",
+    refs: 2,                 // how typed references are read (see rpParseReferences)
     timeframe: "year",       // year | month | m3 | m6 | y1 | custom
     customDate: "",          // YYYY-MM-DD
     order: "straight",       // straight | chronological | fresh
@@ -133,7 +134,7 @@ function rpSegments(st = _rpState) {
   if (codes) return codes.map(code => ({ code, from: 1, to: RP_BOOK_BY_CODE[code].ch }));
   // custom
   if (s.customMode === "type") {
-    const parsed = rpParseReferences(s.typeText);
+    const parsed = rpParseReferences(s.typeText, s.refs);
     if (parsed.length) return parsed;
     return [];
   }
@@ -144,7 +145,7 @@ function rpSegments(st = _rpState) {
 }
 
 // Flat ordered chapter list for the chosen reading order.
-function rpFlatChapters(segments, order, perDayHint = null) {
+function rpFlatChapters(segments, order, perDayHint = null, days = 0) {
   // canonical flat list first
   let flat = [];
   segments
@@ -182,16 +183,16 @@ function rpFlatChapters(segments, order, perDayHint = null) {
     keyed.sort((a, b) => (a.pos !== b.pos ? a.pos - b.pos : a.ci - b.ci));
     flat = keyed.flatMap(k => k.chunk);
   } else if (order === "balanced") {
-    flat = _rpBalancedOrder(flat, perDayHint);
+    flat = _rpBalancedOrder(flat, perDayHint, days);
   }
   return flat;
 }
 
 // Balanced mix: every day takes a share of each stream — the Old Testament,
 // Psalms & Proverbs, and the New Testament — sized so all three finish together
-// (a day of four chapters reads like "Genesis 1–2, Psalm 1, Matthew 1"). Each
-// day is exactly perDay chapters, so the daily slices line up with the mix.
-function _rpBalancedOrder(flat, perDay) {
+// (a day of four chapters reads like "Genesis 1–2, Psalm 1, Matthew 1"). It is
+// built day by day with the plan's own day sizes, so the slices line up with it.
+function _rpBalancedOrder(flat, perDay, days) {
   const wis = c => c === "PSA" || c === "PRO";
   const streams = [
     flat.filter(i => RP_BOOK_BY_CODE[i.code].t === "OT" && !wis(i.code)),
@@ -199,13 +200,13 @@ function _rpBalancedOrder(flat, perDay) {
     flat.filter(i => RP_BOOK_BY_CODE[i.code].t === "NT")
   ].filter(st => st.length);
   if (streams.length < 2) return flat;
-  const P = Math.max(1, perDay || 1);
   const total = flat.length;
+  const plan = { idx: 0, perDay: Math.max(1, perDay || 1), days: days || 0 };
   const pos = streams.map(() => 0);
   const out = [];
-  while (out.length < total) {
-    const take = Math.min(P, total - out.length);
-    const after = out.length + take;
+  for (let day = 1; out.length < total; day++) {
+    const after = _rpDayStart(plan, total, day);
+    const take = after - out.length;
     // How far each stream should be by the end of this day, then hand out the
     // day's chapters one at a time to whichever stream is furthest behind.
     const need = streams.map((st, k) => st.length * after / total - pos[k]);
@@ -225,46 +226,131 @@ function _rpBalancedOrder(flat, perDay) {
 }
 
 function _rpStartOfDay(d) { const x = new Date(d); x.setHours(0,0,0,0); return x; }
+// The same day some months on; a month too short for it ends on its last day
+// (Nov 30 + 3 months is Feb 28, not Mar 2).
+function _rpAddMonths(d, n) {
+  const last = new Date(d.getFullYear(), d.getMonth() + n + 1, 0).getDate();
+  return new Date(d.getFullYear(), d.getMonth() + n, Math.min(d.getDate(), last));
+}
+// In December "end of year" would be the same date as "end of month", days or
+// weeks away, so it means the end of next year. On a month's last day, "end of
+// month" means the next month's end.
+function _rpYearEnd(now) { return new Date(now.getFullYear() + (now.getMonth() === 11 ? 1 : 0), 11, 31); }
+function _rpMonthEnd(now) {
+  const end = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+  return now.getDate() === end.getDate() ? new Date(now.getFullYear(), now.getMonth() + 2, 0) : end;
+}
 function rpEndDate(st = _rpState) {
   const s = st;
   const now = _rpStartOfDay(new Date());
-  if (s.timeframe === "year") return new Date(now.getFullYear(), 11, 31);
-  if (s.timeframe === "month") return new Date(now.getFullYear(), now.getMonth() + 1, 0);
-  if (s.timeframe === "m3") { const d = new Date(now); d.setMonth(d.getMonth() + 3); return d; }
-  if (s.timeframe === "m6") { const d = new Date(now); d.setMonth(d.getMonth() + 6); return d; }
-  if (s.timeframe === "y1") { const d = new Date(now); d.setFullYear(d.getFullYear() + 1); return d; }
+  if (s.timeframe === "year") return _rpYearEnd(now);
+  if (s.timeframe === "month") return _rpMonthEnd(now);
+  if (s.timeframe === "m3") return _rpAddMonths(now, 3);
+  if (s.timeframe === "m6") return _rpAddMonths(now, 6);
+  if (s.timeframe === "y1") return _rpAddMonths(now, 12);
   if (s.timeframe === "custom" && s.customDate) return _rpStartOfDay(s.customDate + "T00:00:00");
   return null;
 }
-function rpDaysAvailable(st = _rpState) {
-  const end = rpEndDate(st);
-  if (!end) return null;
-  const now = _rpStartOfDay(new Date());
-  const diff = Math.round((end - now) / 86400000) + 1; // inclusive of today
-  return diff;
+
+/* ---------- which chapters fall on which day ----------
+   An anchor {date, idx, perDay, days} lays the chapters from idx on over days
+   starting at date. With `days`, they are spread over exactly that many days as
+   evenly as whole chapters allow (1,189 over 366 days: 3 most days, 4 on some),
+   so the plan ends on its date. Without it (older plans, or fewer chapters than
+   days) every day has perDay chapters. Everything about dates goes through these. */
+function _rpAnchor(date, idx, total, days) {
+  const left = Math.max(0, total - idx);
+  return days > 0 && left >= days
+    ? { date, idx, perDay: Math.ceil(left / days), days }
+    : { date, idx, perDay: 1 };
+}
+// The first chapter of day j (0 is the anchor's date).
+function _rpDayStart(a, total, j) {
+  if (j <= 0) return Math.min(a.idx, total);
+  if (!a.days) return Math.min(total, a.idx + j * Math.max(1, a.perDay || 1));
+  return j >= a.days ? total : a.idx + Math.ceil((total - a.idx) * j / a.days);
+}
+function _rpDayCount(a, total) {
+  return a.days || Math.ceil(Math.max(0, total - a.idx) / Math.max(1, a.perDay || 1));
+}
+// The day chapter number `pos` falls on.
+function _rpDayOf(a, total, pos) {
+  if (pos <= a.idx) return 0;
+  return a.days ? Math.floor((pos - a.idx) * a.days / (total - a.idx)) : Math.floor((pos - a.idx) / Math.max(1, a.perDay || 1));
+}
+// "4", or "3–4" when the days differ by one.
+function _rpPaceText(a, total) {
+  const hi = Math.max(1, a.perDay || 1);
+  const lo = a.days ? Math.floor((total - a.idx) / a.days) : hi;
+  return lo && lo < hi ? `${lo}–${hi}` : String(hi);
 }
 
-function rpCompute(st = _rpState) {
-  const segments = rpSegments(st);
-  const baseFlat = rpFlatChapters(segments, st.order === "chronological" ? "chronological" : "straight");
-  const total = baseFlat.length;
-  const days = rpDaysAvailable(st);
-  const end = rpEndDate(st);
-  let perDay = null, finishDate = null;
-  if (total > 0 && days && days > 0) {
-    perDay = Math.max(1, Math.ceil(total / days));
-    const daysNeeded = Math.ceil(total / perDay);
-    finishDate = new Date(_rpStartOfDay(new Date()).getTime() + (daysNeeded - 1) * 86400000);
+/* ---------- editing a saved plan ---------- */
+function _rpSameContent(plan, s) {
+  return !!plan && plan.scope === s.scope && plan.order === s.order && (s.scope !== "custom" || (
+    (plan.customMode || "browse") === s.customMode &&
+    JSON.stringify([...(plan.browseBooks || [])].sort()) === JSON.stringify([...(s.browseBooks || [])].sort()) &&
+    (plan.typeText || "") === (s.typeText || "")));
+}
+// The plan as it would be after saving: null when this is a new plan, or one
+// that starts over because what to read changed. The deadline moves (and the
+// rest is paced again) only when another one was picked, or for an older plan
+// whose rounded-up pace finishes before its own date.
+function _rpEdited(st) {
+  const saved = st.editingId ? rpGetPlan(st.editingId) : null;
+  if (!_rpSameContent(saved, st)) return null;
+  const plan = _rpNormalizePlan(saved);
+  const sameDate = plan.timeframe === st.timeframe && (st.timeframe !== "custom" || (plan.customDate || "") === (st.customDate || ""));
+  if (!sameDate) {
+    const end = rpEndDate(st);
+    const endKey = end ? _rpKeyOf(end) : "";
+    if (!endKey || endKey < _rpTodayKeyLocal()) return { plan, bad: true, end };
+    plan.endDate = endKey;
+    _rpReanchor(plan, endKey);
+  } else if (plan.endDate && plan.endDate >= _rpTodayKeyLocal() && !plan.anchor.days && plan.anchor.perDay > 1 && _rpKeyOf(_rpPlanStatus(plan).finish) < plan.endDate) {
+    _rpReanchor(plan, plan.endDate);
   }
-  const flat = (st.order === "fresh" || st.order === "balanced") ? rpFlatChapters(segments, st.order, perDay) : baseFlat;
-  return { segments, flat, total, days, perDay, end, finishDate };
+  return { plan };
+}
+
+// The pace and preview for the form. perDay is null until there is something to
+// read and a date to finish by.
+function rpCompute(st = _rpState) {
+  const today = _rpTodayKeyLocal();
+  const segments = rpSegments(st);
+  const edited = _rpEdited(st);
+  let a = null, flat, read = 0, end, finishDate = null;
+  if (edited) {
+    const ps = _rpPlanStatus(edited.plan);
+    flat = ps.flat; read = ps.read;
+    end = edited.end !== undefined ? edited.end : edited.plan.endDate ? _rpStartOfDay(edited.plan.endDate + "T00:00:00") : ps.finish;
+    if (!edited.bad) { a = edited.plan.anchor; finishDate = ps.finish; }
+  } else {
+    flat = rpFlatChapters(segments, st.order === "chronological" ? "chronological" : "straight");
+    end = rpEndDate(st);
+    const days = end ? _rpDayDiff(today, _rpKeyOf(end)) + 1 : 0;
+    if (flat.length && days > 0) {
+      a = _rpAnchor(today, 0, flat.length, days);
+      if (st.order === "fresh" || st.order === "balanced") flat = rpFlatChapters(segments, st.order, a.perDay, a.days);
+      finishDate = _rpStartOfDay(_rpAddDays(today, _rpDayCount(a, flat.length) - 1) + "T00:00:00");
+    }
+  }
+  const total = flat.length;
+  const j = a ? _rpDayOf(a, total, read) : 0;
+  const slice = k => a ? flat.slice(Math.max(read, _rpDayStart(a, total, j + k)), _rpDayStart(a, total, j + k + 1)) : [];
+  return {
+    segments, flat, total, read, end, finishDate, anchor: a, plan: edited?.plan || null,
+    days: end ? _rpDayDiff(today, _rpKeyOf(end)) + 1 : null, // counting today
+    perDay: a ? a.perDay : null, pace: a ? _rpPaceText(a, total) : "",
+    day1: slice(0), day2: slice(1)
+  };
 }
 
 // Rebuild a transient state object from a stored plan so we can recompute it.
 function rpCfgFromPlan(p) {
   return {
     scope: p.scope, customMode: p.customMode || "browse",
-    browseBooks: new Set(p.browseBooks || []), typeText: p.typeText || "",
+    browseBooks: new Set(p.browseBooks || []), typeText: p.typeText || "", refs: p.refs || 1,
     timeframe: p.timeframe, customDate: p.customDate || "", order: p.order
   };
 }
@@ -311,8 +397,41 @@ function rpFmtReading(items) {
 
 /* ---------- reference text parser ---------- */
 function _rpNormName(s) { return String(s).toLowerCase().replace(/\s+/g, " ").trim(); }
-function rpParseReferences(text) {
+// Typed references → [{code, from, to}]: "Romans 1-8, 12" (the 12 is still
+// Romans), "John 3:16-18" (chapter 3), "Gen. 5"; a chapter named twice counts
+// once. refs is stored on the plan: ones saved before this keep the reading
+// they were made with, so nobody's place in a plan shifts.
+function rpParseReferences(text, refs = 2) {
   if (!text) return [];
+  if (refs !== 2) return _rpParseReferencesOld(text);
+  const segs = [];
+  let last = null;
+  String(text).split(/[,;\n]+/).forEach(raw => {
+    const tok = _rpNormName(raw.replace(/\./g, " "));
+    if (!tok) return;
+    const m = tok.match(/^(?:(.*[a-z])\s*)?(\d+)(:\d+[a-z]?)?(?:\s*[-–—]\s*(\d+)(:\d+[a-z]?)?)?$/);
+    const name = m ? (m[1] || "") : tok;
+    const code = name ? (RP_NAME_LOOKUP[name] || RP_NAME_LOOKUP[name.replace(/\s/g, "")]) : last;
+    if (name) last = code || null;
+    if (!code) return;
+    const max = RP_BOOK_BY_CODE[code].ch;
+    if (!m) { segs.push({ code, from: 1, to: max }); return; }
+    const a = parseInt(m[2], 10);
+    const b = m[4] && !(m[3] && !m[5]) ? parseInt(m[4], 10) : a; // 3:16-18 stays in chapter 3
+    let from = Math.max(1, Math.min(a, b)), to = Math.min(max, Math.max(a, b));
+    if (max === 1) from = to = 1;                                // "Jude 5" is a verse
+    if (from <= to) segs.push({ code, from, to });
+  });
+  segs.sort((x, y) => RP_CANON_INDEX[x.code] - RP_CANON_INDEX[y.code] || x.from - y.from);
+  const out = [];
+  segs.forEach(g => {
+    const p = out[out.length - 1];
+    if (p && p.code === g.code && g.from <= p.to + 1) p.to = Math.max(p.to, g.to);
+    else out.push(g);
+  });
+  return out;
+}
+function _rpParseReferencesOld(text) {
   const segs = [];
   String(text).split(/[,;\n]+/).forEach(rawTok => {
     const tok = _rpNormName(rawTok);
@@ -353,8 +472,8 @@ function rpRenderForm() {
   ].map(([v,l,sub]) => rpChip(l, s.scope === v, `rpSetScope('${v}')`, sub)).join("");
 
   const tfChips = [
-    ["year","By end of year",`${new Date().getFullYear()}`],
-    ["month","By end of month",""],
+    ["year","By end of year",`${_rpYearEnd(new Date()).getFullYear()}`],
+    ["month","By end of month",_rpMonthEnd(new Date()).toLocaleDateString(undefined, { month: "long" })],
     ["m3","3 months",""],
     ["m6","6 months",""],
     ["y1","One year",""],
@@ -429,7 +548,7 @@ function rpRenderForm() {
         ${s.reminderOn ? `<div class="rp-reminder-time">
           <label for="rpReminderTime">Remind me at</label>
           <input type="time" id="rpReminderTime" class="rp-date" value="${s.reminderTime}" onchange="rpOnReminderTime(this.value)"/>
-          <p class="rp-reminder-hint">You'll get a daily “Reading Plan” notification — <em>“It's ${rpFmtDate(_rpStartOfDay(new Date()))}, time to read ${rpFmtReading((calc.flat||[]).slice(0, calc.perDay||1))}.”</em> </p>
+          <p class="rp-reminder-hint">You'll get a daily “Reading Plan” notification — <em>“It's ${rpFmtDate(_rpStartOfDay(new Date()))}, time to read <span id="rpHintReading">${rpFmtReading(calc.day1)}</span>.”</em> </p>
         </div>` : ""}
       </div>
     </div>
@@ -471,40 +590,50 @@ function rpCalcInner(calc) {
   if (!calc.total) {
     return `<div class="rp-calc-empty"><span class="material-symbols-outlined">menu_book</span> Pick what to read to see your daily pace.</div>`;
   }
-  if (!calc.days || calc.days <= 0) {
+  if (calc.days === null) {
+    return `<div class="rp-calc-empty"><span class="material-symbols-outlined">event</span> Pick the date you want to finish by.</div>`;
+  }
+  if (!calc.perDay) {
     return `<div class="rp-calc-empty rp-calc-warn"><span class="material-symbols-outlined">event_busy</span> That deadline is in the past — pick a later date.</div>`;
   }
-  const day1 = calc.flat.slice(0, calc.perDay);
-  const day2 = calc.flat.slice(calc.perDay, calc.perDay * 2);
+  const left = calc.total - calc.read;
+  if (!left) {
+    return `<div class="rp-calc-empty"><span class="material-symbols-outlined">task_alt</span> You've read every chapter of this plan.</div>`;
+  }
+  const { day1, day2 } = calc;
+  const oneADay = !calc.plan && !calc.anchor.days;
   const finishEarly = calc.finishDate && calc.end && (calc.finishDate < _rpStartOfDay(calc.end));
   return `
     <div class="rp-calc-hero">
-      <div class="rp-calc-big"><strong>${calc.perDay}</strong><span>chapter${calc.perDay>1?"s":""} / day</span></div>
+      <div class="rp-calc-big"><strong>${calc.pace}</strong><span>chapter${calc.perDay>1?"s":""} / day</span></div>
       <div class="rp-calc-meta">
-        <div><span class="material-symbols-outlined">menu_book</span> ${calc.total.toLocaleString()} chapters total</div>
+        <div><span class="material-symbols-outlined">menu_book</span> ${calc.read ? `${left.toLocaleString()} of ${calc.total.toLocaleString()} chapters left` : `${calc.total.toLocaleString()} chapter${calc.total > 1 ? "s" : ""} total`}</div>
         <div><span class="material-symbols-outlined">event</span> Finish by ${rpFmtDate(calc.end)}</div>
-        <div><span class="material-symbols-outlined">calendar_month</span> ${calc.days.toLocaleString()} days available</div>
-        ${finishEarly ? `<div class="rp-calc-good"><span class="material-symbols-outlined">check_circle</span> At this pace you'd finish ${rpFmtDate(calc.finishDate)}</div>` : ""}
+        <div><span class="material-symbols-outlined">calendar_month</span> ${Math.max(0, calc.days).toLocaleString()} day${calc.days === 1 ? "" : "s"} available</div>
+        ${finishEarly ? `<div class="rp-calc-good"><span class="material-symbols-outlined">check_circle</span> ${oneADay ? `Fewer chapters than days: one a day finishes ${rpFmtDate(calc.finishDate)}` : `At this pace you'd finish ${rpFmtDate(calc.finishDate)}`}</div>` : ""}
       </div>
     </div>
     <div class="rp-preview">
       <div class="rp-preview-title">Sample days</div>
-      <div class="rp-preview-row"><span>Day 1</span> ${rpFmtReading(day1)}</div>
-      ${day2.length ? `<div class="rp-preview-row"><span>Day 2</span> ${rpFmtReading(day2)}</div>` : ""}
+      <div class="rp-preview-row"><span>${calc.read ? "Next" : "Day 1"}</span> ${rpFmtReading(day1)}</div>
+      ${day2.length ? `<div class="rp-preview-row"><span>${calc.read ? "Then" : "Day 2"}</span> ${rpFmtReading(day2)}</div>` : ""}
     </div>`;
 }
 
 function rpRefreshCalc() {
   const el = document.getElementById('rpCalc');
-  if (el) el.innerHTML = rpCalcInner(rpCompute());
+  const calc = rpCompute();
+  if (el) el.innerHTML = rpCalcInner(calc);
+  const hint = document.getElementById('rpHintReading');
+  if (hint) hint.textContent = rpFmtReading(calc.day1);
   // keep the name placeholder fresh
   const nameInput = document.getElementById('rpNameInput');
-  if (nameInput && !_rpState.name) nameInput.placeholder = rpDefaultName(rpCompute());
+  if (nameInput && !_rpState.name) nameInput.placeholder = rpDefaultName(calc);
 }
 
 function rpDefaultName(calc) {
   const s = _rpState;
-  if (s.scope === "whole" && (s.timeframe === "year" || s.timeframe === "y1")) return "Bible in a Year";
+  if (s.scope === "whole" && calc.days >= 350 && calc.days <= 380) return "Bible in a Year";
   if (s.scope === "nt") return "New Testament Journey";
   if (s.scope === "ot") return "Old Testament Journey";
   if (s.scope === "gospels") return "Through the Gospels";
@@ -521,7 +650,7 @@ function _rpSyncOrderChips() {
   });
 }
 function rpSetCustomMode(m) { _rpState.customMode = m; rpRenderForm(); }
-function rpOnTypeInput(v) { _rpState.typeText = v; rpRefreshCalc(); _rpUpdateTypeSummary(); }
+function rpOnTypeInput(v) { _rpState.typeText = v; _rpState.refs = 2; rpRefreshCalc(); _rpUpdateTypeSummary(); }
 function _rpUpdateTypeSummary() {
   const segs = rpSegments();
   const el = document.querySelector('#rpNewView .rp-subcard .rp-selection-summary');
@@ -629,7 +758,7 @@ async function rpSavePlan() {
 async function _rpSavePlanNow() {
   const calc = rpCompute();
   if (!calc.total) { _showStudyToast("Pick what to read first"); return; }
-  if (!calc.days || calc.days <= 0) { _showStudyToast("Pick a deadline in the future"); return; }
+  if (!calc.perDay) { _showStudyToast(calc.days === null ? "Pick a date to finish by" : "Pick a deadline in the future"); return; }
   const s = _rpState;
   const name = (s.name || rpDefaultName(calc)).trim() || rpDefaultName(calc);
   const now = Date.now();
@@ -641,6 +770,7 @@ async function _rpSavePlanNow() {
     customMode: s.customMode,
     browseBooks: [...s.browseBooks],
     typeText: s.typeText,
+    refs: s.refs,
     timeframe: s.timeframe,
     customDate: s.customDate,
     order: s.order,
@@ -651,7 +781,7 @@ async function _rpSavePlanNow() {
     perDay: calc.perDay,
     days: calc.days,
     startDate: prevPlan?.startDate || _rpTodayKeyLocal(),
-    endDate: calc.end ? `${calc.end.getFullYear()}-${String(calc.end.getMonth()+1).padStart(2,"0")}-${String(calc.end.getDate()).padStart(2,"0")}` : "",
+    endDate: calc.end ? _rpKeyOf(calc.end) : "",
     habitId: s.committedHabitId || null,
     partners: [...(s.partners || [])],
     createdAt: now,
@@ -664,22 +794,15 @@ async function _rpSavePlanNow() {
   // Progress: where today's reading comes from. A new plan (or one whose
   // books/order changed) starts fresh today; a new deadline keeps your place
   // and re-paces what's left; anything else (name, reminder) changes nothing.
-  const prev = existingIdx >= 0 ? _rpNormalizePlan(plans[existingIdx]) : null;
-  const sameContent = prev && prev.scope === plan.scope && (prev.customMode || "browse") === plan.customMode &&
-    JSON.stringify([...(prev.browseBooks || [])].sort()) === JSON.stringify([...plan.browseBooks].sort()) &&
-    (prev.typeText || "") === (plan.typeText || "") && prev.order === plan.order;
-  if (!sameContent) {
+  const prev = existingIdx >= 0 ? plans[existingIdx] : null;
+  if (!calc.plan) {
     if (prev && (prev.read || 0) > 0 && !confirm("Changing what you read starts this plan over from today. Continue?")) return;
-    Object.assign(plan, { startDate: _rpTodayKeyLocal(), mixHint: calc.perDay, read: 0, log: {}, session: null,
-      anchor: { date: _rpTodayKeyLocal(), idx: 0, perDay: calc.perDay } });
+    Object.assign(plan, { startDate: _rpTodayKeyLocal(), mixHint: calc.perDay, mixDays: calc.anchor.days || 0, read: 0, log: {}, history: [], session: null,
+      anchor: calc.anchor });
   } else {
-    Object.assign(plan, { mixHint: prev.mixHint, read: prev.read || 0, log: prev.log || {}, session: prev.session || null, anchor: prev.anchor });
-    if (prev.timeframe !== plan.timeframe || (prev.customDate || "") !== (plan.customDate || "")) {
-      _rpReanchor(plan, plan.endDate);
-    } else {
-      plan.perDay = prev.anchor.perDay;
-      plan.days = prev.days;
-    }
+    // calc.plan is the saved plan, already paced again if its date changed.
+    const { name: _n, timeframe, customDate, reminderOn, reminderTime, scopeLabel, partners, habitId, updatedAt } = plan;
+    Object.assign(plan, calc.plan, { name, timeframe, customDate, reminderOn, reminderTime, scopeLabel, partners, habitId, updatedAt });
   }
 
   // Signed in: every plan lives on Habit Builder too (streak, friends,
@@ -710,7 +833,7 @@ async function rpCommitToHabit(plan, opts = {}) {
   const uid = window.Auth?.getCurrentUser?.()?.uid;
   if (!uid) { _showStudyToast("Sign in to add it to Habit Builder"); return null; }
   const endDateObj = plan.endDate ? _rpStartOfDay(plan.endDate + "T00:00:00") : null;
-  const desc = `${plan.scopeLabel} · ${plan.total.toLocaleString()} chapters · ~${plan.perDay}/day · ${rpOrderLabel(plan.order)} · finish by ${rpFmtDate(endDateObj)}`;
+  const desc = `${plan.scopeLabel} · ${plan.total.toLocaleString()} chapters · ~${_rpPaceText(plan.anchor, plan.total)}/day · ${rpOrderLabel(plan.order)} · finish by ${rpFmtDate(endDateObj)}`;
   let habitId = plan.habitId || null;
   try {
     if (habitId) {
@@ -912,7 +1035,7 @@ function rpRenderSaved() {
       <div class="rp-saved-progress"><span style="width:${pct}%"></span></div>
       <div class="rp-saved-stats">
         <span><strong>${pct}%</strong> read</span>
-        <span><strong>${st.P}</strong>/day</span>
+        <span><strong>${st.pace}</strong>/day</span>
         <span>${(st.total||0).toLocaleString()} ch</span>
         <span>by ${rpFmtDate(st.finish)}</span>
         <span>${rpOrderLabel(p.order)}</span>
@@ -935,7 +1058,7 @@ function rpEditPlan(id) {
   _rpState = _rpFreshState();
   Object.assign(_rpState, {
     scope: plan.scope, customMode: plan.customMode || "browse",
-    browseBooks: new Set(plan.browseBooks || []), typeText: plan.typeText || "",
+    browseBooks: new Set(plan.browseBooks || []), typeText: plan.typeText || "", refs: plan.refs || 1,
     timeframe: plan.timeframe, customDate: plan.customDate || "",
     order: plan.order, reminderOn: !!plan.reminderOn, reminderTime: plan.reminderTime || "08:00",
     name: plan.name, nameEdited: true,
@@ -969,7 +1092,7 @@ function rpViewPlan(id) {
     metaEl.innerHTML =
       `<span><span class="material-symbols-outlined">menu_book</span>${(st.total || 0).toLocaleString()} chapters</span>` +
       `<span><span class="material-symbols-outlined">done_all</span>${pct}% read</span>` +
-      `<span><span class="material-symbols-outlined">bolt</span>${st.P}/day</span>` +
+      `<span><span class="material-symbols-outlined">bolt</span>${st.pace}/day</span>` +
       `<span><span class="material-symbols-outlined">flag</span>by ${rpFmtDate(st.finish)}</span>` +
       `<span><span class="material-symbols-outlined">sort</span>${rpOrderLabel(plan.order)}</span>`;
   }
@@ -1027,8 +1150,7 @@ async function rpDeletePlan(id) {
 /* ---------- progress, current plan, guided reading ----------
    A plan's chapters come in a fixed order (_rpPlanFlat). Progress is `read`:
    how many of them are done, always whole days. `anchor` says how they map to
-   dates: from anchor.date, day k is chapters [idx + k·perDay, +perDay). Spreading
-   the rest out (or a new deadline) re-anchors at today from where you are. */
+   dates (see _rpDayStart). Spreading the rest out (or a new deadline) re-anchors at today from where you are. */
 function rpGetPlan(id) { return rpLoadPlans().find(p => p.id === id) || null; }
 function _rpActiveId() { try { return localStorage.getItem(RP_ACTIVE_KEY) || ""; } catch { return ""; } }
 function rpActivePlan() {
@@ -1060,10 +1182,10 @@ function _rpEsc(t) { return String(t ?? "").replace(/&/g, "&amp;").replace(/</g,
 
 const _rpFlatCache = new Map();
 function _rpPlanFlat(plan) {
-  const key = JSON.stringify([plan.scope, plan.customMode, plan.browseBooks, plan.typeText, plan.order, plan.mixHint || plan.perDay]);
+  const key = JSON.stringify([plan.scope, plan.customMode, plan.browseBooks, plan.typeText, plan.order, plan.mixHint || plan.perDay, plan.mixDays || 0, plan.refs || 1]);
   let flat = _rpFlatCache.get(key);
   if (!flat) {
-    flat = rpFlatChapters(rpSegments(rpCfgFromPlan(plan)), plan.order, plan.mixHint || plan.perDay);
+    flat = rpFlatChapters(rpSegments(rpCfgFromPlan(plan)), plan.order, plan.mixHint || plan.perDay, plan.mixDays);
     _rpFlatCache.set(key, flat);
   }
   return flat;
@@ -1092,21 +1214,22 @@ function _rpPlanStatus(plan) {
   const today = _rpTodayKeyLocal();
   const tj = _rpDayDiff(a.date, today);
   const read = Math.min(Math.max(plan.read || 0, 0), total);
-  const dueBefore = Math.min(total, a.idx + Math.max(0, tj) * P);
-  const dueToday = Math.min(total, a.idx + Math.max(0, tj + 1) * P);
+  const dueBefore = _rpDayStart(a, total, tj);
+  const dueToday = _rpDayStart(a, total, tj + 1);
   const behind = Math.max(0, dueBefore - read);
   let next = null;
   if (read < total) {
-    const j = Math.max(0, Math.floor((read - a.idx) / P));
-    const end = Math.min(total, Math.max(read + 1, a.idx + (j + 1) * P));
+    const j = _rpDayOf(a, total, read);
+    const end = Math.min(total, Math.max(read + 1, _rpDayStart(a, total, j + 1)));
     next = { j, start: read, end, date: _rpAddDays(a.date, j), chapters: flat.slice(read, end) };
   }
-  const finish = _rpStartOfDay(_rpAddDays(a.date, Math.max(0, Math.ceil((total - a.idx) / P) - 1)) + "T00:00:00");
+  const count = _rpDayCount(a, total);
+  const finish = _rpStartOfDay(_rpAddDays(a.date, Math.max(0, count - 1)) + "T00:00:00");
   return {
-    flat, total, P, today, read, finish, next,
+    flat, total, P, pace: _rpPaceText(a, total), today, read, finish, next,
     done: read >= total,
     todayDone: read >= dueToday,
-    behind, behindDays: Math.ceil(behind / P),
+    behind, behindDays: behind ? Math.min(tj, count) - next.j : 0,
     dayNum: Math.max(1, _rpDayDiff(plan.startDate || a.date, today) + 1)
   };
 }
@@ -1117,14 +1240,15 @@ function _rpReanchor(plan, endKey) {
   const total = _rpPlanFlat(plan).length;
   const today = _rpTodayKeyLocal();
   const read = Math.min(plan.read || 0, total);
-  const remaining = Math.max(0, total - read);
-  const daysLeft = endKey ? _rpDayDiff(today, endKey) + 1 : 0;
-  let P = Math.max(1, plan.anchor?.perDay || plan.perDay || 1);
-  if (daysLeft > 0 && remaining > 0) P = Math.max(1, Math.ceil(remaining / daysLeft));
-  plan.anchor = { date: today, idx: read, perDay: P };
-  plan.perDay = P;
-  plan.days = Math.max(1, Math.ceil(remaining / P));
-  if (!(daysLeft > 0)) plan.endDate = _rpAddDays(today, plan.days - 1);
+  // Today's reading is already done: the rest starts tomorrow.
+  const start = read > 0 && plan.anchor && _rpPlanStatus(plan).todayDone ? _rpAddDays(today, 1) : today;
+  const daysLeft = endKey ? _rpDayDiff(start, endKey) + 1 : 0;
+  plan.anchor = daysLeft > 0
+    ? _rpAnchor(start, read, total, daysLeft)
+    : { date: start, idx: read, perDay: Math.max(1, plan.anchor?.perDay || plan.perDay || 1) };
+  plan.perDay = plan.anchor.perDay;
+  plan.days = Math.max(1, _rpDayCount(plan.anchor, total));
+  if (!(daysLeft > 0)) plan.endDate = _rpAddDays(start, plan.days - 1);
   plan.session = null;
 }
 function _rpScheduleRows(plan, st) {
@@ -1137,8 +1261,8 @@ function _rpScheduleRows(plan, st) {
   const covered = i => hist.some(h => i >= h.start && i < h.end);
   const histDates = new Set(hist.map(h => h.date));
   const rows = [];
-  for (let start = plan.anchor.idx, j = 0; start < st.total; start += st.P, j++) {
-    const end = Math.min(st.total, start + st.P);
+  for (let start = plan.anchor.idx, j = 0, end; start < st.total; start = end, j++) {
+    end = _rpDayStart(plan.anchor, st.total, j + 1);
     const date = _rpAddDays(plan.anchor.date, j);
     const done = end <= st.read;
     if (done && (histDates.has(date) || covered(start))) continue;
@@ -1153,7 +1277,7 @@ function _rpLogDay(plan, date, start, end) {
   if (cur) { cur.start = Math.min(cur.start, start); cur.end = Math.max(cur.end, end); }
   else h.push({ date, start, end });
   h.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.start - b.start));
-  if (h.length > 800) h.splice(0, h.length - 800);
+  if (h.length > 1300) h.splice(0, h.length - 1300);
   plan.log = { ...(plan.log || {}), [date]: true };
 }
 function _rpTodayHistory(plan) {
@@ -1167,7 +1291,7 @@ function _rpTodayHistory(plan) {
 function _rpBackfillHistory(plan) {
   const today = _rpTodayKeyLocal();
   try {
-    _rpScheduleRows(plan).filter(r => r.done && r.date < today).forEach(r => {
+    _rpScheduleRows(plan).filter(r => r.done && r.date <= today).forEach(r => {
       if (!(plan.history || []).some(h => h.date === r.date)) _rpLogDay(plan, r.date, r.start, r.end);
     });
   } catch {}
@@ -1177,12 +1301,12 @@ function _rpPullForward(plan) {
   const today = _rpTodayKeyLocal(), tomorrow = _rpAddDays(today, 1);
   const total = _rpPlanFlat(plan).length;
   const read = Math.min(plan.read || 0, total);
-  const P = Math.max(1, plan.anchor?.perDay || plan.perDay || 1);
-  const left = Math.max(0, total - read);
-  plan.anchor = { date: tomorrow, idx: read, perDay: P };
-  plan.perDay = P;
-  plan.days = Math.max(1, Math.ceil(left / P));
-  plan.endDate = left ? _rpAddDays(tomorrow, Math.ceil(left / P) - 1) : today;
+  const a = plan.anchor, left = Math.max(0, total - read);
+  const daysLeft = a.days && left ? a.days - _rpDayOf(a, total, read) : 0;
+  plan.anchor = daysLeft > 0 ? _rpAnchor(tomorrow, read, total, daysLeft) : { date: tomorrow, idx: read, perDay: Math.max(1, a.perDay || 1) };
+  plan.perDay = plan.anchor.perDay;
+  plan.days = Math.max(1, _rpDayCount(plan.anchor, total));
+  plan.endDate = left ? _rpAddDays(tomorrow, plan.days - 1) : today;
   plan.session = null;
 }
 // Plans read ahead before this worked that way have days marked done on
@@ -1238,7 +1362,7 @@ async function _rpSyncAheadHabit(planId) {
 async function _rpSeedHabitCalendar(plan, uid, habitId) {
   try {
     const today = _rpTodayKeyLocal();
-    const entries = _rpScheduleRows(plan).filter(r => r.date >= today && !r.done).slice(0, 400)
+    const entries = _rpScheduleRows(plan).filter(r => r.date >= today && !r.done)
       .map(r => ({ date: r.date, status: "open", comment: `📖 ${r.reading}` }));
     plan.calendarSeeded = true;
     return !!(await window.Habits?.setEntriesBulk?.(uid, habitId, entries, { pruneFrom: today }));
@@ -1507,7 +1631,7 @@ function _rpOnHabitCompleted(habitId, dateKey) {
   const st = _rpPlanStatus(plan);
   if (!st.next || st.next.date > dateKey) return;
   plan.read = st.next.end;
-  plan.log = { ...(plan.log || {}), [st.next.date]: true };
+  _rpLogDay(plan, st.next.date, st.next.start, st.next.end);
   plan.session = null;
   rpPersistPlans(plans);
   _rpRefreshSurfaces();
@@ -1525,7 +1649,8 @@ async function rpSpreadOut() {
   rpRenderToday();
   _rpRefreshSurfaces();
   const moved = plan.endDate !== before;
-  _showStudyToast(moved ? `New pace: ${plan.perDay}/day, finishing ${rpFmtDate(_rpStartOfDay(plan.endDate + "T00:00:00"))}` : `New pace: ${plan.perDay} chapter${plan.perDay > 1 ? "s" : ""} a day`);
+  const pace = _rpPlanStatus(plan).pace;
+  _showStudyToast(moved ? `New pace: ${pace}/day, finishing ${rpFmtDate(_rpStartOfDay(plan.endDate + "T00:00:00"))}` : `New pace: ${pace} chapter${plan.perDay > 1 ? "s" : ""} a day`);
   const uid = window.Auth?.getCurrentUser?.()?.uid;
   if (uid && plan.habitId && (plan.calendarSeeded || plan.reminderOn)) {
     await _rpSeedHabitCalendar(plan, uid, plan.habitId);
