@@ -128,6 +128,48 @@ test('from any place, the rest is covered once and ends on its day', async () =>
   } finally { await env.close(); }
 });
 
+test('a habit for certain days gets a trail on those days, and it follows when they change', async () => {
+  const env = await setup();
+  try {
+    const { page, errors } = await openApp(env);
+    await habits(page, [['h1', 'Read my Bible', 4]]);
+    // Today is one of its days; tomorrow isn't.
+    const days = await page.evaluate(() => { const t = new Date().getDay(), d = [t, (t + 2) % 7, (t + 4) % 7].sort(); _habitItems[0].schedule = { type: 'days', days: d }; renderHabits(); return d; });
+    const rows = () => page.evaluate(() => { const p = rpActivePlan(); return { wd: p.anchor.wd || null, end: p.endDate, finish: _rpKeyOf(_rpPlanStatus(p).finish), dates: _rpScheduleRows(p).filter(r => !r.done).map(r => r.date) }; });
+    const want = (from, to, wd) => page.evaluate(([from, to, wd]) => { const o = []; for (let d = from; d <= to; d = _rpAddDays(d, 1)) if (wd.includes(new Date(d + 'T12:00:00').getDay())) o.push(d); return o; }, [from, to, wd]);
+    const today = await page.evaluate(() => _rpTodayKeyLocal()), tomorrow = await page.evaluate(() => _rpAddDays(_rpTodayKeyLocal(), 1));
+    await done(page, 0).tap();
+    await talking(page);
+    await page.locator('.ti-yes').tap();
+    await page.waitForFunction(() => document.querySelector('.ti.is-talking')?.innerText.includes('Let’s walk'));
+    await page.waitForTimeout(600);
+    await page.locator('.ti-yes').tap();
+    await page.waitForSelector('.ti-sheet .ti-guide');
+    assert.match(await page.locator('#tiNext').innerText(), /^Next stone: Genesis 1–\d+\. Readings on \w{3}, \w{3} & \w{3}\.$/);
+    await page.locator('#tiGo').tap();
+    await page.waitForSelector('#readingPlanPage.active #rpTodayCard .rpt-kick');
+    let r = await rows();
+    assert.deepEqual(r.wd, days);
+    assert.deepEqual(r.dates, await want(tomorrow, r.end, days));
+    assert.match(await page.locator('#rpTodayCard').innerText(), /See you \w+day/);
+    await page.waitForFunction(() => __log.some(x => x[0] === 'bulk'));
+    assert.deepEqual((await log(page, 'bulk')).at(-1)[1].map(e => e.date), r.dates);
+    // The next day is a rest day, not a day behind.
+    await page.evaluate(() => { const T = _rpTodayKeyLocal; _rpTodayKeyLocal = () => _rpAddDays(T(), 1); try { rpRenderToday(); } finally { window.__card = document.getElementById('rpTodayCard').innerText; _rpTodayKeyLocal = T; } });
+    assert.match(await page.evaluate(() => __card), /^Rest day/i);
+    // Other days picked in Habit Builder: the trail moves onto them, same finish date.
+    await page.evaluate(() => { showNavPage('habits'); renderHabits(); openHabitDetailModal('h1'); });
+    await page.waitForSelector('#habitCreateModal.open');
+    await page.evaluate(() => { document.getElementById('habitScheduleInput').value = 'daily'; return submitHabitWizard(); });
+    const e2 = r.end;
+    r = await rows();
+    assert.deepEqual([r.wd, r.end, r.finish], [null, e2, e2]);
+    assert.deepEqual(r.dates, await want(tomorrow, e2, [0, 1, 2, 3, 4, 5, 6]));
+    assert.equal(await page.evaluate(() => rpActivePlan().history.filter(h => !h.sofar).length), 0);
+    assert.deepEqual(errors, []);
+  } finally { await env.close(); }
+});
+
 test('tapping a habit offers Edit or Delete', async () => {
   const env = await setup();
   try {

@@ -371,7 +371,7 @@ function _youRenderPlan() {
   let line = plan.name;
   if (st) {
     if (st.done) line = 'Plan complete!';
-    else if (st.next.date > st.today) line = `Today's reading done · next: ${rpFmtReading(st.next.chapters)}`;
+    else if (st.next.date > st.today) line = `${st.rest ? 'Rest day' : "Today's reading done"} · next: ${rpFmtReading(st.next.chapters)}`;
     else if (st.next.date < st.today) line = `${rpFmtReading(st.next.chapters)} · ${st.behindDays} day${st.behindDays > 1 ? 's' : ''} behind`;
     else line = `Today: ${rpFmtReading(st.next.chapters)}`;
   }

@@ -410,7 +410,8 @@ function _rptSetLands(plan, st, stones) {
 // The whole trail's stones: a day each for about a month, then a book each,
 // or a week (or month) each when there are only a few books or a mix of them.
 function _rptChunks(plan, st, days) {
-  const weeks = days.length / 7, mixed = _rptMixed(plan);
+  const week = plan.anchor?.wd?.length || 7;                     // readings in a week
+  const weeks = days.length / week, mixed = _rptMixed(plan);
   const books = st.flat.reduce((n, it, i) => n + (i && st.flat[i - 1].code === it.code ? 0 : 1), 0);
   const how = days.length <= 31 ? "days" : !mixed && (books >= 20 || books >= weeks / 2) ? "books" : weeks <= 60 ? "weeks" : "months";
   let out;
@@ -425,7 +426,7 @@ function _rptChunks(plan, st, days) {
     out.forEach(b => { b.done = b.end <= st.read; const d = last(b.end - 1); b.date = d.date; b.sub = d.sofar ? "Read" : `${b.done ? "Done " : ""}${_rptDate(b.date)}`; });
   } else {
     const by = new Map(), so = days[0]?.sofar ? 1 : 0;           // what was read before the trail is a stone of its own
-    days.forEach((d, i) => { const k = d.sofar ? "" : how === "weeks" ? Math.floor((i - so) / 7) : d.date.slice(0, 7); by.has(k) ? by.get(k).push(d) : by.set(k, [d]); });
+    days.forEach((d, i) => { const k = d.sofar ? "" : how === "weeks" ? Math.floor((i - so) / week) : d.date.slice(0, 7); by.has(k) ? by.get(k).push(d) : by.set(k, [d]); });
     out = [...by.values()].map((ds, i) => {
       const a = ds[0], z = ds[ds.length - 1], items = st.flat.slice(a.start, z.end);
       if (a.sofar) return { ...a, sub: a.when };

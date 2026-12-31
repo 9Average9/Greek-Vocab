@@ -604,6 +604,7 @@ function _startHabitsListener() {
   _habitsUnsub = window.Habits.listen(uid, habits => {
     _habitItems = habits || [];
     _habitsLoaded = true;
+    rpFollowHabitDays();
     if (typeof _rpDedupeHabits === 'function' && !_rpDedupeHabitsDone) {
       clearTimeout(_startHabitsListener._rpT);
       _startHabitsListener._rpT = setTimeout(_rpDedupeHabits, 4000);
@@ -1281,6 +1282,7 @@ async function submitHabitWizard() {
     icon: _habitCreateIcon || "menu_book",
     color: _habitCreateColor || ""
   };
+  const daysWere = editId && _habitPlanDays(_habitItems.find(h => h.id === editId)).join();   // the listener may catch up before the save returns
   let ok = false;
   try {
     ok = editId ? await window.Habits?.update?.(uid, editId, fields) : await window.Habits?.create?.(uid, fields);
@@ -1289,10 +1291,13 @@ async function submitHabitWizard() {
   if (editId) {
     // Show the new days right away; the listener catches up a moment later.
     const habit = _habitItems.find(h => h.id === editId);
-    if (habit) { Object.assign(habit, { name, description, icon: fields.icon, color: fields.color, schedule, accountabilityUids: fields.accountabilityUids }); renderHabits(); }
+    if (habit) { Object.assign(habit, { name, description, icon: fields.icon, color: fields.color, schedule, accountabilityUids: fields.accountabilityUids }); rpFollowHabitDays(); renderHabits(); }
   }
   closeHabitCreateModal();
-  if (editId) _showStudyToast("Habit saved");
+  if (editId) {
+    const trail = daysWere !== _habitPlanDays({ schedule }).join() && rpHabitOnTrail(editId);
+    _showStudyToast(trail ? `Saved. Your trail now follows: ${_habitPlanLabel({ schedule })}` : "Habit saved");
+  }
 }
 // Older name, kept for anything still calling it.
 function submitHabitCreate() { return submitHabitWizard(); }
