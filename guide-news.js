@@ -555,6 +555,7 @@
 
   window.RhemaGuideNews = { next, finish, show, reinstall, copyLink, reinstallDone, connectEmail,
     readyCheck, readyBack, readyDone, testPassword, sendReset, newPassword,
+    clear: () => !el && !needReinstall() && clearToShow(), seen,
     _reset: () => { try { localStorage.removeItem(KEY); localStorage.removeItem(RE_KEY); } catch {} } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

@@ -83,7 +83,8 @@ test('finishing a reading walks the guide to the next stone, and to the summit a
     await page.locator('#rptScene').tap({ position: { x: 40, y: 400 } });       // a tap skips to the end
     await page.waitForSelector('#rptScene.at-goal:not(.is-hopping)');
     assert.match(await page.locator('#rpTodayCard:not(.is-down)').innerText(), /You made it!/i);
-    // The whole trail opens and closes over it.
+    // The whole trail opens and closes over it (once the old card has slid away).
+    await page.waitForFunction(() => document.querySelectorAll('.rpt-acts').length === 1);
     await page.locator('.rpt-acts button', { hasText: 'Whole trail' }).tap();
     assert.equal(await page.locator('#rpTrailView .rpt-stop.is-done').count(), 2);
     await page.locator('#rpTrailView [aria-label="Back"]').tap();

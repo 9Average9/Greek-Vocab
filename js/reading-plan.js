@@ -1085,7 +1085,7 @@ function rpPersistPlans(plans) {
   prev.forEach(p => { if (!ids.has(p.id)) { dead[p.id] = now; dirty.add(p.id); } });
   if (dirty.size) _rpSaveTombstones(dead);
   try { localStorage.setItem(RP_PLANS_KEY, JSON.stringify(plans)); } catch {}
-  if (dirty.size) _rpCloudQueue(dirty);
+  if (dirty.size) { _rpCloudQueue(dirty); tfShareSoon(); }
 }
 
 /* Cloud sync for reading plans: the same plans (and progress) on every device
@@ -1189,6 +1189,7 @@ function _rpMergeCloud(cloud) {
   }
   if (changed) _rpRefreshSurfaces();
   if (push.size) _rpCloudQueue(push);
+  tfShareSoon(4000);                                             // where friends see you
 }
 function rpRenderSaved() {
   const host = document.getElementById('rpSavedView');
@@ -2237,6 +2238,7 @@ function rpRenderToday() {
     host.append(old);
     setTimeout(() => old.remove(), 450);
   }
+  tfToday();                                                     // friends on the trail (js/trail-friends.js)
 }
 function _rpTodayCardHtml(plan, st) {
   const pct = st.total ? Math.floor(st.read / st.total * 100) : 0;

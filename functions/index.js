@@ -1294,6 +1294,10 @@ exports.onEncouragementCreated = functions.firestore
         body = `Cheered you on for "${habitName}"`;
       }
       open = "open=inbox";
+    } else if (type === "trailCheer") {
+      title = fromName;
+      body = "Cheered you on from the trail! 🎉";
+      open = "open=inbox";
     } else if (type === "encouragement") {
       title = fromName;
       body = "Is encouraging you to keep studying";
@@ -2925,9 +2929,9 @@ const TEST_PUSH_KINDS = new Set(["studyReminder", "habitReminder", "readingPlan"
 const TEST_INBOX_TYPES = new Set([
   "friendRequest", "friendAccepted", "encouragement", "habitCompleted", "habitEncouragement",
   "habitAccountabilityAdded", "habitSkipped", "studyInvite", "studyCollabRequest", "studyCollabApproved",
-  "communityPost", "postReaction", "postComment", "postPrayer", "mercyPostedTagged", "mercyComment"
+  "communityPost", "postReaction", "postComment", "postPrayer", "mercyPostedTagged", "mercyComment", "trailCheer"
 ]);
-const TEST_INBOX_FIELDS = ["habitId", "habitName", "reason", "date", "sentOn", "studyId", "studyName", "postKind", "postTitle", "emoji"];
+const TEST_INBOX_FIELDS = ["habitId", "habitName", "reason", "date", "sentOn", "studyId", "studyName", "postKind", "postTitle", "emoji", "planName"];
 exports.sendTestPush = functions.https.onCall(async (data, context) => {
   const uid = context.auth && context.auth.uid;
   if (!uid) throw new functions.https.HttpsError("unauthenticated", "Sign in first.");
