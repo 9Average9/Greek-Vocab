@@ -538,7 +538,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.735";
+const APP_VERSION = "3.0.736";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -562,6 +562,10 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.736 — Reading plans finish on your date</div>
+<ul>
+<li><b>Reading plans now end on the date you pick.</b> Chapters are spread evenly, like 3–4 a day, instead of finishing weeks early.</li><li>Changing a plan's name or reminder no longer moves its finish date.</li><li>Already started a plan? Open Edit and save it to spread the rest to its date. Your place is kept.</li>
+</ul>
 <div class="un-version-label">v3.0.735 — Cold start and opening fixes</div>
 <ul>
 <li>The guide goes to his right spot when you open the app after a while</li><li>Fixed the Inbox opening by itself when you touched certain spots</li><li>Habit Builder and the other Home tools open smoothly, without the flash</li>
