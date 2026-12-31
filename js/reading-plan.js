@@ -582,7 +582,8 @@ function rpRenderForm() {
     `<button type="button" class="${i < s.step ? "on" : ""}" onclick="rpGoStep(${i + 1})" aria-label="Step ${i + 1}: ${l}"${i + 1 === s.step ? ' aria-current="step"' : ""}><span></span></button>`).join("");
   host.innerHTML = _rpHero(s.editingId ? "Edit plan" : "New plan", `Step ${s.step} of 3`, s.step > 1 && calc.perDay ? rpFmtDate(calc.end) : "") + `
     <div class="rp-sheet"><div class="rp-bars">${bars}</div>${body}
-    ${s.editingId ? `<button class="rp-cancel-edit" onclick="rpCancelEdit()">Cancel edit</button>` : ""}</div>`;
+    ${s.editingId ? `<button class="rp-cancel-edit" onclick="rpCancelEdit()">Cancel edit</button>
+    <button class="rp-delete-plan" onclick="rpDeletePlan('${s.editingId}')"><span class="material-symbols-outlined">delete</span>Delete this plan</button>` : ""}</div>`;
   _rptWave(host.querySelector('.rp-hero-flag'));
   if (s.step === 3) _rpRenderFriendPicker();
 }
@@ -921,6 +922,7 @@ async function _rpSavePlanNow() {
   if (window.Auth?.getCurrentUser?.()?.uid) {
     const habitId = await rpCommitToHabit(plan, { partnersTouched: s.partnersTouched || !plan.habitId });
     if (habitId) plan.habitId = habitId;
+    if (prev?.reminderOn && !plan.reminderOn) _rpStopReminder(plan);
   }
 
   if (existingIdx >= 0) plans[existingIdx] = plan; else plans.push(plan);
@@ -978,6 +980,16 @@ async function rpCommitToHabit(plan, opts = {}) {
   return habitId;
 }
 
+// "19:00" as "7:00 PM", whatever clock the phone uses.
+function _rpClock(t) {
+  const [h, m] = String(t).split(":").map(Number);
+  return `${h % 12 || 12}:${String(m || 0).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+}
+// The plan's daily reminder lives on its habit: turn it off there.
+function _rpStopReminder(plan) {
+  const uid = window.Auth?.getCurrentUser?.()?.uid;
+  if (uid && plan.habitId) Promise.resolve(window.HabitReminders?.clear?.(uid, plan.habitId)).catch(e => console.warn("reading plan reminder not cleared", e));
+}
 async function rpRegisterReminder(uid, habitId, plan) {
   try {
     if (typeof Notification === "undefined") { _showStudyToast("Reminders aren't supported on this device"); return; }
@@ -991,7 +1003,7 @@ async function rpRegisterReminder(uid, habitId, plan) {
     const ok = await window.HabitReminders?.save?.(uid, habitId, plan.name, {
       enabled: true, frequency: "daily", times: [plan.reminderTime], timezone, kind: "reading-plan"
     });
-    if (ok) _showStudyToast(`Daily reminder set for ${plan.reminderTime}`);
+    if (ok) _showStudyToast(`Daily reminder set for ${_rpClock(plan.reminderTime)}`);
   } catch (e) { console.warn("reading plan reminder failed", e); }
 }
 
@@ -1161,7 +1173,7 @@ function rpRenderSaved() {
         <button onclick="openRpTrail('${p.id}')"><span class="material-symbols-outlined">map</span>Trail</button>
         <button onclick="rpEditPlan('${p.id}')"><span class="material-symbols-outlined">edit</span>Edit</button>
         ${p.habitId ? "" : `<button onclick="rpCommitSaved('${p.id}')"><span class="material-symbols-outlined">add_task</span>Add habit</button>`}
-        <button class="rp-del" onclick="rpDeletePlan('${p.id}')" aria-label="Delete plan"><span class="material-symbols-outlined">delete</span></button>
+        <button class="rp-del" onclick="rpDeletePlan('${p.id}')" aria-label="Delete ${_rpEsc(p.name || "plan")}"><span class="material-symbols-outlined">delete</span>Delete</button>
       </div>
     </div>`;
   }).join("") + `<button class="rp-btn rp-btn-primary rp-next" onclick="rpNewPlan()"><span class="material-symbols-outlined">add</span>New plan</button></div>`;
@@ -1260,7 +1272,11 @@ async function rpDeletePlan(id) {
   const plans = rpLoadPlans();
   const plan = plans.find(p => p.id === id);
   if (!plan) return;
-  if (!confirm(`Delete "${plan.name}"?${plan.habitId ? "\n\n(The linked habit will stay in Habit Builder.)" : ""}`)) return;
+  if (!confirm(`Delete "${plan.name || "Reading plan"}"?\n\nIts schedule and progress will be gone for good.${plan.habitId ? " Its habit and streak stay in Habit Builder." : ""}`)) return;
+  if (plan.reminderOn) _rpStopReminder(plan);
+  if (_rpState?.editingId === id) _rpState = _rpFreshState();
+  closeRpTrail(true);
+  closeRpPlanView();
   rpPersistPlans(plans.filter(p => p.id !== id));
   if (_rpActiveId() === id) rpSetActivePlan(null, true);
   rpRenderSaved();
@@ -1977,7 +1993,7 @@ function _rpTodayCardHtml(plan, st) {
   const head = (kick, title, sub) => `<div class="rpt-chead"><div><span class="rpt-kick">${kick}</span><strong class="${title.length > 42 ? "xs" : title.length > 21 ? "sm" : ""}">${_rpEsc(title)}</strong><small>${sub}</small></div>${ring}</div>`;
   const act = (icon, label, fn) => `<button type="button" onclick="${fn}"><span class="material-symbols-outlined">${icon}</span>${label}</button>`;
   const remind = plan.reminderOn && plan.reminderTime
-    ? new Date(`2000-01-01T${plan.reminderTime}`).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) : "Reminder";
+    ? _rpClock(plan.reminderTime) : "Reminder";
   const acts = `<div class="rpt-acts">${act("map", "Whole trail", `openRpTrail('${plan.id}')`)}${act("calendar_month", "Schedule", `rpViewPlan('${plan.id}')`)}${act("notifications", remind, `rpEditReminder('${plan.id}')`)}${act("edit", "Edit plan", `rpEditPlan('${plan.id}')`)}</div>`;
   if (st.done) {
     return head("You made it!", plan.name || "Reading plan", `Every ${plan.verses ? "verse" : "chapter"} read. Well done!`) +

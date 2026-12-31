@@ -127,3 +127,34 @@ test('every reading plan screen reaches the bottom of an iPhone that reports a s
     assert.deepEqual(errors, []);
   } finally { await env.close(); }
 });
+
+test('a plan can be deleted from Edit plan and from Your plans', async () => {
+  const env = await setup();
+  try {
+    const { page, errors } = await openApp(env);
+    const asked = []; let answer = false;
+    page.on('dialog', d => { asked.push(d.message()); return answer ? d.accept() : d.dismiss(); });
+    const left = () => page.evaluate(() => rpLoadPlans().map(p => p.name));
+    await start(page, { scope: 'nt', timeframe: 'm3', name: 'First' });
+    await start(page, { scope: 'gospels', timeframe: 'm3', name: 'Second' });
+    // Deleting stops the plan's reminder on its habit.
+    await page.evaluate(() => {
+      const p = rpActivePlan(); p.reminderOn = true; p.habitId = 'h1'; _rpWritePlan(p);
+      window.__cleared = [];
+      window.HabitReminders = { clear: async (uid, id) => { window.__cleared.push(id); } };
+      setReadingPlanTab('today');
+    });
+    await page.locator('.rpt-acts button', { hasText: 'Edit plan' }).tap();
+    await page.locator('.rp-delete-plan').tap();
+    assert.deepEqual(await left(), ['First', 'Second'], 'saying no keeps it');
+    answer = true;
+    await page.locator('.rp-delete-plan').tap();
+    assert.deepEqual(await left(), ['First']);
+    assert.match(asked[1], /Delete "Second"\?/);
+    assert.deepEqual(await page.evaluate(() => [window.__cleared, rpActivePlan(), _rpState.editingId, document.getElementById('readingPlanPage').dataset.view]), [['h1'], null, null, 'saved']);
+    await page.locator('.rp-del', { hasText: 'Delete' }).tap();
+    assert.deepEqual(await left(), []);
+    assert.match(await page.locator('#rpSavedView').innerText(), /No saved plans yet/);
+    assert.deepEqual(errors, []);
+  } finally { await env.close(); }
+});

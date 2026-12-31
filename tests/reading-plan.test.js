@@ -303,3 +303,8 @@ test('switching a plan already started to verses', async () => {
   c.rpEditPlan(plan.id); c.state().name = 'NT 2'; await c._rpSavePlanNow();
   assert.deepEqual([c.rpActivePlan().verses, key(c._rpPlanStatus(c.rpActivePlan()).finish), c.rpActivePlan().read], [true, '2027-12-31', plan.read]);
 });
+
+test('reminder times read as AM and PM', () => {
+  const c = load('2027-01-01');
+  assert.deepEqual(['19:00', '07:30', '00:05', '12:00', '23:59'].map(t => c._rpClock(t)), ['7:00 PM', '7:30 AM', '12:05 AM', '12:00 PM', '11:59 PM']);
+});
