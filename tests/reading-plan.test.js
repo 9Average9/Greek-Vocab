@@ -225,6 +225,99 @@ test('editing a plan', async () => {
   assert.equal(c.rpActivePlan().name, 'Late');
 });
 
+// A habit that's only for certain days: readings land on those days only.
+const HABIT_DAYS = [[1, 3, 5], [1, 2, 3, 4, 5], [0, 6], [0], [2, 4], [0, 1, 2, 3, 4, 5]];
+const dow = k => new Date(k + 'T12:00:00Z').getUTCDay();
+const onDays = (from, to, wd) => { const out = []; for (let d = from; d <= to; d = add(d, 1)) if (wd.includes(dow(d))) out.push(d); return out; };
+
+for (const tz of ['America/New_York', 'Australia/Sydney']) {
+  test(`a plan on certain days reads only on them and ends on time (${tz})`, async () => {
+    process.env.TZ = tz;
+    for (const today of ['2026-12-31', '2027-02-28', '2027-03-10', '2027-10-15']) {
+      const c = load(today);
+      for (const s of [{ scope: 'whole' }, { scope: 'gospels' }, { scope: 'custom', customMode: 'browse', browseBooks: ['JHN'] }, { scope: 'whole', order: 'balanced' }])
+        for (const [timeframe, customDate = ''] of [['m3'], ['y1'], ['custom', add(today, 7)], ['custom', add(today, 44)]]) for (const wd of HABIT_DAYS) {
+          c.clear();
+          const { plan } = await start(c, { order: 'straight', ...s, timeframe, customDate });
+          const end = plan.endDate, label = [today, s.scope, timeframe, customDate, wd].join(' '), days = onDays(today, end, wd);
+          c._rpReanchor(plan, end, false, wd);
+          const st = c._rpPlanStatus(plan), rows = Array.from(c._rpScheduleRows(plan, st));
+          const n = Math.min(days.length, st.total);
+          assert.deepEqual(rows.map(r => r.date), days.slice(0, n), label);
+          assert.equal(key(st.finish), days[n - 1], label);
+          let at = 0;
+          rows.forEach(r => { assert.equal(r.start, at, label); assert.ok(r.end > r.start, label); at = r.end; });
+          assert.equal(at, st.total, label);
+          if (!plan.verses) { const z = rows.map(r => r.end - r.start); assert.ok(Math.max(...z) - Math.min(...z) <= 1, label + ' even'); }
+          assert.equal(st.rest, !wd.includes(dow(today)), label);
+        }
+    }
+  });
+}
+
+test('certain days, lived through: rest days are never behind, missed ones are', async () => {
+  process.env.TZ = 'America/New_York';
+  const wd = [1, 3, 5], T = '2027-03-10';                         // a Wednesday; the clocks change that Sunday
+  const c = load(T);
+  const { plan: p0 } = await start(c, { scope: 'gospels', order: 'straight', timeframe: 'm3' });
+  c._rpReanchor(p0, p0.endDate, false, wd); c._rpWritePlan(p0);
+  const end = onDays(T, p0.endDate, wd).at(-1), at = d => { c.setToday(d); const p = c.rpActivePlan(); return { p, st: c._rpPlanStatus(p) }; };
+  const read = p => { const st = c._rpPlanStatus(p); c._rpRecord(p, [st.next]); c._rpWritePlan(p); };
+  // Three weeks on pace.
+  let d = T;
+  for (; d < '2027-03-31'; d = add(d, 1)) {
+    const { p, st } = at(d), on = wd.includes(dow(d));
+    assert.deepEqual([st.behind, st.rest, st.todayDone, st.next.date], [0, !on, !on, onDays(d, add(d, 7), wd)[0]], d);
+    if (on) read(p);
+    assert.equal(key(c._rpPlanStatus(c.rpActivePlan()).finish), end, d);
+  }
+  assert.equal(c._rpStreak(c.rpActivePlan()), 9);
+  // Wednesday the 31st is missed: one reading behind from Thursday, two on Saturday, not more on Sunday.
+  assert.deepEqual(['2027-03-31', '2027-04-01', '2027-04-02', '2027-04-03', '2027-04-04', '2027-04-05'].map(x => at(x).st.behindDays), [0, 1, 1, 2, 2, 2]);
+  c.setToday('2027-04-04');                                      // spread out on a Sunday: Monday is next, same finish
+  await c.rpSpreadOut();
+  let { p, st } = at('2027-04-04');
+  assert.deepEqual([st.behind, st.rest, st.next.date, key(st.finish)], [0, true, '2027-04-05', end]);
+  // Monday's reading, done on the rest day: it's today's, and the rest moves up one reading day.
+  const was = JSON.stringify([p.anchor, p.read]);
+  read(p); ({ p, st } = at('2027-04-04'));
+  assert.deepEqual([st.rest, st.todayDone, st.next.date, key(st.finish)], [false, true, '2027-04-05', onDays(T, add(end, -1), wd).at(-1)]);
+  c._rpTakeBack(p);
+  assert.equal(JSON.stringify([p.anchor, p.read]), was);
+  // A new date keeps the days; so does starting over with other books.
+  c.rpEditPlan(p.id); c.state().timeframe = 'm6'; await c._rpSavePlanNow();
+  ({ p, st } = at('2027-04-04'));
+  assert.deepEqual([Array.from(p.anchor.wd), key(st.finish)], [wd, onDays('2027-04-04', p.endDate, wd).at(-1)]);
+  c.rpEditPlan(p.id); c.state().scope = 'nt'; await c._rpSavePlanNow();
+  ({ p, st } = at('2027-04-04'));
+  assert.deepEqual(Array.from(c._rpScheduleRows(p, st), r => r.date), onDays('2027-04-04', p.endDate, wd));
+  // After the finish date has passed the pace stays and the date moves out, on its days.
+  c.setToday(add(p.endDate, 3));
+  await c.rpSpreadOut();
+  ({ p, st } = at(add(p.targetDate, 3)));
+  assert.ok(wd.includes(dow(key(st.finish))) && st.behind === 0 && key(st.finish) === p.endDate);
+});
+
+test('a plan follows its habit when the days change', async () => {
+  process.env.TZ = 'America/New_York';
+  const c = load('2027-03-09');                                  // a Tuesday
+  const { plan } = await start(c, { scope: 'nt', order: 'straight', timeframe: 'm6' });
+  c._habitPlanDays = h => h.days;
+  c._rpRecord(plan, [c._rpPlanStatus(plan).next]);
+  Object.assign(plan, { habitId: 'h', calendarSeeded: true }); c._rpWritePlan(plan);
+  const seen = async (days, entries = { x: {} }) => { c._habitItems[0] = { id: 'h', days, entries }; await c.rpFollowHabitDays(); const p = c.rpActivePlan(); return { p, st: c._rpPlanStatus(p) }; };
+  const before = JSON.stringify(c.rpActivePlan());
+  await seen([0, 1, 2, 3, 4, 5, 6]);
+  assert.equal(JSON.stringify(c.rpActivePlan()), before);        // nothing changed, nothing written
+  await seen([2, 4], {});
+  assert.equal(JSON.stringify(c.rpActivePlan()), before);        // the habit's days haven't loaded yet
+  let { p, st } = await seen([2, 4]);
+  assert.deepEqual([p.read, p.history.length, st.next.date, key(st.finish)], [plan.read, 1, '2027-03-11', onDays('2027-03-10', plan.endDate, [2, 4]).at(-1)]);
+  c.setToday('2027-03-10');                                      // back to every day, on a rest day: today counts again
+  ({ p, st } = await seen([0, 1, 2, 3, 4, 5, 6]));
+  assert.deepEqual([p.anchor.wd, st.next.date, key(st.finish)], [undefined, '2027-03-10', plan.endDate]);
+});
+
 test('plans saved before the even pace', async () => {
   process.env.TZ = 'America/New_York';
   const c = load('2027-01-10');

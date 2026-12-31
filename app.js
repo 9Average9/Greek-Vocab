@@ -538,7 +538,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.742";
+const APP_VERSION = "3.0.743";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -562,6 +562,11 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.743 — Trails follow your habit days</div>
+<ul>
+<li>Is your Bible reading habit only for certain days, like Mon, Wed and Fri? Its trail now has readings on just those days and still finishes on time. Days off never count as behind.</li>
+<li>Change the days in Habit Builder and your trail adjusts by itself.</li>
+</ul>
 <div class="un-version-label">v3.0.742 — Turn your habit into a trail</div>
 <ul>
 <li>Have a Bible reading habit without a reading plan? Check it off and the guide hops in to offer you a trail. Tell him the last chapter you finished and it starts right there. Your habit, streak and notes stay the same.</li>

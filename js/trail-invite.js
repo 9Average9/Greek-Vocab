@@ -194,13 +194,14 @@ function _tiPlan(f, habit, when) {
   let read = f.code ? flat.findIndex(c => c.code === f.code && c.ch === f.ch) + 1 : 0;
   const today = _rpTodayKeyLocal(), done = habit.entries?.[today]?.status === "success";
   const start = done ? _rpAddDays(today, 1) : today, end = rpEndDate(cfg);
-  const days = end ? _rpDayDiff(start, _rpKeyOf(end)) + 1 : 0, left = flat.length - read;
+  const wd = _rpWd(_habitPlanDays(habit));                       // readings only on the habit's own days
+  const days = end ? _rpDaysIn(start, _rpKeyOf(end), wd) : 0, left = flat.length - read;
   if (!flat.length) return { bad: "Pick a book first" };
   if (!left) return { bad: "You finished it! Pick what’s next" };
   if (days < 1) return { bad: "Pick a day to finish by", left };
   const verses = left < days;
   if (verses) { read = _rpVerseFlat(flat.slice(0, read)).length; flat = _rpVerseFlat(flat); }
-  const anchor = _rpAnchor(start, read, flat.length, days);
+  const anchor = _rpAnchor(start, read, flat.length, days, wd);
   return { cfg, flat, read, left, verses, anchor, start, today, done, end: _rpKeyOf(end), pace: _rpPaceText(anchor, flat), next: flat.slice(read, _rpDayStart(anchor, flat, 1)) };
 }
 function _tiForm() {
@@ -269,7 +270,7 @@ function _tiDraw() {
   $('tiWhen').innerHTML = whens.map(w => chip(f.when === w.id, w.label, `tiWhen('${w.id}')`, pace(w))).join("")
     + `<label class="${f.when === "own" ? "on" : ""}">${f.date ? _rptDate(f.date, true) : "My own date"}<small>${f.date ? pace(own) || "Pick another day" : "Pick a day"}</small><input type="date" aria-label="My own date" min="${_rpAddDays(_rpTodayKeyLocal(), 1)}" value="${f.date}" onchange="tiWhen('own', this.value)"></label>`;
   const p = t.plan = _tiPlan(f, t.habit, t.when), go = $('tiGo');
-  $('tiNext').textContent = p.bad ? "" : `Next stone: ${rpFmtReading(p.next)}` + (_habitPlanDays(t.habit).length < 7 ? ". A trail has a reading for every day." : "");
+  $('tiNext').textContent = p.bad ? "" : `Next stone: ${rpFmtReading(p.next)}` + (p.anchor.wd ? `. Readings on ${_habitPlanLabel(t.habit).replace(/^Week/, "week")}.` : "");
   go.disabled = !!p.bad;
   go.innerHTML = p.bad ? p.bad : '<span class="material-symbols-outlined">flag</span>Start my trail';
 }
