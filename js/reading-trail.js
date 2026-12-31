@@ -366,7 +366,13 @@ function _rptDayLabel(key) {
 function _rptMixed(plan) { return plan.order === "fresh" || plan.order === "balanced"; }
 // Every reading of the plan in order. A day you read ahead on is one row in the
 // schedule but one stone for each reading.
+let _rptDaysMemo = null;                                         // a year's days take a moment: worked out once per change
 function _rptDays(plan, st) {
+  const key = plan._rev && [plan.id, plan._rev, st.today, st.read].join();
+  if (!key || _rptDaysMemo?.key !== key) _rptDaysMemo = { key, days: _rptMakeDays(plan, st) };
+  return _rptDaysMemo.days.slice();
+}
+function _rptMakeDays(plan, st) {
   const mixed = _rptMixed(plan), out = [];
   _rpScheduleRows(plan, st).forEach(r => {
     const h = r.done && (plan.history || []).find(x => x.date === r.date && x.start === r.start);
@@ -437,6 +443,7 @@ function _rptSeen(planId) { try { const s = JSON.parse(localStorage.getItem(RPT_
 function _rptSetSeen(planId, i) { try { localStorage.setItem(RPT_SEEN_KEY, JSON.stringify({ id: planId, i })); } catch {} }
 
 let _rptScene = null;
+let _rptHold = null;                                             // the page is still opening: the walk waits
 // Draw (or refresh) the scene for this plan. When readings were finished since
 // it was last shown, the guide hops up to where you are now.
 function rptRenderScene(host, plan, st) {
@@ -449,7 +456,7 @@ function rptRenderScene(host, plan, st) {
   if (_rptScene?.sig === sig && _rptScene.host === host && host.querySelector('.rpt-actor')) return false;
   _rptScene?.stop?.();
   const seen = _rptSeen(plan.id);
-  let from = seen === null || seen >= cur || seen > days.length ? cur : Math.max(seen, cur - 3);
+  let from = seen === null || seen >= cur || seen > days.length ? cur : Math.max(seen, cur - 30);
   if (from < cur && _rptStill()) from = cur;
   _rptSetSeen(plan.id, cur);
 
@@ -463,6 +470,7 @@ function rptRenderScene(host, plan, st) {
       <div class="rpt-actors"><div class="rpt-move"><div class="rpt-actor">${_rptGuideHtml(93 * u)}</div></div></div>
       <canvas class="rpt-fx"></canvas>`;
     _rptWave(host.querySelector('.rpt-flag'));
+    _rptDrag(host);
   }
   const top = document.querySelector('#rpTodayView .rpt-pills');
   const pills = top ? top.offsetTop : 74;
@@ -510,7 +518,8 @@ function rptRenderScene(host, plan, st) {
   const a = -camOf(cur), b = -camOf(from);
   trail.show(Math.min(a, b) - 60, Math.max(a, b) + H + 60);
   rest(from);
-  const scene = _rptScene = { sig, host, trail, stop: null, done: Promise.resolve() };
+  const scene = _rptScene = { id: plan.id, sig, host, trail, stop: null, done: Promise.resolve(),
+    guide: () => ({ x: spot(cur).x + ox, y: spot(cur).y + camOf(cur), cam: camOf(cur), ox, k: width / W, moves: [ground, front, actors] }) };
   // Bring it in once the pictures it needs are ready, not piece by piece.
   const need = ['summit', 'clouds', 'stone', 'gold', 'done', 'guide-cheer', ...new Set(trail.L.tiles.filter((t, i) => trail.on.has(i)).map(t => t.land))];
   const ready = Promise.race([Promise.allSettled(need.map(_rptImg)), new Promise(r => setTimeout(r, 2500))]).then(() => host.classList.add('is-in'));
@@ -518,7 +527,7 @@ function rptRenderScene(host, plan, st) {
   const ahead = days.slice(cur).find(d => d.land !== days[Math.min(cur, days.length - 1)].land);
   if (ahead) ready.then(() => { new Image().src = _rptSrc(ahead.land); });
   card?.classList.toggle('is-down', from < cur);
-  if (from < cur) scene.done = ready.then(() => _rptScene === scene && _rptHop(scene, { host, trail, days, from, cur, u, H, fx, ox, spot, camOf, cam, stand, rest, finished }));
+  if (from < cur) scene.done = Promise.all([ready, _rptHold]).then(() => _rptScene === scene && _rptHop(scene, { host, trail, days, from, cur, u, H, fx, ox, spot, camOf, cam, stand, rest, finished }));
   return from < cur;
 }
 
@@ -528,14 +537,18 @@ function _rptHop(scene, k) {
   const { host, trail, from, cur, u, fx, ox, spot, camOf, cam, stand, rest, finished } = k;
   const card = document.getElementById('rpTodayCard');
   const z = trail.z, legs = [];
+  // One reading: three little hops. Several: he lands on every stone, faster
+  // the more there are (about seven seconds at the very most).
+  const many = cur - from > 3;
   for (let i = from; i < cur; i++) {
     const a = trail.L.pos[i], b = trail.L.pos[i + 1], walk = _rptWalk(trail.L, a.y, b.y);
-    legs.push({ i, walk, len: walk[walk.length - 1].d, to: spot(i + 1), hops: finished(i + 1) ? Math.max(3, Math.round(walk[walk.length - 1].d / 150)) : 3 });
+    legs.push({ i, walk, len: walk[walk.length - 1].d, to: spot(i + 1), hops: finished(i + 1) ? Math.max(3, Math.round(walk[walk.length - 1].d / 150)) : many ? 1 : 3 });
   }
-  const each = legs.length > 1 ? .42 : .68, START = .45, CHEER = START + 1.25;
+  const each = many ? Math.max(.2, Math.min(.5, 6 / legs.length)) : legs.length > 1 ? .42 : .68, START = .45, CHEER = START + 1.25;
   let at = CHEER;
-  legs.forEach(l => { l.t0 = at; at += l.hops * each; l.t1 = at; });
+  legs.forEach(l => { l.t0 = at; at += (many && l.hops > 1 ? .3 : each) * l.hops; l.t1 = at; });
   const END = at;
+  const anchorMix = (l, f) => camOf(l.i) + (camOf(l.i + 1) - camOf(l.i)) * f;
   host.classList.add('is-hopping');
   return new Promise(done => {
     let t0 = 0, over = false, raf = 0, burst = 0;
@@ -575,11 +588,13 @@ function _rptHop(scene, k) {
       if (finished(leg.i + 1)) { x += (leg.to.x - leg.walk[leg.walk.length - 1].x * z) * way; y += (leg.to.y - leg.walk[leg.walk.length - 1].y * z) * way; }
       const flip = leg.to.x < spot(leg.i).x - 1, squash = hf < .2 ? 1 - Math.sin(hf / .2 * Math.PI) * .07 : hf > .8 ? 1 - Math.sin((hf - .8) / .2 * Math.PI) * .08 : 1;
       stand(x, y, Math.sin(fly * Math.PI) * 40 * u, flip, hf < .2 ? 'crouch' : hf < .8 ? 'jump' : 'land', squash, Math.sin(fly * Math.PI * 2) * -5 * (flip ? -1 : 1));
-      cam(camOf(leg.i) + (camOf(leg.i + 1) - camOf(leg.i)) * _rptEase.io(_rptSeg(t, leg.t0 + .08, leg.t1 + .2)));
+      // Over many stones the view glides along with him instead of stopping at each.
+      if (many) cam(anchorMix(leg, _rptSeg(t, leg.t0, leg.t1)));
+      else cam(camOf(leg.i) + (camOf(leg.i + 1) - camOf(leg.i)) * _rptEase.io(_rptSeg(t, leg.t0 + .08, leg.t1 + .2)));
       if (finished(leg.i + 1)) host.classList.toggle('at-goal', way > .35);
       if (!prints.has(leg.i)) { const s = trail.prints(leg.walk[0].y, leg.walk[leg.walk.length - 1].y, true); s._stop = true; trail.ground.append(s); prints.set(leg.i, [...s.children]); scene.prints = [...(scene.prints || []), s]; }
       prints.get(leg.i).forEach(e => { if (+e.dataset.y * z > y + 16 * u) e.setAttribute('opacity', 1); });
-      if (legs.length > 1 && leg.i > from && !marked.has(leg.i)) { marked.add(leg.i); turn(leg.i, 'to-done'); }
+      for (let i = from + 1; i <= leg.i; i++) if (!marked.has(i)) { marked.add(i); turn(i, 'to-done'); }
       if (leg.i === cur - 1 && t > leg.t1 - .06 && !landed.has(leg.i)) {
         landed.add(leg.i);
         if (finished(cur)) { burst = setInterval(() => host.isConnected && _rptBurst(fx, (.2 + Math.random() * .6) * host.clientWidth, (.25 + Math.random() * .25) * k.H, 26, 120 * u), 700); setTimeout(() => clearInterval(burst), 3000); }
@@ -589,21 +604,191 @@ function _rptHop(scene, k) {
     raf = requestAnimationFrame(frame);
   }).then(() => { (scene.prints || []).forEach(e => e.remove()); });
 }
-// Settles once the guide has finished moving (at once when it isn't).
-function rptSettled() { return _rptScene?.done || Promise.resolve(); }
+// Settles once the guide has finished moving (at once when it isn't) and the
+// whole trail isn't open over it.
+async function rptSettled() {
+  await _rptScene?.done;
+  if (_rptWhole) await new Promise(r => { _rptWhole.after = r; });
+}
 
 /* ---------- the whole trail ---------- */
 let _rptWhole = null;
-function openRpTrail(id) {
+// From Today's screen the view pulls back into it around the guide; anywhere
+// else (or with Reduce Motion) it just opens.
+function openRpTrail(id, plain) {
+  const w = _rptDrawWhole(id);
+  if (!w) return;
+  const m = !plain && !_rptStill() && _rptMorph(w);
+  if (!m) { w.v.classList.toggle('is-in', !plain); return; }
+  _rptRun(440, t => { const p = _rptEase.io(t); m.set(p, 0, m.top + (w.home - m.top) * p); }, () => m.end(true));
+}
+function closeRpTrail(now) {
+  const w = _rptWhole, v = document.getElementById('rpTrailView');
+  _rptRun.finish?.();
+  _rptWhole = null;
+  if (!w) return;
+  const end = () => { if (_rptWhole) return; v.classList.add('hidden'); v.classList.remove('is-in', 'is-out', 'is-morph'); v.innerHTML = ''; };
+  w.after?.();
+  if (now || _rptStill()) { end(); return; }
+  // With the guide in sight, back down to today around the guide.
+  const top = w.sc.scrollTop, y = w.g.y - top, m = y > -40 && y < w.H + 80 && _rptMorph(w);
+  if (m) { _rptRun(400, t => m.set(1 - _rptEase.io(t), 0, top), () => { m.end(false); end(); }); return; }
+  v.classList.add('is-out');
+  setTimeout(end, 260);
+}
+// One short animation at a time; starting another finishes the last.
+function _rptRun(ms, frame, done) {
+  _rptRun.finish?.();
+  let raf = 0, t0 = 0;
+  const end = _rptRun.finish = () => { cancelAnimationFrame(raf); clearTimeout(guard); if (_rptRun.finish === end) _rptRun.finish = null; done(); };
+  const guard = setTimeout(end, ms + 1200);
+  frame(0);
+  raf = requestAnimationFrame(function go(now) {
+    t0 = t0 || now;
+    const t = Math.min(1, (now - t0) / ms);
+    frame(t);
+    if (t < 1) raf = requestAnimationFrame(go); else end();
+  });
+}
+// Between Today's scene (p 0) and the whole trail (p 1): the guide stays in
+// sight while the view pulls back, the card drops and the rest fades. dy is how
+// far a finger has dragged, top the whole trail's scroll position.
+function _rptMorph(w) {
+  const s = _rptScene, card = document.getElementById('rpTodayCard'), head = document.getElementById('rpTodayTop');
+  if (!s || s.id !== w.id || !s.host.isConnected || !card || !_rpTodayShowing()) return null;
+  const { v, sc, W, H, g, u } = w, a = s.guide(), c = W / 2;
+  const land = [sc.querySelector('.rpt-ground'), sc.querySelector('.rpt-front')], rail = v.querySelector('.rpt-rail'), veil = v.querySelector('.rpt-veil');
+  const fade = [v.querySelector('.rpt-top'), rail, v.querySelector('.rpt-here')];
+  s.trail.show(-a.cam - H * .4, -a.cam + H * 1.4);
+  v.classList.remove('is-in', 'is-out');
+  v.classList.add('is-morph');
+  s.host.classList.add('is-lent');
+  card.style.transition = 'none';
+  return {
+    top: w.g.y - a.y,
+    set(p, dy, top) {
+      sc.scrollTop = w.clampTop(top);
+      const oy = a.y + dy, k = 1 + (a.k - 1) * (1 - p), z = 1 - (1 - 1 / a.k) * p, q = _rptEase.io(_rptSeg(p, .1, .85));
+      sc.style.transformOrigin = `${c}px ${oy}px`;
+      sc.style.transform = `scale(${k})`;
+      land.forEach(e => { e.style.opacity = q; });
+      const nx = g.x, ny = g.y - sc.scrollTop, to = (from, n, o) => (from + (n - from) * p - o) / k + o - n;
+      w.actor.parentNode.style.transform = `translate3d(${to(a.x, nx, c)}px,${to(oy, ny, oy)}px,0)`;
+      a.moves.forEach(e => { e.style.transform = `translate3d(${c + (a.ox - c) * z - a.ox}px,${oy + (a.cam - a.y) * z}px,0) scale(${z})`; });
+      card.style.transform = `translate3d(0,${_rptEase.io(Math.min(1, p * 1.25)) * 130}%,0)`;
+      head.style.opacity = Math.max(0, 1 - p * 2);
+      const f = _rptSeg(p, .45, 1);
+      fade.forEach(e => { e.style.opacity = f === 1 ? '' : f; });
+      rail.style.transform = f === 1 ? '' : `translate3d(0,${(1 - f) * 70 * u}px,0)`;
+      veil.style.opacity = f * w.veil();
+    },
+    end(open) {
+      v.classList.remove('is-morph');
+      s.host.classList.remove('is-lent');
+      [sc, ...land, rail, ...fade, w.actor.parentNode, head].forEach(e => { e.style.transform = e.style.opacity = ''; });
+      a.moves.forEach(e => { e.style.transform = `translate3d(0,${a.cam}px,0)`; });
+      card.style.transform = '';
+      if (open) w.sync();
+      void card.offsetWidth;
+      card.style.transition = '';
+    }
+  };
+}
+// Dragging Today's trail opens the whole trail under the finger: the more you
+// drag, the more of it shows. A small nudge springs back.
+function _rptDrag(host) {
+  let d = null, last = -1e9;
+  const start = e => {
+    _rptScene?.stop?.();
+    _rptRun.finish?.();
+    const w = _rptScene && _rptDrawWhole(_rptScene.id);
+    if (!w) return false;
+    d.w = w; d.y = e.clientY; d.p = 0;
+    d.m = !_rptStill() && _rptMorph(w);
+    if (!d.m) { d.p = 1; d.top = w.sc.scrollTop; } else { d.top = d.m.top; d.m.set(0, 0, d.top); }
+    d.on = true;
+    try { host.setPointerCapture(d.id); } catch {}
+    return true;
+  };
+  const draw = (p, dy) => {
+    if (d.m && !d.ended) {
+      d.p = d.p >= 1 ? 1 : p;
+      d.m.set(d.p, dy, d.top - dy);
+      if (d.p >= 1) { d.m.end(true); d.ended = true; }
+    } else d.w.sc.scrollTop = d.w.clampTop(d.top - dy);
+  };
+  const step = () => { if (!d) return; d.raf = 0; const dy = d.now - d.y; draw(Math.min(1, Math.abs(dy) / (d.w.H * .2)), dy); };
+  host.addEventListener('pointerdown', e => {
+    if (e.button || !e.isPrimary || d?.on) return;
+    d = { id: e.pointerId, x: e.clientX, y: e.clientY, pts: [] };
+  });
+  host.addEventListener('pointermove', e => {
+    if (!d || e.pointerId !== d.id || d.over) return;
+    if (!d.on) {
+      const x = Math.abs(e.clientX - d.x), y = Math.abs(e.clientY - d.y);
+      if (Math.max(x, y) < 9) return;
+      if (x > y || !start(e)) { d = null; return; }
+    }
+    d.now = e.clientY;
+    d.pts.push([performance.now(), e.clientY]);
+    if (d.pts.length > 12) d.pts.shift();
+    if (!d.raf) d.raf = requestAnimationFrame(step);
+  });
+  const up = e => {
+    if (!d || e.pointerId !== d.id || d.over) return;
+    if (!d.on) { d = null; return; }
+    last = performance.now();
+    d.over = true;
+    cancelAnimationFrame(d.raf); d.raf = 0;
+    if (d.now === undefined) d.now = d.y;
+    step();
+    const dy = d.now - d.y, recent = d.pts.filter(p => last - p[0] < 90), a = recent[0], b = recent[recent.length - 1];
+    let speed = a && b[0] > a[0] ? (b[1] - a[1]) / (b[0] - a[0]) : 0;
+    const p0 = d.p, me = d;
+    if (p0 < 1 && p0 < .35 && Math.abs(speed) < .35) {           // only a nudge: back to today
+      d = null;
+      _rptRun(260, t => { const k = 1 - _rptEase.io(t); me.m.set(p0 * k, dy * k, me.top - dy * k); }, () => { me.m.end(false); if (_rptWhole === me.w) closeRpTrail(true); });
+      return;
+    }
+    // Let go: finish opening and glide on, like any scroll. A touch stops it.
+    let off = 0, was = performance.now(), raf = 0;
+    const halt = () => {
+      cancelAnimationFrame(raf); clearTimeout(guard);
+      me.w.sc.removeEventListener('pointerdown', halt);
+      if (_rptRun.finish === halt) _rptRun.finish = null;
+      if (d !== me) return;
+      if (me.m && !me.ended) draw(1, dy + off);
+      d = null;
+    };
+    const guard = setTimeout(halt, 4000);
+    _rptRun.finish = halt;
+    me.w.sc.addEventListener('pointerdown', halt);
+    raf = requestAnimationFrame(function go() {
+      const now = performance.now(), dt = Math.min(40, now - was);
+      was = now;
+      speed *= Math.exp(-dt / 325);
+      off += speed * dt;
+      const y = me.top - dy - off;
+      draw(Math.min(1, me.p + dt / 260), dy + off);
+      if (me.p >= 1 && (Math.abs(speed) < .02 || y !== me.w.clampTop(y))) halt(); else raf = requestAnimationFrame(go);
+    });
+  };
+  host.addEventListener('pointerup', up);
+  host.addEventListener('pointercancel', up);
+  host.addEventListener('click', e => { if (performance.now() - last < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
+}
+// Draw the whole trail in its view, standing where the guide is.
+function _rptDrawWhole(id) {
+  _rptRun.finish?.();
   const plan = id ? _rpNormalizePlan(rpGetPlan(id)) : rpActivePlan(), v = document.getElementById('rpTrailView');
-  if (!plan || !v) return;
+  if (!plan || !v) return null;
   closeRpPlanView();
   const st = _rpPlanStatus(plan), days = _rptDays(plan, st);
-  if (!days.length) return;
+  if (!days.length) return null;
   const { how, stones } = _rptChunks(plan, st, days), cur = _rptCur(stones), mixed = _rptMixed(plan);
   v.classList.remove('hidden');
   v.classList.toggle('is-night', _rptNight());
-  v.innerHTML = `<div class="rpt-scroll"><div class="rpt-ground"></div><div class="rpt-front"></div></div>
+  v.innerHTML = `<div class="rpt-scroll"><div class="rpt-ground"></div><div class="rpt-front"></div><div class="rpt-walker"></div></div>
     <div class="rpt-veil"></div>
     <header class="rpt-top"><button class="rpt-round" type="button" onclick="closeRpTrail()" aria-label="Back"><span class="material-symbols-outlined">arrow_back</span></button>
       <div class="rpt-title${(plan.name || "").length > 19 ? " long" : ""}"><strong>${_rpEsc(plan.name || "Reading plan")}</strong><small>${st.read.toLocaleString()} of ${st.total.toLocaleString()} ${_rpUnit(plan)} read</small></div>
@@ -660,6 +845,7 @@ function openRpTrail(id) {
   const go = y => sc.scrollTo({ top: clampTop(y), behavior: _rptStill() ? 'auto' : 'smooth' });
   rail.querySelectorAll('button').forEach((b, ri) => { b.onclick = () => go(spans[ri].bottom - H * .78); });
   hereBtn.onclick = () => go(home);
+  const veilAt = () => Math.min(1, Math.max(0, (sc.scrollTop - 40) / 180));
   let on = -1, raf = 0;
   const sync = () => {
     raf = 0;
@@ -669,32 +855,85 @@ function openRpTrail(id) {
     if (r < 0) r = mid < spans[spans.length - 1].top ? spans.length - 1 : 0;
     if (r !== on) { on = r; rail.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === r)); }
     hereBtn.classList.toggle('off', Math.abs(y - home) < H * .3);
-    veil.style.opacity = Math.min(1, Math.max(0, (y - 40) / 180));
+    if (!v.classList.contains('is-morph')) veil.style.opacity = veilAt();
   };
   sc.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(sync); }, { passive: true });
   sc.scrollTop = home;
   sync();
-  front.append(actor);
-  _rptWhole = { id: plan.id };
-  v.classList.remove('is-out');
-  v.classList.add('is-in');
+  v.querySelector('.rpt-walker').append(actor);
+  v.classList.remove('is-in', 'is-out', 'is-morph');
+  return _rptWhole = { id: plan.id, v, sc, W, H, u, g, home, actor, clampTop, sync, veil: veilAt, after: _rptWhole?.after };
 }
-function closeRpTrail(now) {
-  const v = document.getElementById('rpTrailView');
-  _rptWhole = null;
-  if (!v || v.classList.contains('hidden')) return;
-  const end = () => { if (_rptWhole) return; v.classList.add('hidden'); v.classList.remove('is-in', 'is-out'); v.innerHTML = ''; };
-  if (now || _rptStill()) { end(); return; }
-  v.classList.add('is-out');
-  setTimeout(end, 260);
+/* ---------- the trail above a quiz (bible-quiz.js) ----------
+   A short piece of the same road through the land you read in: a stone for each
+   question and the summit after the last. go() stands or walks the guide to a
+   stone; right answers turn their stone blue. */
+function rptQuizStrip(code, n, W) {
+  const node = document.createElement('div'), u = Math.min(1.25, W / 393), land = _rptLandOf(code);
+  node.className = 'rpt rpt-strip';
+  node.classList.toggle('is-night', _rptNight());
+  node.setAttribute('aria-hidden', 'true');
+  node.innerHTML = `<div class="rpt-ground"><div class="rpt-move"></div></div><div class="rpt-front"><div class="rpt-move"></div></div><div class="rpt-actors"><div class="rpt-move"><div class="rpt-actor" data-pose="cheer">${_rptGuideHtml(76 * u)}</div></div></div>`;
+  const moves = [...node.querySelectorAll('.rpt-move')], [ground, front] = moves, actor = node.querySelector('.rpt-actor'), fig = actor.lastElementChild;
+  moves.forEach(e => { e.style.width = `${W}px`; });
+  const trail = new RptTrail(ground, front, Array.from({ length: n }, (_, i) => ({ land, leg: 0, code, title: `Question ${i + 1}` })), 0, { width: W, unit: u, stone: 50, big: 1.12, lead: 2, tall: true, left: 0, right: W, label: () => null });
+  const goal = trail.at(n), flag = document.createElement('canvas');
+  flag.className = 'rpt-flag';
+  flag.style.cssText = `left:${goal.x + 2 * u}px;top:${goal.y - 88 * u}px;width:${80 * u}px;height:${94 * u}px`;
+  front.append(flag); _rptWave(flag);
+  const spot = i => i >= n ? { x: goal.x - 24 * u, y: goal.y + 10 * u } : trail.at(i);
+  const H = () => node.clientHeight || 230, camOf = i => H() - (i >= n ? 58 : 66) * u - spot(i).y;
+  const place = (x, y, lift, flip, pose, cam) => {
+    actor.style.transform = `translate3d(${x}px,${y + 4 * u}px,0)`;
+    actor.dataset.pose = pose;
+    fig.style.transform = `translate3d(0,${-lift}px,0) scaleX(${flip ? -1 : 1})`;
+    moves.forEach(e => { e.style.transform = `translate3d(0,${cam}px,0)`; });
+  };
+  let at = null, raf = 0;
+  const marks = answers => {
+    for (let i = 0; i < n; i++) {
+      const e = trail.stopEl(i), a = answers?.[i];
+      if (!e) continue;
+      e.classList.toggle('is-done', a === true); e.classList.toggle('is-now', i === at && a !== true); e.classList.toggle('is-todo', a !== true && i !== at); e.classList.toggle('is-miss', a === false);
+    }
+  };
+  const rest = () => { cancelAnimationFrame(raf); raf = 0; const p = spot(at); place(p.x, p.y, 0, false, 'cheer', camOf(at)); };
+  return {
+    node, n,
+    go(to, answers) {
+      const from = at;
+      if (from === to) { marks(answers); if (!raf) requestAnimationFrame(() => { if (!raf) rest(); }); return; }
+      at = to;
+      const c = camOf(to), c0 = from === null ? c : camOf(from), h = H();
+      trail.show(Math.min(-c, -c0) - 80, Math.max(-c, -c0) + h + 80);
+      trail.setCur(to);
+      marks(answers);
+      if (from === null) requestAnimationFrame(() => { if (!raf) rest(); });    // once it's on the page
+      if (from === null || to < from || _rptStill()) { rest(); return; }
+      const walk = _rptWalk(trail.L, trail.L.pos[from].y, trail.L.pos[to].y), len = walk[walk.length - 1].d, z = trail.z, end = spot(to), tail = walk[walk.length - 1], hops = to >= n ? 4 : 2, ms = hops * 330;
+      let t0 = 0;
+      const step = now => {
+        t0 = t0 || now;
+        const t = Math.min(1, (now - t0 - 120) / ms);
+        if (t >= 1 || !node.isConnected) { rest(); return; }
+        raf = requestAnimationFrame(step);
+        if (t < 0) { place(spot(from).x, spot(from).y, 0, false, 'crouch', c0); return; }
+        const k = t * hops, f = k % 1, fly = _rptSeg(f, .15, .85), way = (Math.floor(k) + _rptEase.io(fly)) / hops, g = _rptAlong(walk, len * way);
+        place(g.x * z + (end.x - tail.x * z) * way, g.y * z + (end.y - tail.y * z) * way, Math.sin(fly * Math.PI) * 26 * u, end.x < spot(from).x, f < .15 ? 'crouch' : f < .85 ? 'jump' : 'land', c0 + (c - c0) * _rptEase.io(t));
+      };
+      raf = requestAnimationFrame(step);
+    },
+    cheer() { if (!_rptStill() && !raf) fig.animate?.([0, -15, 0, -8, 0].map(y => ({ transform: `translate3d(0,${y}px,0)` })), { duration: 700, easing: 'ease-in-out' }); }
+  };
 }
+
 // The screen changed size or turned: draw what's showing again.
 let _rptSizeTimer = 0;
 function _rptResized() {
   clearTimeout(_rptSizeTimer);
   _rptSizeTimer = setTimeout(() => {
     if (!document.getElementById('readingPlanPage')?.classList.contains('active')) return;
-    if (_rptWhole) openRpTrail(_rptWhole.id);
+    if (_rptWhole) openRpTrail(_rptWhole.id, true);
     if (_rpTodayShowing()) rpRenderToday();
   }, 180);
 }

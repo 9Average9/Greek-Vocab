@@ -208,7 +208,7 @@ button.hb-chip { cursor: pointer; }
    The page keeps its own layout while it grows out of (or folds back into) the
    Home card, then the picture settles, the title and sections rise in one after
    another, and the Home button springs in. */
-#habitsPage.screen.active:is(.app-screen-expanding, .app-screen-collapsing) { display: flex !important; flex-direction: column; }
+#habitsPage.screen:is(.app-screen-expanding, .app-screen-collapsing, .app-screen-underlay) { display: flex !important; flex-direction: column; }
 @keyframes hbRise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 @keyframes hbHeroSettle { from { opacity: 1; transform: scale(1.08); } to { opacity: 1; transform: none; } }
 @keyframes hbHomeIn {

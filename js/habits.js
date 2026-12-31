@@ -1311,6 +1311,13 @@ async function deleteHabitFromWizard() {
   _showStudyToast("Habit deleted");
 }
 
+// A habit day was just completed: a reading plan's habit carries on along its
+// trail; any other gets the quiz offer here if it was Bible reading.
+function _habitDone(habit, dateKey, note, again) {
+  if (!again && rpHabitDone(habit.id, dateKey)) return;
+  window.BibleQuiz?.maybeOfferHabitQuiz?.({ habitId: habit.id, habitName: habit.name, dateKey, note });
+}
+
 async function toggleHabitToday(habitId, status) {
   const uid = window.Auth?.getCurrentUser()?.uid;
   if (!uid) return;
@@ -1320,7 +1327,7 @@ async function toggleHabitToday(habitId, status) {
   try {
     const habit = _habitItems.find(h => h.id === habitId);
     const beforeMilestones = new Set(habit?.awardedMilestones || []);
-    const existingComment = habit?.entries?.[_habitTodayKey()]?.comment || "";
+    const existingComment = habit?.entries?.[_habitTodayKey()]?.comment || (status === "success" ? rpHabitNote(habitId, _habitTodayKey()) : "");
     const ok = await window.Habits?.setEntry?.(uid, habitId, {
       date: _habitTodayKey(),
       status,
@@ -1341,13 +1348,9 @@ async function toggleHabitToday(habitId, status) {
         addXP(milestone.xp, `${habit.name}: ${milestone.label}`, true);
         await window.Habits?.awardMilestone?.(uid, habitId, milestone.key);
       }
-      // Completed with a Bible reference in today's note → offer a knowledge check.
-      window.BibleQuiz?.maybeOfferHabitQuiz?.({
-        habitId, habitName: habit.name, dateKey: _habitTodayKey(), note: existingComment
-      });
-      // A Reading Plan habit: completing it here counts as reading the day.
-      if (typeof _rpOnHabitCompleted === 'function') _rpOnHabitCompleted(habitId, _habitTodayKey());
+      _habitDone(habit, _habitTodayKey(), existingComment);
     }
+    if (ok && status === "open") rpHabitReopened(habitId, _habitTodayKey());
   } finally {
     _habitEntryInProgress.delete(lockKey);
   }
@@ -1377,7 +1380,7 @@ async function catchUpHabitYesterday(habitId) {
   if (!uid) return;
   const yesterday = _habitShiftDateKey(_habitTodayKey(), -1);
   const habit = _habitItems.find(h => h.id === habitId);
-  const existingComment = habit?.entries?.[yesterday]?.comment || "";
+  const existingComment = habit?.entries?.[yesterday]?.comment || rpHabitNote(habitId, yesterday);
   const ok = await window.Habits?.setEntry?.(uid, habitId, {
     date: yesterday,
     status: "success",
@@ -1386,14 +1389,7 @@ async function catchUpHabitYesterday(habitId) {
   });
   if (!ok) { alert("Could not catch up that habit."); return; }
   _showStudyToast("Yesterday marked complete");
-  if (typeof _rpOnHabitCompleted === 'function') _rpOnHabitCompleted(habitId, yesterday);
-  // Catching up a Bible-reading habit still offers the knowledge check, so no
-  // completion path silently skips the quiz prompt.
-  if (habit) {
-    window.BibleQuiz?.maybeOfferHabitQuiz?.({
-      habitId, habitName: habit.name, dateKey: yesterday, note: existingComment
-    });
-  }
+  if (habit) _habitDone(habit, yesterday, existingComment);
 }
 
 function selectHabitNoteStatus(status) {
@@ -1477,16 +1473,13 @@ async function saveHabitNote() {
       await window.Habits?.awardMilestone?.(uid, _habitNoteHabitId, milestone.key);
     }
   }
-  // Covers both orders — note added after completing, or completed via this
-  // modal with the reference already in the note. Even without a note, a
-  // Bible-reading habit name triggers an ask-modal. Dedupes per habit per day.
-  if (status === "success" && habit) {
-    window.BibleQuiz?.maybeOfferHabitQuiz?.({
-      habitId: _habitNoteHabitId, habitName: habit.name, dateKey: _habitNoteDate, note: comment
-    });
-  }
+  const doneDate = _habitNoteDate;
   closeHabitNoteModal();
   _showStudyToast("Habit day updated");
+  // Covers both orders: a note added after completing, or completed here with
+  // the passage already in the note. The quiz offer dedupes per habit per day.
+  if (status === "success" && habit) _habitDone(habit, doneDate, comment, previous.status === "success");
+  else if (status === "open" && previous.status === "success") rpHabitReopened(habit?.id, doneDate);
 }
 
 function openHabitNotesHistory(habitId) {

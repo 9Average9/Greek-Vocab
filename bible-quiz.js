@@ -159,6 +159,14 @@
   /* ───────── Page shell ───────── */
   let page = null;
   let launcherEl = null; // the tile the quiz grew out of (Home or All Tools)
+  // A quiz taken right after a reading wears the reading trail's look: the land
+  // you read in, a stone per question and the guide walking from one to the next.
+  let trail = false;
+  function setTrail(on) {
+    trail = !!on;
+    if (!on) walk = null;
+    page.classList.toggle('bq-trail', trail);
+  }
   function buildShell() {
     if (page) return;
     page = el('section', { class: 'bq-hidden', id: 'bibleQuizPage' });
@@ -182,6 +190,7 @@
   window.openBibleQuiz = function (launcher) {
     buildShell();
     launcherEl = launcher || null;
+    if (!genInFlight && !quiz) setTrail(false);
     const grow = () => { if (typeof _appOverlayExpand === 'function') _appOverlayExpand(page, launcher); };
     // Already mid-flight in this context (feature was just hidden, not closed)
     // — re-reveal whatever's on screen instead of resetting to home.
@@ -206,13 +215,16 @@
     if (!page) return;
     // Fold back into a tile you can see (the one it opened from, or its Home tile).
     const rect = typeof _appToolCloseRect === 'function' ? _appToolCloseRect('bibleQuizPage', launcherEl) : null;
-    if (rect && _appOverlayCollapse(page, rect, () => { page.classList.remove('bq-open'); page.classList.add('bq-hidden'); })) {
-      if (typeof window.showBottomNav === 'function') window.showBottomNav();
-      return;
-    }
+    const onPlan = document.getElementById('readingPlanPage')?.classList.contains('active'); // it has no bottom bar
+    const gone = () => {
+      page.classList.remove('bq-open');
+      page.classList.add('bq-hidden');
+      if (onPlan && typeof _rpRefreshSurfaces === 'function') _rpRefreshSurfaces(); // the guide may still have to walk
+    };
+    if (!onPlan && typeof window.showBottomNav === 'function') window.showBottomNav();
+    if (rect && _appOverlayCollapse(page, rect, gone)) return;
     page.classList.remove('bq-open');
-    setTimeout(() => page && page.classList.add('bq-hidden'), 280);
-    if (typeof window.showBottomNav === 'function') window.showBottomNav();
+    setTimeout(gone, 280);
   }
 
   // The quiz's own Home button: close the quiz and land on the app's Home.
@@ -230,14 +242,36 @@
     if (view === 'home') closeFeature();
     else if (view === 'builder' || view === 'archive') renderHome();
     else if (view === 'quiz') {
-      if (confirm('Leave this quiz? Your progress will be lost.')) { clearActive(); renderHome(); }
-    } else renderHome();
+      if (confirm('Leave this quiz? Your progress will be lost.')) { clearActive(); if (trail) leaveTrail(); else renderHome(); }
+    } else if (trail) { genToken++; clearActive(); leaveTrail(); }
+    else renderHome();
   }
 
+  function leaveTrail() { quiz = null; closeFeature(); }
+
+  /* The strip of trail above the quiz stays the same element from question to
+     question, so the guide can walk along it. */
+  let walk = null;
+  function walkStrip(ref, n, at, answers) {
+    if (!walk || walk.ref !== ref || walk.n !== n) {
+      const name = String(ref || '').trim().toLowerCase().replace(/^psalm\b/, 'psalms');
+      const book = RP_BOOKS.filter(b => name.startsWith(b.name.toLowerCase())).sort((a, b) => b.name.length - a.name.length)[0];
+      walk = Object.assign(rptQuizStrip(book ? book.code : 'MAT', n, page.clientWidth || window.innerWidth), { ref });
+    }
+    walk.go(at, answers);
+    return walk.node;
+  }
+  // The strip for whatever is showing: loading, a question or the results.
+  function walkNow() {
+    const ref = quiz && view !== 'loading' && view !== 'error' ? quiz.reference0 || quiz.reference : form.reference;
+    if (view === 'loading' || view === 'error' || !quiz) return walkStrip(ref, form.numQuestions, 0);
+    return walkStrip(ref, quiz.expectedTotal, view === 'results' ? quiz.expectedTotal : qIndex, walkAnswers());
+  }
+  function walkAnswers() { return quiz.questions.map(q => q.userAnswer == null ? null : q.userAnswer === q.answerIndex); }
   /* ───────── Top bar ───────── */
   function topbar(opts) {
     // opts: { left:{icon,onclick,label}, title, sub, right:{icon,onclick,label} }
-    return el('div', { class: 'bq-topbar tool-top' }, [
+    return el('div', { class: 'bq-topbar' + (trail ? '' : ' tool-top') }, [
       opts.left
         ? el('button', { class: 'bq-iconbtn', onclick: opts.left.onclick, 'aria-label': opts.left.label || 'Back' }, [icon(opts.left.icon)])
         : el('span'),
@@ -252,7 +286,9 @@
   }
 
   function mount(topbarNode, scrollKids, footerNode) {
+    if (view === 'home' || view === 'builder' || view === 'archive') setTrail(false);
     page.innerHTML = '';
+    if (trail) page.appendChild(walkNow());
     page.appendChild(topbarNode);
     const scroll = el('div', { class: 'bq-scroll' }, scrollKids);
     page.appendChild(scroll);
@@ -692,7 +728,7 @@
   // tab — resumes exactly where the user was.
   function serializeActive(phase) {
     if (phase === 'generating') {
-      return { phase: 'generating', payload: activePayload, savedAt: Date.now() };
+      return { phase: 'generating', payload: activePayload, trail, savedAt: Date.now() };
     }
     if (!quiz) return null;
     return {
@@ -701,7 +737,7 @@
       qIndex: qIndex,
       quiz: {
         title: quiz.title, reference: quiz.reference, difficulty: quiz.difficulty,
-        focus: quiz.focus || [], tricky: !!quiz.tricky,
+        focus: quiz.focus || [], tricky: !!quiz.tricky, trail, reference0: quiz.reference0,
         expectedTotal: quiz.expectedTotal, loading: !!quiz.loading,
         questions: quiz.questions
       }
@@ -721,6 +757,8 @@
   function resumeActive(a) {
     if (a.phase === 'playing' && a.quiz && Array.isArray(a.quiz.questions) && a.quiz.questions.length) {
       quiz = a.quiz;
+      form = form || defaultForm();
+      setTrail(quiz.trail);
       quiz.questions = quiz.questions.map(q => Object.assign({ userAnswer: null, selected: null, hintShown: false, saved: false }, q));
       qIndex = Math.min(a.qIndex || 0, Math.max(0, (quiz.expectedTotal || quiz.questions.length) - 1));
       renderQuiz(false);
@@ -738,6 +776,8 @@
     if (a.phase === 'generating' && a.payload && a.payload.base) {
       form = form || defaultForm();
       form.reference = a.payload.base.reference;
+      if (a.trail) form.numQuestions = a.payload.total || form.numQuestions;
+      setTrail(a.trail);
       runGeneration(a.payload.base, a.payload.total || form.numQuestions || 10);
       return true;
     }
@@ -764,6 +804,18 @@
 
   function renderLoading() {
     view = 'loading';
+    if (trail) {
+      mount(topbar({ left: { icon: 'close', onclick: back, label: 'Close' }, title: '' }), [
+        el('div', { class: 'bq-walk-wait' }, [
+          el('span', { class: 'rpt-kick', text: 'One moment' }),
+          el('h2', { text: 'Writing your questions' }),
+          el('p', { text: 'From ' + (form.reference || 'your reading') + '.' }),
+          el('div', { class: 'bq-dots' }, [el('span'), el('span'), el('span')])
+        ])
+      ]);
+      walk.node.classList.add('is-waiting');
+      return;
+    }
     page.innerHTML = '';
     page.appendChild(topbar({ title: 'Building your quiz', sub: form.reference }));
     page.appendChild(el('div', { class: 'bq-loading' }, [
@@ -782,11 +834,11 @@
         el('h1', { text: 'Hmm.' }),
         el('div', { class: 'bq-error-box' }, [icon('info'), el('span', { text: msg })])
       ]),
-      el('button', { class: 'bq-cta', style: { marginTop: '20px' }, onclick: renderBuilder }, [icon('refresh'), 'Try again'])
+      el('button', { class: 'bq-cta', style: { marginTop: '20px' }, onclick: trail ? startGeneration : renderBuilder }, [icon('refresh'), 'Try again'])
     ];
     mount(topbar({
-      left: { icon: 'arrow_back', onclick: renderBuilder, label: 'Back' },
-      title: 'New Quiz'
+      left: trail ? { icon: 'close', onclick: back, label: 'Close' } : { icon: 'arrow_back', onclick: renderBuilder, label: 'Back' },
+      title: trail ? '' : 'New Quiz'
     }), kids);
   }
 
@@ -800,6 +852,8 @@
     quiz = {
       title: data.title || data.reference,
       reference: data.reference,
+      reference0: trail ? form.reference : '',
+      trail,
       difficulty: data.difficulty || form.difficulty,
       focus: data.focus || [],
       tricky: !!data.tricky,
@@ -866,12 +920,14 @@
     const nextBtn = el('button', { class: 'bq-next', onclick: onFooterTap }, []);
     const footer = el('div', { class: 'bq-footer' }, [nextBtn]);
 
-    const scroll = mount(topbar({
+    const lead = trail ? el('div', { class: 'bq-walk-count rpt-kick', text: `Question ${qIndex + 1} of ${total}` }) : progress;
+    const scroll = mount(topbar(trail ? { left: { icon: 'close', onclick: () => back(), label: 'Close' }, title: '' } : {
       left: { icon: 'home', onclick: () => back(), label: 'Home' },
       title: 'Bible Quiz',
       sub: quiz.reference,
       right: { icon: 'folder', onclick: leaveToArchive, label: 'Past quizzes' }
-    }), actions ? [progress, qcard, actions] : [progress, qcard], footer);
+    }), actions ? [lead, qcard, actions] : [lead, qcard], footer);
+    if (trail) walk.node.classList.remove('is-waiting');
 
     // Restore state when revisiting or re-rendering mid-question.
     if (q) {
@@ -959,6 +1015,7 @@
     gradeOptions(scroll._optionsWrap, q);
     appendReveal(scroll._extras, q);
     syncFooterBtn(scroll._nextBtn);
+    if (trail) { walkNow(); if (q.userAnswer === q.answerIndex) walk.cheer(); }
     saveActive('playing'); // persist the graded answer
   }
 
@@ -1123,10 +1180,11 @@
     ];
 
     const footer = el('div', { class: 'bq-footer' }, [
-      el('button', { class: 'bq-next', onclick: newQuiz }, [icon('add'), 'New Quiz'])
+      trail ? el('button', { class: 'bq-next', onclick: leaveTrail }, [icon('check'), document.getElementById('readingPlanPage')?.classList.contains('active') ? 'Back to the trail' : 'Done'])
+        : el('button', { class: 'bq-next', onclick: newQuiz }, [icon('add'), 'New Quiz'])
     ]);
 
-    mount(topbar({
+    mount(topbar(trail ? { left: { icon: 'close', onclick: leaveTrail, label: 'Close' }, title: '' } : {
       left: { icon: 'home', onclick: renderHome, label: 'Home' },
       title: 'Results',
       sub: record.reference,
@@ -1236,8 +1294,8 @@
      QUIZ AFTER READING HABIT
      The habits code calls window.BibleQuiz.maybeOfferHabitQuiz() whenever a
      habit day is completed with a note. If the feature toggle is on and the
-     note contains one or more Bible references, a sleek theme-matching modal
-     offers a knowledge check that jumps straight into quiz generation.
+     note contains one or more Bible references, a card in the reading trail's
+     look offers a quiz that jumps straight into quiz generation.
      ══════════════════════════════════════════════════════════════════════ */
 
   // In-memory throttle for the no-reference ask-modal (per habit+day). Resets
@@ -1304,7 +1362,7 @@
   const BQ_ANY_BOOK_RE = new RegExp('\\b(?:([123])\\s*)?(' + BQ_BOOKS.join('|') + ')\\b\\.?', 'i');
 
   // First Bible book mentioned in the text (chapter not required) — used to
-  // prefill the ask-modal, e.g. habit "Proverbs" prefills "Proverbs ".
+  // prefill the ask card, e.g. habit "Proverbs" prefills "Proverbs ".
   function bibleBookInName(name) {
     const m = BQ_ANY_BOOK_RE.exec(name || '');
     if (!m) return '';
@@ -1328,6 +1386,7 @@
 
   function startHabitQuiz(refs, opts) {
     opts = opts || {};
+    const card = habitModal && habitModal.firstElementChild, inReader = document.getElementById('rhemaModal')?.classList.contains('open');
     // Offered at the end of a Reading Plan day inside Rhēma: the quiz page sits
     // under the reader, so step out of the reader first.
     try {
@@ -1342,9 +1401,15 @@
     // Carry the difficulty the user picked in the prompt straight into the quiz.
     const diff = opts.difficulty || store.settings.habitQuizDifficulty || 'balanced';
     form.difficulty = DIFFICULTIES.some(d => d.id === diff) ? diff : 'balanced';
+    quiz = null;
+    setTrail(true);
+    // It grows out of the offer and later folds back into today's card.
+    launcherEl = document.getElementById('rpTodayCard');
     page.classList.remove('bq-hidden');
-    requestAnimationFrame(() => page.classList.add('bq-open'));
     startGeneration();
+    if (!inReader && card && typeof _appOverlayExpand === 'function') _appOverlayExpand(page, card);
+    requestAnimationFrame(() => page.classList.add('bq-open'));
+    closeHabitModal(true);
   }
 
   /* Shared "how do you want it?" controls for both habit prompts — a compact
@@ -1368,7 +1433,7 @@
       } }, [el('strong', { text: d.name })])
     ));
 
-    // Questions — stepper (3–15), same look as the ask-modal's original.
+    // Questions — stepper (3–15), same look as the ask card's original.
     const countVal = el('b', { text: String(st.habitQuizCount) });
     const minus = el('button', { class: 'bq-mini-btn', type: 'button', text: '−', 'aria-label': 'Fewer questions' });
     const plus = el('button', { class: 'bq-mini-btn', type: 'button', text: '+', 'aria-label': 'More questions' });
@@ -1393,79 +1458,77 @@
     return { node, getCount: () => st.habitQuizCount, getDifficulty: () => difficulty };
   }
 
+  /* The offer after a reading: a card that slides up where today's card sits.
+     The usual settings are one line; "Change" opens the choices. When we don't
+     know the passage (a Bible habit with no reference) it asks for it. */
   let habitModal = null;
-  function closeHabitModal() {
+  function closeHabitModal(quizOpens) {
     if (!habitModal) return;
     const node = habitModal;
     habitModal = null;
     node.classList.remove('bq-hm-show');
-    setTimeout(() => node.remove(), reduceMotion() ? 0 : 260);
+    // Today's card comes back as this one leaves (behind the quiz, at once).
+    setTimeout(() => document.body.classList.remove('bq-offer-on'), quizOpens === true ? 480 : 90);
+    setTimeout(() => node.remove(), reduceMotion() ? 0 : 420);
   }
-
-  function showHabitQuizModal(refs, habitName) {
+  function showHabitOffer(o) {
     if (habitModal) return;
-    const opts = buildHabitOptions(store.settings);
-    const card = el('div', { class: 'bq-hm-card', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Knowledge check' }, [
-      el('div', { class: 'bq-hm-badge' }, [icon('auto_awesome')]),
-      el('div', { class: 'bq-hm-kicker' }, [icon('check_circle'), habitName ? habitName + ' complete' : 'Reading complete']),
-      el('h3', { text: 'Ready for a quick knowledge check?' }),
-      el('p', {}, [
-        'Lock in what you just read with a check on ',
-        el('strong', { text: refs }),
-        '. Choose how you want it:'
-      ]),
-      opts.node,
-      el('button', { class: 'bq-hm-go', onclick: () => { const c = opts.getCount(), d = opts.getDifficulty(); closeHabitModal(); startHabitQuiz(refs, { count: c, difficulty: d }); } }, [icon('bolt'), 'Take Knowledge Check']),
-      el('button', { class: 'bq-hm-skip', onclick: closeHabitModal }, ['Not now'])
-    ]);
-    card.addEventListener('click', e => e.stopPropagation());
-    habitModal = el('div', { class: 'bq-hm-overlay', onclick: closeHabitModal }, [card]);
-    document.body.appendChild(habitModal);
-    requestAnimationFrame(() => habitModal && habitModal.classList.add('bq-hm-show'));
-  }
-
-  // Fallback modal when we know it's a Bible-reading habit but don't know the
-  // passage: asks for the reference (prefilled with any book found in the
-  // habit name) and the number of questions, then generates.
-  function showHabitAskModal(prefillBook, habitName) {
-    if (habitModal) return;
-    const input = el('input', {
-      class: 'bq-hm-input', type: 'text',
-      placeholder: 'e.g. John 3; Romans 8:1–17',
-      value: prefillBook ? prefillBook + ' ' : ''
+    const st = store.settings, opts = buildHabitOptions(st), long = (o.refs || '').length > 26;
+    const plan = document.getElementById('readingPlanPage');
+    const onTrail = !!(plan && plan.classList.contains('active') && plan.dataset.view === 'today' && !document.getElementById('rhemaModal')?.classList.contains('open'));
+    const sum = el('span', { class: 'bq-hm-sum' });
+    const say = () => { sum.textContent = `${opts.getCount()} questions · ${(DIFFICULTIES.find(d => d.id === opts.getDifficulty()) || DIFFICULTIES[1]).name}`; };
+    say();
+    opts.node.addEventListener('click', say);
+    const more = el('div', { class: 'bq-hm-more' }, [el('div', {}, [opts.node])]);
+    more.inert = true;
+    const change = el('button', { class: 'bq-hm-change', type: 'button', 'aria-expanded': 'false', onclick: () => {
+      const open = more.classList.toggle('bq-open');
+      more.inert = !open;
+      change.setAttribute('aria-expanded', String(open));
+      change.firstChild.textContent = open ? 'Close' : 'Change';
+    } }, [el('span', { text: 'Change' }), icon('expand_more')]);
+    const input = o.refs ? null : el('input', {
+      class: 'bq-hm-input', type: 'text', placeholder: 'What did you read? Like John 3', 'aria-label': 'What did you read?',
+      autocapitalize: 'words', enterkeyhint: 'go', value: o.book ? o.book + ' ' : ''
     });
-    const opts = buildHabitOptions(store.settings);
     const go = () => {
-      const ref = input.value.trim();
+      const ref = o.refs || input.value.trim();
       if (!ref) {
         input.classList.add('bq-hm-shake');
         setTimeout(() => input.classList.remove('bq-hm-shake'), 400);
         input.focus();
         return;
       }
-      const c = opts.getCount(), d = opts.getDifficulty();
-      closeHabitModal();
-      startHabitQuiz(ref, { count: c, difficulty: d });
+      startHabitQuiz(ref, { count: opts.getCount(), difficulty: opts.getDifficulty() });
     };
-    input.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
-    const card = el('div', { class: 'bq-hm-card', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Knowledge check' }, [
-      el('div', { class: 'bq-hm-badge' }, [icon('auto_awesome')]),
-      el('div', { class: 'bq-hm-kicker' }, [icon('check_circle'), habitName ? habitName + ' complete' : 'Reading complete']),
-      el('h3', { text: 'Quick knowledge check on what you read?' }),
-      el('p', { text: 'Tell me the passage and how you want it — I’ll build the test.' }),
+    if (input) input.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+    const title = !o.refs ? 'Take a quick quiz?' : long ? 'Quick quiz on what you read?' : `Quick quiz on ${o.refs}?`;
+    const card = el('div', { class: 'bq-hm-card', role: 'dialog', 'aria-modal': 'true', 'aria-label': title }, [
+      onTrail ? null : el('img', { class: 'bq-hm-guide', src: _rptSrc('guide-cheer'), alt: '' }),
+      el('span', { class: 'rpt-kick', text: o.kicker }),
+      el('h3', { text: title }),
+      long ? el('p', { text: o.refs.replace(/;/g, ',') }) : null,
       input,
-      opts.node,
-      el('button', { class: 'bq-hm-go', onclick: go }, [icon('bolt'), 'Take Knowledge Check']),
-      el('button', { class: 'bq-hm-skip', onclick: closeHabitModal }, ['Not now'])
+      el('div', { class: 'bq-hm-line' }, [sum, change]),
+      more,
+      el('div', { class: 'bq-hm-btns' }, [
+        el('button', { class: 'bq-hm-skip', type: 'button', onclick: closeHabitModal, text: 'Not now' }),
+        el('button', { class: 'bq-hm-go', type: 'button', onclick: go }, [icon('quiz'), 'Start quiz'])
+      ])
     ]);
-    card.addEventListener('click', e => e.stopPropagation());
-    habitModal = el('div', { class: 'bq-hm-overlay', onclick: closeHabitModal }, [card]);
-    document.body.appendChild(habitModal);
-    requestAnimationFrame(() => {
-      if (!habitModal) return;
-      habitModal.classList.add('bq-hm-show');
-      setTimeout(() => { try { input.focus(); } catch (e) {} }, 380);
-    });
+    const wrap = habitModal = el('div', { class: 'bq-hm-overlay' + (onTrail ? ' bq-on-trail' : ''), onclick: e => { if (e.target === wrap) closeHabitModal(); } }, [card]);
+    // Typing the passage: stay above the keyboard.
+    const vv = window.visualViewport;
+    if (input && vv) {
+      const lift = () => { if (!wrap.isConnected) { vv.removeEventListener('resize', lift); return; } card.style.marginBottom = document.activeElement === input ? `${Math.max(0, wrap.getBoundingClientRect().bottom - vv.height - vv.offsetTop)}px` : ''; };
+      vv.addEventListener('resize', lift);
+      input.addEventListener('blur', () => setTimeout(lift, 50));
+    }
+    if (onTrail) document.body.classList.add('bq-offer-on');
+    document.body.appendChild(wrap);
+    void wrap.offsetWidth;
+    wrap.classList.add('bq-hm-show');
   }
 
   window.BibleQuiz = {
@@ -1474,6 +1537,8 @@
       return !!store.settings.habitQuiz;
     },
     // opts: { habitId, habitName, dateKey, note } — returns true if a check was offered.
+    // A reading plan passes exactly what was read as `refs` (with its own `kicker`
+    // line) and `now` when the guide has already finished walking.
     maybeOfferHabitQuiz(opts) {
       opts = opts || {};
       store = loadStore();
@@ -1481,7 +1546,7 @@
       const name = opts.habitName || '';
       // A reference in the note ALWAYS wins; failing that, a full reference in
       // the habit name itself (e.g. a habit called "Read John 3").
-      let refs = extractReferences(opts.note);
+      let refs = opts.refs || extractReferences(opts.note);
       if (!refs) refs = extractReferences(name);
       // No reference anywhere — but a clearly Bible-reading habit still gets
       // an ask-modal so the user can type what they read.
@@ -1514,10 +1579,8 @@
         _lastAskAt[key] = now;
       }
       // Small delay so the habit UI (check animation, milestone toast) lands first.
-      setTimeout(() => {
-        if (refs) showHabitQuizModal(refs, name);
-        else showHabitAskModal(bibleBookInName(opts.note || '') || bibleBookInName(name), name);
-      }, 700);
+      const show = () => showHabitOffer({ refs, book: refs ? '' : bibleBookInName(opts.note || '') || bibleBookInName(name), kicker: opts.kicker || (name ? name + ' done' : 'Reading done') });
+      if (opts.now) show(); else setTimeout(show, 700);
       return true;
     }
   };
