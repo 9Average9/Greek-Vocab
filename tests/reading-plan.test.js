@@ -21,7 +21,7 @@ function load(today) {
     Date: D, console, setTimeout: () => 0, clearTimeout() {}, requestAnimationFrame() {},
     localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } },
     document: { getElementById: () => null, querySelector: () => null, querySelectorAll: () => [] },
-    confirm: () => true, _habitItems: [], _habitFriendCache: {}, friendsList: [], _guestMode: false, _rhemaChapter: '1', _rhemaVisibleBlocks: () => [], _showStudyToast: m => { c.toast = m; }
+    confirm: () => true, _habitItems: [], _habitFriendCache: {}, friendsList: [], _guestMode: false, _rhemaChapter: '1', _rhemaVisibleBlocks: () => [], _showStudyToast: m => { c.toast = m; }, tfShareSoon() {}, tfToday() {}
   };
   c.window = c;
   c.clear = () => { for (const k in store) delete store[k]; };

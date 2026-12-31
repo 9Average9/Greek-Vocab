@@ -322,6 +322,7 @@ async function deleteAccount(password) {
 
   await cleanupAccountSocialData(uid, userData);
 
+  await deleteDoc(doc(db, "users", uid, "friendTrail", "me")).catch(() => {});
   await Promise.all([
     deleteDoc(doc(db, "users", uid)).catch(() => {}),
     deleteDoc(doc(db, "xp_board", uid)).catch(() => {}),
@@ -783,6 +784,21 @@ async function frGetUser(uid) {
   } catch { return null; }
 }
 
+// Where someone is in their reading plans, for their friends' trails
+// (js/trail-friends.js). null: nothing shared; undefined: couldn't ask.
+async function frGetTrail(uid) {
+  try {
+    const snap = await getDoc(doc(db, "users", uid, "friendTrail", "me"));
+    return snap.exists() ? snap.data() : null;
+  } catch (e) { return e?.code === "permission-denied" ? null : undefined; }
+}
+async function frSaveTrail(uid, data) {
+  try {
+    await setDoc(doc(db, "users", uid, "friendTrail", "me"), { ...data, updatedAtMs: Date.now() });
+    return true;
+  } catch (e) { console.warn("frSaveTrail:", e); return false; }
+}
+
 // True ONLY when the user document is confirmed absent (account deleted).
 // Network/permission errors return null, so callers can never mistake a flaky
 // connection for a deleted account when deciding to prune references.
@@ -865,7 +881,9 @@ window.Friends = {
   cancelRequest:  frCancelRequest,
   acceptRequest:  frAcceptRequest,
   declineRequest: frDeclineRequest,
-  removeFriend:   frRemoveFriend
+  removeFriend:   frRemoveFriend,
+  getTrail:       frGetTrail,
+  saveTrail:      frSaveTrail
 };
 
 // ── FCM ───────────────────────────────────────────────────────────────────────
@@ -2553,7 +2571,8 @@ window.FCM = {
   saveReminder:      fcmSaveReminder,
   disableReminder:   fcmDisableReminder,
   sendEncouragement: fcmSendEncouragement,
-  listenForeground:  fcmListenForeground
+  listenForeground:  fcmListenForeground,
+  sendPushNotification: fcmSendPushNotification
 };
 
 // ── Habit Reminder Slots ─────────────────────────────────────────────────────

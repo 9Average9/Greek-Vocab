@@ -41,22 +41,50 @@ function setProfileColor(color) {
   saveProfileData();
   syncUserData();
   updateProfileUI();
+  _pcSync();
 }
 
-function _updateColorDots() {
-  const color = (profileData.color || "#4f8cff").toLowerCase();
-  const presets = ["#4f8cff","#22c55e","#8b5cf6","#d6a700","#ef4444","#f97316","#ec4899"];
-  const isPreset = presets.includes(color);
-
-  document.querySelectorAll(".color-dot[data-color]").forEach(dot => {
-    dot.classList.toggle("active", dot.dataset.color.toLowerCase() === color);
-  });
-
-  const customDot = document.getElementById("customColorDot");
-  if (customDot) {
-    customDot.classList.toggle("active", !isPreset);
-    customDot.style.outlineColor = !isPreset ? color : "transparent";
-  }
+// The profile color sheet: your guide wears the color as you try it on. A tap,
+// or letting go of a slider, saves it.
+const PC_COLORS = [["#ef4444", "Red"], ["#f97316", "Orange"], ["#d4a93a", "Gold"], ["#22c55e", "Green"], ["#14b8a6", "Teal"], ["#4f8cff", "Blue"], ["#2b3f8f", "Navy"], ["#8b5cf6", "Purple"], ["#ec4899", "Pink"], ["#861434", "Wine"], ["#8a5a3c", "Brown"], ["#39404d", "Charcoal"]];
+let _pcNow = "";
+function _pcHsl(hex) { const [h, s, l] = _robeHsl(guideHex(hex)); return [Math.round(h * 360), Math.round(s * 100), Math.round(l * 100)]; }
+function _pcHex(h, s, l) {
+  s /= 100; l /= 100;
+  const f = n => { const k = (n + h / 30) % 12; return Math.round((l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1))) * 255).toString(16).padStart(2, "0"); };
+  return `#${f(0)}${f(8)}${f(4)}`;
+}
+function _pcDraw() {
+  const grid = document.getElementById("pcGrid");
+  if (!grid) return;
+  if (!grid.children.length) grid.innerHTML = PC_COLORS.map(([c, n]) => `<button type="button" data-c="${c}" style="--c:${c}" onclick="setProfileColor('${c}')" aria-label="${n}"><i><span class="material-symbols-outlined">check</span></i></button>`).join("");
+  document.getElementById("pcName").textContent = (profileData.displayName || "You").split(/\s+/)[0];
+  _pcSync();
+}
+function _pcSync() {
+  const grid = document.getElementById("pcGrid");
+  if (!grid?.children.length) return;
+  const hex = guideColor(), [h, s, l] = _pcHsl(hex), hue = document.getElementById("pcHue"), shade = document.getElementById("pcShade");
+  [...grid.children].forEach(b => { const on = b.dataset.c === hex; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+  if (s > 6) hue.value = h;
+  shade.value = 100 - l;
+  _pcWear(hex);
+}
+function _pcWear(hex) {
+  const sheet = document.getElementById("youSheetColor");
+  sheet.style.setProperty("--c", hex);
+  sheet.style.setProperty("--ink", _tfInk(hex));
+  sheet.style.setProperty("--hue", document.getElementById("pcHue").value);
+  _pcNow = hex;
+  if (_pcWear.busy) return;                                      // one coat at a time; the last color wins
+  _pcWear.busy = true;
+  const go = () => { const c = _pcNow; guideRobePaint(document.getElementById("pcGuide"), "trail-cheer", c).catch(() => {}).then(() => { if (_pcNow !== c) requestAnimationFrame(go); else _pcWear.busy = false; }); };
+  go();
+}
+function pcSlide(save) {
+  const s = _pcHsl(_pcNow)[1], hex = _pcHex(+document.getElementById("pcHue").value, Math.max(62, Math.min(90, s)), 100 - document.getElementById("pcShade").value);
+  document.querySelectorAll("#pcGrid .on").forEach(b => b.classList.remove("on"));
+  if (save) setProfileColor(hex); else _pcWear(hex);
 }
 
 function saveProfileData() {
@@ -133,7 +161,7 @@ function updateProfileUI() {
   }
 
   document.documentElement.style.setProperty("--profile-color", profileData.color);
-  _updateColorDots();
+  guideRobeRefresh();                                            // the guide's robe matches (js/guide-robe.js)
 
   const fill = document.getElementById("xpFill");
   if (fill) {
@@ -234,6 +262,8 @@ let _youSheet = '';
 function openYouSheet(name) {
   const sh = document.getElementById('youSheet' + name);
   if (!sh) return;
+  if (name === 'Color') _pcDraw();
+  if (name === 'Account') _tfSyncSwitch();
   if (_youSheet && _youSheet !== name) document.getElementById('youSheet' + _youSheet)?.setAttribute('hidden', '');
   _youSheet = name;
   youRefresh();

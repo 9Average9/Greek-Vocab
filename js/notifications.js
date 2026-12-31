@@ -224,6 +224,9 @@ function _inboxView(n) {
         actions: [{ label: 'See habits', act: 'habits' }] };
       return { icon: 'volunteer_activism', tone: 'habit', text: `${name} cheered you on for ${q(n.habitName || 'your habit')}`,
         actions: [{ label: 'See habits', act: 'habits' }] };
+    case 'trailCheer':
+      return { icon: 'hiking', tone: 'habit', text: `${name} cheered you on from the trail${n.planName ? ` in ${q(n.planName)}` : ''}!`,
+        actions: [{ label: 'See the trail', act: 'trail' }] };
     case 'encouragement':
       return { icon: 'favorite', tone: 'friend', text: `${name} is encouraging you to keep studying`,
         actions: [{ label: n.sentBack ? 'Sent back ✓' : 'Encourage back', act: 'encourage-back', primary: !n.sentBack, done: !!n.sentBack }] };
@@ -467,6 +470,10 @@ async function _inboxOnClick(e) {
       closeNotifications();
       if (typeof openStudySandbox === 'function') openStudySandbox(n.studyId);
       return;
+    case 'trail':
+      closeNotifications();
+      openReadingPlanPage('today');
+      return;
     case 'habits':
       closeNotifications();
       showNavPage('habits');
@@ -679,6 +686,7 @@ const NOTIF_TESTS = [
     { id: 'habitCheer', type: 'habitEncouragement', icon: 'celebration', label: 'Cheer', sample: 'Is cheering you on for completing “Bible reading”', extra: () => ({ habitId: 'test-habit', habitName: 'Bible reading', reason: 'completed' }) },
     { id: 'habitEncourage', type: 'habitEncouragement', icon: 'volunteer_activism', label: 'Keep going', sample: 'Is encouraging you to keep going with “Bible reading”', extra: () => ({ habitId: 'test-habit', habitName: 'Bible reading', reason: 'encourage' }) },
     { id: 'habitAccountabilityAdded', icon: 'group', label: 'Accountability partner', sample: 'Added you as an accountability partner for “Bible reading”', extra: () => ({ habitId: 'test-habit', habitName: 'Bible reading' }) },
+    { id: 'trailCheer', icon: 'hiking', label: 'Cheer on the trail', sample: 'Cheered you on from the trail!', extra: () => ({ planName: 'Bible in a Year' }) },
     { id: 'habitSkipped', icon: 'bedtime', label: 'Planned rest', sample: 'Inbox only, no push', extra: () => ({ habitId: 'test-habit', habitName: 'Bible reading', date: _notifTestDay() }) },
   ]},
   { group: 'Studies', items: [

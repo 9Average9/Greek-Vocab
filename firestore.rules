@@ -39,6 +39,16 @@ service cloud.firestore {
       }
 
       // Rhema verse highlights/notes — private to the owner.
+      // Where they are in their plans, shown on their friends' trails. Empty
+      // when they keep themselves hidden.
+      match /friendTrail/{docId} {
+        allow read: if request.auth != null
+          && (request.auth.uid == uid
+              || request.auth.uid in get(/databases/$(database)/documents/users/$(uid)).data.friends);
+        allow create, update, delete: if request.auth != null
+          && request.auth.uid == uid;
+      }
+
       match /readingPlans/{planId} {
         allow read, create, update, delete: if request.auth != null
           && request.auth.uid == uid;

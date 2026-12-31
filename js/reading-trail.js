@@ -520,11 +520,11 @@ function rptRenderScene(host, plan, st) {
   const a = -camOf(cur), b = -camOf(from);
   trail.show(Math.min(a, b) - 60, Math.max(a, b) + H + 60);
   rest(from);
-  const scene = _rptScene = { id: plan.id, sig, host, trail, stop: null, done: Promise.resolve(),
+  const scene = _rptScene = { id: plan.id, sig, host, trail, front, cur, from, stop: null, done: Promise.resolve(),
     guide: () => ({ x: spot(cur).x + ox, y: spot(cur).y + camOf(cur), cam: camOf(cur), ox, k: width / W, moves: [ground, front, actors] }) };
   // Bring it in once the pictures it needs are ready, not piece by piece.
   const need = ['summit', 'clouds', 'stone', 'gold', 'done', 'guide-cheer', ...new Set(trail.L.tiles.filter((t, i) => trail.on.has(i)).map(t => t.land))];
-  const ready = Promise.race([Promise.allSettled(need.map(_rptImg)), new Promise(r => setTimeout(r, 2500))]).then(() => host.classList.add('is-in'));
+  const ready = Promise.race([Promise.allSettled([...need.map(_rptImg), guideRobe('trail-cheer', guideColor())]), new Promise(r => setTimeout(r, 2500))]).then(() => host.classList.add('is-in'));
   // Have the next land ready before the road gets there (and offline).
   const ahead = days.slice(cur).find(d => d.land !== days[Math.min(cur, days.length - 1)].land);
   if (ahead) ready.then(() => { new Image().src = _rptSrc(ahead.land); });
@@ -660,7 +660,7 @@ function _rptMorph(w) {
   if (!s || s.id !== w.id || !s.host.isConnected || !card || !_rpTodayShowing()) return null;
   const { v, sc, W, H, g, u } = w, a = s.guide(), c = W / 2;
   const land = [sc.querySelector('.rpt-ground'), sc.querySelector('.rpt-front')], rail = v.querySelector('.rpt-rail'), veil = v.querySelector('.rpt-veil');
-  const fade = [v.querySelector('.rpt-top'), rail, v.querySelector('.rpt-here')];
+  const fade = [v.querySelector('.rpt-top'), rail, v.querySelector('.rpt-here'), v.querySelector('.tf-row')].filter(Boolean);
   s.trail.show(-a.cam - H * .4, -a.cam + H * 1.4);
   v.classList.remove('is-in', 'is-out');
   v.classList.add('is-morph');
@@ -864,7 +864,9 @@ function _rptDrawWhole(id) {
   sync();
   v.querySelector('.rpt-walker').append(actor);
   v.classList.remove('is-in', 'is-out', 'is-morph');
-  return _rptWhole = { id: plan.id, v, sc, W, H, u, g, home, actor, clampTop, sync, veil: veilAt, after: _rptWhole?.after };
+  _rptWhole = { id: plan.id, v, sc, W, H, u, g, home, actor, trail, clampTop, sync, veil: veilAt, after: _rptWhole?.after };
+  tfWhole();                                                     // friends on the trail (js/trail-friends.js)
+  return _rptWhole;
 }
 /* ---------- the trail above a quiz (bible-quiz.js) ----------
    A short piece of the same road through the land you read in: a stone for each
@@ -901,7 +903,7 @@ function rptQuizStrip(code, n, W) {
   };
   const rest = () => { cancelAnimationFrame(raf); raf = 0; const p = spot(at); place(p.x, p.y, 0, false, 'cheer', camOf(at)); };
   return {
-    node, n,
+    node, n, trail, front,
     go(to, answers) {
       const from = at;
       if (from === to) { marks(answers); if (!raf) requestAnimationFrame(() => { if (!raf) rest(); }); return; }

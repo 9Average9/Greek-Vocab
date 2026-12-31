@@ -436,6 +436,8 @@ let profileData = JSON.parse(localStorage.getItem("profileData")) || {
   greekExperience: "new"
 };
 
+guideRobeStart();                                                // the guide wears your color (js/guide-robe.js)
+
 // Assign an escalating military-style medal icon to each rank tier so the badge
 // visibly "levels up" as XP climbs (3 ranks per icon, capped at the top icon).
 (function _assignRankIcons() {
@@ -538,7 +540,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.743";
+const APP_VERSION = "3.0.744";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -562,6 +564,12 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.744 — Read the Bible with your friends</div>
+<ul>
+<li>Friends are on your reading trail now. Each one stands as far up your trail as they are through their own Bible reading. Tap a friend to see what they’re reading and cheer them on.</li>
+<li>Your guide wears your profile color, all over the app. Pick any color you like: You, then Color.</li>
+<li>Only friends can see you, and you can stay hidden: You, then Account.</li>
+</ul>
 <div class="un-version-label">v3.0.743 — Trails follow your habit days</div>
 <ul>
 <li>Is your Bible reading habit only for certain days, like Mon, Wed and Fri? Its trail now has readings on just those days and still finishes on time. Days off never count as behind.</li>
@@ -4016,6 +4024,7 @@ window.__onAuthStateReady = async (user) => {
     _rhemaStartMarksSync();
     // And their reading plans, so they follow them to any device.
     try { _rpStartCloudSync(); } catch (e) { console.warn(e); }
+    try { trailTourWait(); } catch (e) { console.warn(e); }   // the guide's trail news, once
     // Signing in with the reader open: switch its study tools on right away.
     if (document.getElementById('rhemaModal')?.classList.contains('open')) _rhemaAttachHomeStudy();
 
