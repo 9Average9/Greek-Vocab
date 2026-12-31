@@ -538,7 +538,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.738";
+const APP_VERSION = "3.0.739";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -562,6 +562,10 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.739 — Reading plan fills the screen</div>
+<ul>
+<li>Fixed the bar at the bottom of the reading plan on iPhone. The trail now fills the whole screen.</li>
+</ul>
 <div class="un-version-label">v3.0.738 — Your reading plan is a trail</div>
 <ul>
 <li><b>Reading plans have a whole new look.</b> Each day is a stone on a painted trail. Finish your reading and the guide hops to the next one.</li>
@@ -3872,6 +3876,17 @@ let deferredInstallPrompt = null;
   const vv = window.visualViewport;
   const root = document.documentElement;
   if (!vv || !root) return;
+  // An installed iPhone app can be told the page is shorter than the screen (by
+  // the height of the clock area), so a full-height page leaves a bare strip at
+  // the bottom. --screen-h holds the real height while that is so.
+  function fullScreen() {
+    const short = screen.height - window.innerHeight;
+    const cut = root.classList.contains("ios-standalone") && window.innerWidth === screen.width && short > 0 && short <= 80;
+    if (cut) root.style.setProperty("--screen-h", screen.height + "px");
+    else root.style.removeProperty("--screen-h");
+    return cut ? screen.height : window.innerHeight;
+  }
+  window._fullScreenHeight = fullScreen;
   let raf = 0;
   function apply() {
     raf = 0;
@@ -3892,10 +3907,12 @@ let deferredInstallPrompt = null;
       root.style.removeProperty("--app-vh");
     }
     root.classList.toggle("kb-open", kbOpen);
+    fullScreen();
   }
   const schedule = () => { if (!raf) raf = requestAnimationFrame(apply); };
   vv.addEventListener("resize", schedule);
   vv.addEventListener("scroll", schedule);
+  window.addEventListener("resize", schedule);
   // A blur usually means the keyboard is dismissing — recompute shortly after
   // so the page grows back cleanly with no lingering short height.
   document.addEventListener("focusout", () => setTimeout(schedule, 60), true);

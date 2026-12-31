@@ -402,7 +402,7 @@ function _appAnimateActiveWithPrevious(previous, enterClass, duration = 420) {
 function _appSetExpandOrigin(el, rect) {
   if (!el || !rect) return;
   const vw = window.innerWidth || document.documentElement.clientWidth || rect.right;
-  const vh = window.innerHeight || document.documentElement.clientHeight || rect.bottom;
+  const vh = (el.id === 'readingPlanPage' && window._fullScreenHeight?.()) || window.innerHeight || document.documentElement.clientHeight || rect.bottom;
   el.style.setProperty('--exp-t', Math.max(0, Math.round(rect.top)) + 'px');
   el.style.setProperty('--exp-r', Math.max(0, Math.round(vw - rect.right)) + 'px');
   el.style.setProperty('--exp-b', Math.max(0, Math.round(vh - rect.bottom)) + 'px');

@@ -92,6 +92,7 @@ function _rpFreshState() {
 function openReadingPlanPage(tab) {
   setNavActive('reading-plan');
   hideBottomNav();
+  window._fullScreenHeight?.();
   showScreen('readingPlanPage');
   hideBottomNav();
   if (!_rpState) _rpState = _rpFreshState();

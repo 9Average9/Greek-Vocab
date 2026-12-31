@@ -95,3 +95,35 @@ test('the trail pictures stay small', () => {
   assert.ok(files.every(f => size(f) < 260 * 1024), 'no picture over 260 KB');
   assert.ok(files.reduce((n, f) => n + size(f), 0) < 1.8 * 1024 * 1024, 'under 1.8 MB together');
 });
+
+// iPhone, installed app: iOS reports the page 62px shorter than the screen.
+test('every reading plan screen reaches the bottom of an iPhone that reports a short page', async () => {
+  const env = await setup();
+  try {
+    const { page, errors } = await openApp(env, {
+      viewport: { width: 440, height: 894 }, storage: { iosTopFillTest: '1' },
+      beforeGoto: ctx => ctx.addInitScript(() => {
+        Object.defineProperty(screen, 'height', { get: () => window.__screenH || 956 });
+        Object.defineProperty(screen, 'width', { get: () => 440 });
+      })
+    });
+    const bottom = sel => page.evaluate(s => Math.round(document.querySelector(s).getBoundingClientRect().bottom), sel);
+    await start(page, { scope: 'nt', timeframe: 'm3' });
+    for (const tab of ['today', 'new', 'saved']) {
+      await page.evaluate(t => setReadingPlanTab(t), tab);
+      assert.equal(await bottom('#readingPlanPage'), 956, tab);
+      assert.equal(await bottom(tab === 'today' ? '#rptScene' : '.rp-scroll'), 956, tab);
+    }
+    await page.evaluate(() => { setReadingPlanTab('today'); openRpTrail(); });
+    await page.waitForTimeout(500);
+    assert.equal(await bottom('.rpt-scroll'), 956, 'whole trail');
+    await page.evaluate(() => { closeRpTrail(true); rpViewPlan(rpActivePlan().id); });
+    assert.equal(await bottom('#rpViewOverlay'), 956, 'schedule');
+    await page.evaluate(() => { closeRpPlanView(); openRpBookPicker(); });
+    assert.equal(await bottom('#rpBookPickerOverlay'), 956, 'book picker');
+    // Told the right height, it goes back to the page's own.
+    await page.evaluate(() => { window.__screenH = 894; window.dispatchEvent(new Event('resize')); });
+    await page.waitForFunction(() => Math.round(document.getElementById('readingPlanPage').getBoundingClientRect().bottom) === 894);
+    assert.deepEqual(errors, []);
+  } finally { await env.close(); }
+});
