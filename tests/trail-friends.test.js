@@ -120,21 +120,21 @@ test('friends on one stone hang out in different poses, one asleep', async () =>
   await ctx.close();
 });
 
-test('nothing is shared before the news, only the summary after, and hiding empties it', async () => {
+test('friends see you by default, only the summary, and hiding empties it', async () => {
   const { page, ctx, errors } = await openApp(env, { storage: { tf_none: '1' } });
   await friends(page, [], null);
   await page.evaluate(() => { localStorage.removeItem('trailTourSeenV2'); _tfMine = null; });
+  assert.ok(await page.evaluate(() => document.getElementById('tfShareToggle').checked && !tfHidden()), 'on without being asked');
   await plan(page, 30);
-  await page.evaluate(() => tfShare());
-  assert.strictEqual(await page.evaluate(() => window.__saved.length), 0);
   const r = await page.evaluate(async () => {
-    localStorage.setItem('trailTourSeenV2', '1');
     await tfShare(); await tfShare();
     const one = window.__saved.slice();
     await tfSetHidden(true);
     const hid = window.__saved[window.__saved.length - 1];
     await tfSetHidden(false);
-    return { one, hid, back: window.__saved[window.__saved.length - 1] };
+    const back = window.__saved[window.__saved.length - 1];
+    await tfSetHidden(false);                                      // already so: nothing left waiting
+    return { one, hid, back, wait: localStorage.getItem('tf_hide_waiting_v1') };
   });
   assert.strictEqual(r.one.length, 1, 'saved once, not again unchanged');
   const p = r.one[0].plans[0];
@@ -143,6 +143,7 @@ test('nothing is shared before the news, only the summary after, and hiding empt
   assert.match(p.now, /Mark 3/); assert.match(p.next, /Mark/); assert.strictEqual(p.streak, 1);
   assert.deepStrictEqual(r.hid, { hidden: true, plans: [] });
   assert.strictEqual(r.back.plans.length, 1);
+  assert.strictEqual(r.wait, null);
   assert.deepStrictEqual(errors, []);
   await ctx.close();
 });
@@ -261,7 +262,7 @@ test('skipping the news goes to the one question', async () => {
   await page.click('.tt-skip');
   await page.waitForFunction(() => /read the Bible together this year/.test(document.querySelector('.tt-card').textContent));
   await page.click('.tt-go');
-  await page.waitForFunction(() => /Add a friend/.test(document.querySelector('.tt-card').textContent) && window.__saved.length === 1);
+  await page.waitForFunction(() => /Add a friend/.test(document.querySelector('.tt-card').textContent) && window.__saved.length === 1 && !tfHidden());
   assert.strictEqual(await page.evaluate(() => window.__saved[0].plans.length), 1);
   assert.deepStrictEqual(errors, []);
   await ctx.close();

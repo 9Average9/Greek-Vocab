@@ -1,8 +1,8 @@
 /* The guide's trail news: a one-time show when friends come to the trail, and
    an invitation to read the Bible together this year. He shows off his robe in
    your color, walks a stretch of Bible reading trail, a friend hops in, you
-   cheer them, and you choose whether friends see you. Nobody is shown to
-   friends before answering that. It plays on a small practice trail of its own,
+   cheer them, and he tells you friends can see you too (it's on for everyone),
+   with a button to stay hidden. It plays on a small practice trail of its own,
    so nothing in it touches your plan and no cheer is really sent.
    Uses js/reading-trail.js, js/trail-friends.js and js/guide-robe.js. */
 
@@ -112,8 +112,9 @@ async function _ttStep(n) {
   } else if (n === 5) _ttFriendCard();
   else if (n === 6) {
     if (!t.road) _ttLand();
+    if (t.road.at < 3) t.road.go(3);
     t.el.querySelector(".tt-one")?.classList.remove("is-calling");
-    _ttSay(`${_ttHead("Let’s read the Bible together this year", "Seeing you on the trail can encourage a friend to keep reading. Only your friends see this:")}<ul class="tt-list"><li><span class="material-symbols-outlined">hiking</span>How far along your reading is</li><li><span class="material-symbols-outlined">menu_book</span>What you’re reading and what’s next</li><li><span class="material-symbols-outlined">local_fire_department</span>Your streak</li></ul>
+    _ttSay(`${_ttHead("Let’s read the Bible together this year", "Friends can see you on their trails, and that can encourage them to keep reading. Only your friends see this:")}<ul class="tt-list"><li><span class="material-symbols-outlined">hiking</span>How far along your reading is</li><li><span class="material-symbols-outlined">menu_book</span>What you’re reading and what’s next</li><li><span class="material-symbols-outlined">local_fire_department</span>Your streak</li></ul>
       <button type="button" class="tt-go" onclick="ttShow(true)">Count me in!</button><button type="button" class="tt-no" onclick="ttShow(false)">Keep me hidden</button><small>Change it anytime: You, then Account.</small>`);
   }
 }

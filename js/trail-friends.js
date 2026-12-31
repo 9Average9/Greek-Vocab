@@ -61,11 +61,10 @@ async function tfShare() {
   if (!uid || window.RHEMA_MV_SLOT || !window.Friends?.saveTrail) return false;
   const mine = await _tfAskMine(uid);
   if (!mine) return false;
-  if (mine === "new" && !trailTourSeen()) return true;           // nobody is shown before the guide has told them (js/trail-tour.js)
   tfNewsSync();
   const data = tfShareData(), key = uid + JSON.stringify(data), sent = _tfRead(TF_SENT_KEY);
-  if (sent === key) return true;
-  if (!data.plans.length && !data.hidden && !String(sent || "").startsWith(uid)) return true;    // nothing to show yet
+  // On for everyone unless they hide: already sent, or nothing to show yet.
+  if (sent === key || (mine === "new" && !data.plans.length && !data.hidden && !String(sent || "").startsWith(uid))) { localStorage.removeItem(TF_WAIT_KEY); return true; }
   const ok = await window.Friends.saveTrail(uid, data);
   if (ok) { _tfWrite(TF_SENT_KEY, key); localStorage.removeItem(TF_WAIT_KEY); }
   return !!ok;
