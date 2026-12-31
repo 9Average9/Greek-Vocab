@@ -538,7 +538,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.737";
+const APP_VERSION = "3.0.738";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -562,6 +562,13 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.738 — Your reading plan is a trail</div>
+<ul>
+<li><b>Reading plans have a whole new look.</b> Each day is a stone on a painted trail. Finish your reading and the guide hops to the next one.</li>
+<li>The trail passes through a land for each part of the Bible in your plan, from the desert of the Law to the island of Patmos, then up to the summit.</li>
+<li>Tap Whole trail to see your plan from start to finish. Tap any stone to see its day.</li>
+<li>Setting up a plan now takes 3 short steps. Your current plans, dates and streaks are kept.</li>
+</ul>
 <div class="un-version-label">v3.0.737 — Reading plans split by verses</div>
 <ul>
 <li><b>Short plans now end on your date.</b> If there are fewer chapters than days, your plan splits them by verses, like Galatians 5:1–18 one day and 5:19–6:10 the next.</li><li>The reader opens at your first verse, and the Mark done button sits right after your last one.</li><li>Rather read whole chapters and finish early? Pick that on the plan form.</li><li>Already started a plan? Open Edit to switch it. Your place is kept.</li>
@@ -5145,6 +5152,7 @@ let _rhemaBVEnglish = (() => { try { return localStorage.getItem('rhemaOccEnglis
 
 window.addEventListener('load', () => { setTimeout(_initDesktopNav, 900); });
 window.addEventListener('resize', () => { if (_mv) { _mvFit(_mv.active); _mvLayoutTabs(); } });
+window.addEventListener('resize', _rptResized);
 
 // Highlights and notes are shared by the main Rhēma and every Multi-view
 // window: when another of them saves, reload them here so nothing is lost.

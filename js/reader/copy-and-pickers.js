@@ -146,6 +146,7 @@ function _syncRhemaChapterUi() {
 
 function closeRhema(keepSandbox = false) {
   if (typeof _rpSession !== 'undefined' && _rpSession) { _rpSession = null; try { _rpSyncReader(); } catch {} }
+  setTimeout(_rpRefreshSurfaces, 80); // a reading plan underneath catches up
   rhemaNapSleep();
   rhemaForgetReturn();
   // Guests have nowhere to close the reader to — it is the whole app for them.

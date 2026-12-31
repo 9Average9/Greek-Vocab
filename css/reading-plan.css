@@ -12,55 +12,12 @@
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--secondary-color) 9%, transparent), transparent 250px);
 }
-.rp-topbar {
-  flex: 0 0 auto;
-  display: grid;
-  grid-template-columns: 46px minmax(0,1fr) 46px;
-  align-items: center;
-  gap: 10px;
-  padding: calc(env(safe-area-inset-top, 0px) + 22px) 16px 12px;
-  background: var(--primary-light);
-}
-.rp-icon-btn {
-  width: 46px; height: 46px;
-  display: grid; place-items: center;
-  border-radius: 14px;
-  border: 1px solid var(--border-color);
-  background: var(--card-color);
-  color: var(--secondary-color);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.rp-icon-btn:active { transform: scale(0.94); }
-.rp-icon-ghost { border: 0; background: transparent; opacity: 0.5; pointer-events: none; }
-.rp-title-stack { text-align: center; min-width: 0; }
-.rp-title-stack .rp-kicker {
-  display: block; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.06em;
-  text-transform: uppercase; color: var(--secondary-color); opacity: 0.85;
-}
-.rp-title-stack strong { display: block; font-size: 1.12rem; font-weight: 900; color: var(--font-color); }
-
-.rp-tabs {
-  flex: 0 0 auto;
-  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
-  padding: 4px 16px 10px;
-}
-.rp-tabs button {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  padding: 11px 8px; border-radius: 14px;
-  border: 1px solid var(--border-color);
-  background: var(--card-color); color: var(--muted-color);
-  font-weight: 800; font-size: 0.86rem; cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
 
 .rp-scroll {
   flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden;
   padding: 4px 16px calc(env(safe-area-inset-bottom, 0px) + 36px);
   -webkit-overflow-scrolling: touch;
 }
-
-.rp-welcome { color: var(--muted-color); font-size: 0.92rem; line-height: 1.45; margin: 6px 2px 16px; }
 .rp-muted { color: var(--muted-color); opacity: 0.85; }
 
 .rp-step { margin-bottom: 18px; }
@@ -68,13 +25,6 @@
   display: flex; align-items: center; gap: 8px;
   font-weight: 850; font-size: 0.98rem; color: var(--font-color);
   margin: 0 2px 10px;
-}
-.rp-step-num {
-  width: 22px; height: 22px; flex: 0 0 auto;
-  display: grid; place-items: center;
-  border-radius: 50%;
-  background: var(--secondary-color); color: var(--btn-text-color);
-  font-size: 0.72rem; font-weight: 900;
 }
 .rp-chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .rp-chip {
@@ -171,21 +121,13 @@ body.dark .rp-calc-good .material-symbols-outlined, :root[data-skin="chalkboard"
 .rp-btn:active { transform: scale(0.97); }
 .rp-btn-primary { background: var(--secondary-color); color: var(--btn-text-color); box-shadow: 0 10px 22px color-mix(in srgb, var(--secondary-color) 26%, transparent); }
 .rp-btn-primary:active { box-shadow: 0 4px 12px color-mix(in srgb, var(--secondary-color) 30%, transparent); }
-.rp-btn-ghost { background: var(--card-color); color: var(--secondary-color); border-color: var(--secondary-color); }
 
 /* ── Reading Plan: lively entrances to match the premium tools ──────────────── */
 .rp-view:not(.hidden) { animation: rpViewIn 0.32s cubic-bezier(.2, .82, .18, 1); }
 .rp-saved-card { transition: transform 0.14s cubic-bezier(.2, .82, .18, 1), box-shadow 0.2s ease; }
 .rp-saved-card:active { transform: scale(0.99); }
-.rp-tabs button {
-  transition: transform 0.14s cubic-bezier(.2, .82, .18, 1),
-              background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
-  -webkit-tap-highlight-color: transparent;
-}
-.rp-tabs button:active { transform: scale(0.97); }
-.rp-tabs button.active { animation: memPop 0.26s cubic-bezier(.2, .82, .18, 1); }
 @media (prefers-reduced-motion: reduce) {
-  .rp-view:not(.hidden), .rp-tabs button.active { animation: none !important; }
+.rp-view:not(.hidden) { animation: none !important; }
 }
 .rp-cancel-edit {
   display: block; margin: 14px auto 0; padding: 8px 16px;
@@ -338,7 +280,6 @@ body.dark .rp-view-sheet { background: #1f2937; }
 .rp-reminder-hint em { color: var(--font-color); font-style: italic; }
 body.dark .rp-picker-sheet { background: #1f2937; }
 body.dark .rp-book-sep { background: #1f2937; }
-.rp-tabs button.hidden { display: none; }
 .rp-badge-current { color: var(--secondary-color); background: color-mix(in srgb, var(--secondary-color) 12%, transparent); }
 .rp-saved-card.is-current { border-color: color-mix(in srgb, var(--secondary-color) 55%, var(--border-color)); }
 .rp-saved-progress { height: 6px; border-radius: 99px; margin: 8px 0 2px; overflow: hidden;
@@ -359,47 +300,6 @@ button.rp-view-row { width: 100%; text-align: left; background: transparent; bor
 .rp-view-go { margin-left: auto; color: var(--secondary-color); font-size: 28px !important; flex-shrink: 0; }
 
 /* Today tab */
-.rp-today-hero { display: flex; align-items: center; gap: 14px; margin: 6px 2px 14px; }
-.rp-today-ring { --p: 0; flex: 0 0 auto; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center;
-  background: conic-gradient(var(--secondary-color) calc(var(--p) * 1%), color-mix(in srgb, var(--secondary-color) 14%, var(--border-color)) 0); }
-.rp-today-ring span { width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--card-solid-color, #fff); font-weight: 900; font-size: 0.9rem; color: var(--secondary-color); }
-body.dark .rp-today-ring span { background: #1f2937; }
-.rp-today-title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.rp-today-title strong { font-size: 1.15rem; font-weight: 900; color: var(--font-color); line-height: 1.2; }
-.rp-today-title small { color: var(--muted-color); font-size: 0.8rem; line-height: 1.35; }
-.rp-today-card, .rp-behind, .rp-today-next {
-  padding: 16px; border-radius: 20px; margin-bottom: 12px;
-  border: 1.5px solid color-mix(in srgb, var(--secondary-color) 22%, var(--border-color));
-  background: linear-gradient(160deg, color-mix(in srgb, var(--secondary-color) 8%, var(--card-color)), var(--card-color) 70%);
-}
-.rp-today-label { display: block; font-size: 0.72rem; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: var(--secondary-color); margin-bottom: 8px; }
-.rp-today-parts { list-style: none; margin: 0 0 14px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.rp-today-parts li { display: flex; align-items: center; gap: 10px; font-size: 1.08rem; font-weight: 800; color: var(--font-color); }
-.rp-today-parts li .material-symbols-outlined { color: color-mix(in srgb, var(--secondary-color) 55%, var(--muted-color)); font-size: 22px; }
-.rp-today-parts li.done { color: var(--muted-color); text-decoration: line-through; text-decoration-thickness: 1.5px; }
-.rp-today-parts li.done .material-symbols-outlined, .rp-today-parts li.on .material-symbols-outlined { color: var(--secondary-color); }
-.rp-today-start { width: 100%; justify-content: center; min-height: 50px; }
-.rp-today-ok, .rp-today-done { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.rp-today-ok p, .rp-today-done p { margin: 0 0 6px; color: var(--muted-color); font-size: 0.9rem; line-height: 1.45; }
-.rp-today-ok strong, .rp-today-done strong { font-size: 1.05rem; color: var(--font-color); }
-.rp-behind { display: flex; gap: 12px; align-items: flex-start;
-  border-color: color-mix(in srgb, #f59e0b 45%, var(--border-color));
-  background: linear-gradient(160deg, color-mix(in srgb, #f59e0b 10%, var(--card-color)), var(--card-color) 70%); }
-.rp-behind strong { color: var(--font-color); font-size: 0.98rem; }
-.rp-behind p { margin: 3px 0 10px; color: var(--muted-color); font-size: 0.86rem; line-height: 1.45; }
-.rp-behind-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.rp-behind-actions .rp-btn { min-height: 44px; }
-.rp-today-next-row { display: flex; gap: 10px; padding: 8px 0; font-weight: 700; font-size: 0.9rem; color: var(--font-color);
-  border-top: 1px solid color-mix(in srgb, var(--border-color) 60%, transparent); }
-.rp-today-next-row:first-of-type { border-top: 0; }
-.rp-today-next-row span { flex: 0 0 92px; color: var(--muted-color); font-weight: 800; font-size: 0.76rem; text-transform: uppercase; padding-top: 2px; }
-.rp-today-habit { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 14px; margin-bottom: 10px; border-radius: 16px;
-  border: 1px dashed color-mix(in srgb, var(--secondary-color) 35%, var(--border-color)); background: transparent;
-  color: var(--muted-color); font: inherit; font-size: 0.85rem; line-height: 1.4; text-align: left; }
-.rp-today-habit-add { cursor: pointer; color: var(--secondary-color); font-weight: 800; }
-.rp-today-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 6px; border: 0; background: none;
-  color: var(--secondary-color); font: inherit; font-weight: 800; font-size: 0.9rem; cursor: pointer; }
 
 /* Guided reading in Rhēma: the plan bar … */
 .rp-reader-bar {
@@ -456,6 +356,5 @@ body.dark .rp-reader-bar { background: #1f2937; }
 .rp-actions-note { margin: 10px 4px 0; text-align: center; color: var(--muted-color); font-size: 0.82rem; line-height: 1.45; }
 .rp-btn.is-busy { opacity: 0.75; pointer-events: none; }
 .rp-spin { animation: rpSpin 0.9s linear infinite; }
-.rp-today-ok p.rp-today-read { color: var(--font-color); font-weight: 700; }
 html.is-dark .rp-chip.active { color: color-mix(in srgb, var(--secondary-color) 68%, #fff); }
 :root[data-skin="chalkboard"]:not(.is-dark) .rp-chip.active { background: color-mix(in srgb, var(--secondary-color) 14%, #2a453c) !important; }
