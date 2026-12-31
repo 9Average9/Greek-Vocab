@@ -540,7 +540,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.744";
+const APP_VERSION = "3.0.745";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -564,6 +564,10 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.745 — Something for New Year's Day</div>
+<ul>
+<li>Your guide has something to show you about your Bible reading. Open Rhēma on New Year's Day!</li>
+</ul>
 <div class="un-version-label">v3.0.744 — Read the Bible with your friends</div>
 <ul>
 <li>Friends are on your reading trail now. Each one stands as far up your trail as they are through their own Bible reading. Tap a friend to see what they’re reading and cheer them on.</li>

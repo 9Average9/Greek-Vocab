@@ -11,7 +11,7 @@ try { pw = require('playwright'); } catch { pw = require('playwright-core'); }
 const STUB = fs.readFileSync(path.join(__dirname, 'firebase-stub.js'), 'utf8') +
   '\nsetTimeout(() => window.__onAuthStateReady?.(user), 400);';
 
-const SEEN_FLAGS = ['appWelcomeCoachSeenV275', 'guideBigNewsV3627', 'rhemaCoachSeenV3537', 'hasSeenProfileFocus', 'guideReinstallV3647', 'glanceCoachSeenV1', 'trailTourSeenV1'];
+const SEEN_FLAGS = ['appWelcomeCoachSeenV275', 'guideBigNewsV3627', 'rhemaCoachSeenV3537', 'hasSeenProfileFocus', 'guideReinstallV3647', 'glanceCoachSeenV1', 'trailTourSeenV2'];
 
 // root: serve another checkout of the app (the dev tools compare two).
 async function setup(root) {
