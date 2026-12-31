@@ -27193,7 +27193,7 @@ body.memorization-active #bottomNav {
   /* When the soft keyboard is up, --app-vh holds the exact visible height so the
      page sits flush on top of the keyboard — no phantom background/safe-area bar
      peeking out beneath it. Clears back to 100dvh when the keyboard closes. */
-  height: var(--app-vh, 100dvh);
+  height: var(--app-vh, var(--screen-h, 100dvh));
   z-index: 1000;
   overflow: hidden;
   background: var(--primary-light) !important;

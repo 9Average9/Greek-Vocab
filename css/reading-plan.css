@@ -173,7 +173,7 @@ body.dark .rp-calc-good .material-symbols-outlined, :root[data-skin="chalkboard"
   display: flex; align-items: flex-end; justify-content: center;
   /* Size to the visible viewport so the bottom sheet (and its search field)
      sits above the soft keyboard instead of hiding behind it. */
-  height: var(--app-vh, 100dvh);
+  height: var(--app-vh, var(--screen-h, 100dvh));
 }
 .rp-picker-sheet {
   width: 100%; max-width: 560px;
@@ -181,7 +181,7 @@ body.dark .rp-calc-good .material-symbols-outlined, :root[data-skin="chalkboard"
   display: flex; flex-direction: column;
   background: var(--card-solid-color, #fff);
   border-radius: 22px 22px 0 0;
-  padding: 14px 16px calc(0px + 14px);
+  padding: 14px 16px calc(env(safe-area-inset-bottom, 0px) * .6 + 14px);
   box-shadow: 0 -16px 40px rgba(0,0,0,0.28);
   animation: rp-sheet-up 0.22s ease;
 }
@@ -358,3 +358,4 @@ body.dark .rp-reader-bar { background: #1f2937; }
 .rp-spin { animation: rpSpin 0.9s linear infinite; }
 html.is-dark .rp-chip.active { color: color-mix(in srgb, var(--secondary-color) 68%, #fff); }
 :root[data-skin="chalkboard"]:not(.is-dark) .rp-chip.active { background: color-mix(in srgb, var(--secondary-color) 14%, #2a453c) !important; }
+html.kb-open .rp-picker-sheet { padding-bottom: 14px; }
