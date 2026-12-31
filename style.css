@@ -27227,12 +27227,6 @@ body.reading-plan-active #studyTabBar { display: none !important; }
 body.reading-plan-active #statusBarBg {
   background: var(--primary-light) !important;
 }
-.rp-tabs button .material-symbols-outlined { font-size: 1.15rem; }
-.rp-tabs button.active {
-  background: var(--secondary-color); color: var(--btn-text-color);
-  border-color: var(--secondary-color);
-  box-shadow: 0 8px 18px color-mix(in srgb, var(--secondary-color) 24%, transparent);
-}
 .rp-view.hidden { display: none; }
 .rp-chip.active {
   background: color-mix(in srgb, var(--secondary-color) 14%, var(--card-color));
@@ -27265,7 +27259,6 @@ body.dark #readingPlanPage.screen.active,
 html.dark.reading-plan-active,
 body.dark.reading-plan-active,
 body.dark.reading-plan-active .app { background: #111827 !important; }
-body.dark .rp-topbar, body.dark.reading-plan-active .rp-topbar { background: #111827; }
 body.dark.reading-plan-active #statusBarBg { background: #111827 !important; }
 
 /* ── Rhema verse marks: highlights, note icons, action sheet, note editor ──── */
@@ -33548,10 +33541,6 @@ html.ios-standalone .ios-blur-panel {
 html.ios-standalone .ios-blur-panel.is-in { transform: translateX(0); }
 
 /* ── Reading Plan revamp: Today tab, progress, guided reading, home card ──── */
-.rp-tabs:has(#rpTabToday:not(.hidden)) { grid-template-columns: 1fr 1fr 1fr; }
-.rp-today-check, .rp-today-done > .material-symbols-outlined { font-size: 40px !important; color: var(--secondary-color); }
-.rp-behind > .material-symbols-outlined { color: #d97706; font-size: 26px; }
-.rp-today-habit .material-symbols-outlined { color: var(--secondary-color); }
 #rhemaModal.rhema-chrome-hidden .rp-reader-bar.show:not(.is-away) { transform: translate(-50%, 160%); opacity: 0; pointer-events: none; }
 #rhemaModal:has(#rhemaReturnBtn.show) .rp-reader-bar { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
 #rhemaModal:has(#rhemaVerseSheet.open) .rp-reader-bar,

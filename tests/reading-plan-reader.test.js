@@ -14,7 +14,7 @@ test('a plan split by verses, from the form to marking the day done', async () =
     await page.evaluate(() => {
       openReadingPlanPage('new');
       Object.assign(_rpState, { scope: 'custom', browseBooks: new Set(['GAL', 'EPH']), timeframe: 'custom', customDate: _rpAddDays(_rpTodayKeyLocal(), 14) });
-      rpRenderForm();
+      rpGoStep(2);
     });
     const calc = page.locator('#rpCalc');
     assert.match(await calc.innerText(), /~20\s+verses \/ day[\s\S]*304 verses total/i);

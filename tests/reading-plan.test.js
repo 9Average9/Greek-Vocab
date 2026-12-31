@@ -7,7 +7,7 @@ const path = require('path');
 const vm = require('vm');
 
 const root = path.join(__dirname, '..');
-const SRC = fs.readFileSync(path.join(root, 'js/data/reading-verses.js'), 'utf8') + fs.readFileSync(path.join(root, 'js/reading-plan.js'), 'utf8') +
+const SRC = fs.readFileSync(path.join(root, 'js/data/reading-verses.js'), 'utf8') + fs.readFileSync(path.join(root, 'js/data/trail-roads.js'), 'utf8') + fs.readFileSync(path.join(root, 'js/reading-plan.js'), 'utf8') + fs.readFileSync(path.join(root, 'js/reading-trail.js'), 'utf8') +
   fs.readFileSync(path.join(root, 'app.js'), 'utf8').match(/const RP_NAME_LOOKUP = [\s\S]*?\n\}\)\(\);/)[0] +
   ';globalThis.set = o => { _rpState = Object.assign(_rpFreshState(), o, { browseBooks: new Set(o.browseBooks || []) }); }; globalThis.state = () => _rpState;' +
   'globalThis.session = o => { _rpSession = o; }; globalThis.BOOKS = RP_BOOKS;';
