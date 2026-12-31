@@ -152,6 +152,7 @@
 .rp-calc-good .material-symbols-outlined { color: #16a34a !important; }
 body.dark .rp-calc-good, :root[data-skin="chalkboard"] .rp-calc-good, :root[data-skin="terminal"] .rp-calc-good { color: #4ade80; }
 body.dark .rp-calc-good .material-symbols-outlined, :root[data-skin="chalkboard"] .rp-calc-good .material-symbols-outlined, :root[data-skin="terminal"] .rp-calc-good .material-symbols-outlined { color: #4ade80 !important; }
+.rp-split { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-color); }
 .rp-preview {
   margin-top: 14px; padding-top: 12px;
   border-top: 1px solid var(--border-color);
@@ -423,6 +424,10 @@ body.dark .rp-reader-bar { background: #1f2937; }
 /* … and the card at the end of each chapter */
 .rp-reader-foot { padding: 6px 16px calc(96px + env(safe-area-inset-bottom, 0px)); }
 .rp-reader-foot[hidden] { display: none; }
+/* a plan split by verses: the card right after the reading's last verse, and the
+   chapter's other verses faded back */
+.rp-reader-foot.is-inside { padding: 14px 0 22px; font-family: var(--rp-foot-font, inherit); line-height: 1.4; }
+.rhema-chapter-block.rp-outside { opacity: 0.4; }
 .rp-rf-card { max-width: 560px; margin: 0 auto; padding: 18px 16px; border-radius: 22px; text-align: center;
   display: flex; flex-direction: column; align-items: center; gap: 10px;
   border: 1.5px solid color-mix(in srgb, var(--secondary-color) 24%, var(--border-color));

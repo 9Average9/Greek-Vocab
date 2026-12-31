@@ -796,6 +796,7 @@ function renderRhemaVerse() {
     }
   }
 
+  if (typeof _rpMarkReading === 'function') _rpMarkReading();
   _syncRhemaChapterUi();
   updateRhemaSwapVisibility();
   updateRhemaVerseNav();

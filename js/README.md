@@ -20,7 +20,8 @@ Code that does something when the app starts (listeners, start-up calls,
 
 ## Layout
 
-- `data/`: large built-in data (practice sentences, Bible journeys, Advanced
+- `data/`: large built-in data (practice sentences, Bible journeys, verses per
+  chapter for reading plans, Advanced
   Greek check and quiz answers).
 - `studies.js`, `study-community.js`: personal studies, the library and
   workspace, the word log, and the community study board.
