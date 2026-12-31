@@ -323,6 +323,7 @@ async function deleteAccount(password) {
   await cleanupAccountSocialData(uid, userData);
 
   await deleteDoc(doc(db, "users", uid, "friendTrail", "me")).catch(() => {});
+  await deleteDoc(doc(db, "trailNews", uid)).catch(() => {});
   await Promise.all([
     deleteDoc(doc(db, "users", uid)).catch(() => {}),
     deleteDoc(doc(db, "xp_board", uid)).catch(() => {}),
@@ -799,6 +800,18 @@ async function frSaveTrail(uid, data) {
   } catch (e) { console.warn("frSaveTrail:", e); return false; }
 }
 
+// Trail news (functions/index.js sendTrailNews): this phone's time zone, and
+// whether they want it. Without `off`, what the account says stays.
+async function frTrailNews(uid, { tz, off }) {
+  try {
+    const ref = doc(db, "trailNews", uid), snap = await getDoc(ref), have = snap.exists() ? snap.data() : null;
+    const want = { tz, off: off === undefined ? have?.off === true : !!off };
+    if (!have) await setDoc(ref, { ...want, nextAt: new Date() });
+    else if (have.tz !== want.tz || (have.off === true) !== want.off) await updateDoc(ref, want);
+    return want;
+  } catch (e) { console.warn("frTrailNews:", e); return undefined; }
+}
+
 // True ONLY when the user document is confirmed absent (account deleted).
 // Network/permission errors return null, so callers can never mistake a flaky
 // connection for a deleted account when deciding to prune references.
@@ -883,7 +896,8 @@ window.Friends = {
   declineRequest: frDeclineRequest,
   removeFriend:   frRemoveFriend,
   getTrail:       frGetTrail,
-  saveTrail:      frSaveTrail
+  saveTrail:      frSaveTrail,
+  trailNews:      frTrailNews
 };
 
 // ── FCM ───────────────────────────────────────────────────────────────────────

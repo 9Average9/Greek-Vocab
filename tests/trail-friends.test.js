@@ -138,8 +138,8 @@ test('nothing is shared before the news, only the summary after, and hiding empt
   });
   assert.strictEqual(r.one.length, 1, 'saved once, not again unchanged');
   const p = r.one[0].plans[0];
-  assert.deepStrictEqual(Object.keys(p).sort(), ['at', 'done', 'f', 'id', 'name', 'next', 'now', 'size', 'streak', 'to']);
-  assert.strictEqual(p.size, 260); assert.strictEqual(p.f, Math.round(30 / 260 * 1e4) / 1e4);
+  assert.deepStrictEqual(Object.keys(p).sort(), ['at', 'cur', 'done', 'f', 'id', 'n', 'name', 'next', 'now', 'size', 'streak', 'to']);
+  assert.strictEqual(p.size, 260); assert.ok(p.n > 150 && p.n < 200, `${p.n} readings in six months`); assert.strictEqual(p.f, Math.round(30 / 260 * 1e4) / 1e4);
   assert.match(p.now, /Mark 3/); assert.match(p.next, /Mark/); assert.strictEqual(p.streak, 1);
   assert.deepStrictEqual(r.hid, { hidden: true, plans: [] });
   assert.strictEqual(r.back.plans.length, 1);
@@ -263,6 +263,36 @@ test('skipping the news goes to the one question', async () => {
   await page.click('.tt-go');
   await page.waitForFunction(() => /Add a friend/.test(document.querySelector('.tt-card').textContent) && window.__saved.length === 1);
   assert.strictEqual(await page.evaluate(() => window.__saved[0].plans.length), 1);
+  assert.deepStrictEqual(errors, []);
+  await ctx.close();
+});
+
+test('trail news: starts after the tour, keeps the switch, and a tap goes to the friend', async () => {
+  const { page, ctx, errors } = await openApp(env);
+  await friends(page, [{ uid: 'a', name: 'Maya Torres', color: '#ec4899', plans: [{ f: .7 }] }]);
+  await plan(page, 30);
+  const r = await page.evaluate(async () => {
+    const asked = [], a = {};
+    Friends.trailNews = async (u, w) => { asked.push(w); return { tz: w.tz, off: w.off === true }; };
+    localStorage.removeItem('tf_news_v1');
+    await tfShare(); await tfShare(); await new Promise(r => setTimeout(r, 50));
+    a.first = asked.length;
+    await tfNewsSync(true);
+    a.off = document.getElementById('tfNewsToggle').checked; a.sent = asked[1].off;
+    Friends.trailNews = async () => undefined;                      // no signal: the choice waits
+    await tfNewsSync(false); a.wait = _tfRead('tf_news_v1').wait; a.on = document.getElementById('tfNewsToggle').checked;
+    Friends.trailNews = async (u, w) => { asked.push(w); return { tz: w.tz, off: w.off === true }; };
+    await tfNewsSync(); a.later = asked[2].off; a.done = _tfRead('tf_news_v1');
+    a.row = _inboxItemHTML({ id: 'x', type: 'trailNews', kind: 'caught', fromUid: 'a', fromName: 'Maya <Torres', text: 'Look who’s here! Maya caught up <b>x', ms: Date.now() });
+    return a;
+  });
+  assert.strictEqual(r.first, 1, 'asked once');
+  assert.deepStrictEqual([r.off, r.sent, r.wait, r.on, r.later, r.done.off, r.done.wait], [false, true, true, true, false, false, undefined]);
+  assert.match(r.row, /<b>Maya<\/b> caught up &lt;b&gt;x/);
+  assert.match(r.row, /Go see Maya/);
+  await page.evaluate(() => { showNavPage('home'); return tfVisit('a'); });
+  await page.waitForSelector('#rpTrailView .tf-sheet[data-uid="a"]');
+  assert.ok(await page.$('#rpTrailView .tf-one[data-uid="a"] .tt-burst'), 'a little party');
   assert.deepStrictEqual(errors, []);
   await ctx.close();
 });

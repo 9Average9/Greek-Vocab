@@ -42,6 +42,7 @@ function openTrailTour() {
   el.innerHTML = `<div class="tt-land"></div>
     <div class="tt-eve"><img class="tt-hills" src="${_rptSrc("summit")}" alt=""><canvas class="tt-sky"></canvas><img class="tt-clouds" src="${_rptSrc("clouds")}" alt="">
       <div class="tt-him"><img class="tt-old" data-robe="off" src="${_rptSrc("guide-cheer")}" alt=""><img class="tt-new" src="${_rptSrc("guide-cheer")}" alt=""></div></div>
+    ${_ttNewYear() && !_rptStill() ? '<span class="tt-hint">Tap the sky!</span>' : ""}
     <button type="button" class="tt-skip" onclick="ttSkip()">Skip</button>
     <div class="tt-card" aria-live="polite"></div>`;
   document.body.append(el);
@@ -168,7 +169,16 @@ async function _ttArrive() {
     };
     requestAnimationFrame(step);
   });
-  if (_tt === t) { b.classList.add("is-calling"); _ttBurst(b); }
+  if (_tt !== t) return;
+  b.classList.add("is-calling"); _ttBurst(b);
+  _ttFive(b);
+}
+// They're happy to see each other: both guides jump at once.
+function _ttFive(b) {
+  if (_rptStill()) return;
+  const jump = [0, -24, 0, -13, 0].map(y => ({ transform: `translate3d(0,${y}px,0)` })), how = { duration: 820, easing: "ease-in-out" };
+  b.querySelector(".tf-fig").animate?.(jump, how);
+  _tt.road.node.querySelector(".rpt-actor img")?.parentElement.animate?.(jump, how);
 }
 function _ttFriendCard() {
   const t = _tt, f = t.friend, name = _rpEsc(f.first);
@@ -194,7 +204,7 @@ function ttShow(on) {
   t.step = 7;
   t.el.dataset.step = 7;
   const plan = !!rpActivePlan() && !_rpPlanStatus(_rpNormalizePlan(rpActivePlan())).done, hid = on ? "" : "You’re hidden. ";
-  if (on) { _ttBurst(t.el.querySelector(".rpt-actor") || t.el); t.road?.cheer(); }
+  if (on) { [0, 240, 520].forEach((ms, i) => setTimeout(() => _tt === t && _ttBurst([...t.el.querySelectorAll(".rpt-actor, .tt-one"), t.el][i % 2] || t.el), ms)); t.road?.cheer(); }
   if (!plan) _ttSay(`${_ttHead("Start your Bible reading", `${hid}Pick what you’d like to read this year. Even a chapter a day counts! I’ll meet you at the first stone.`)}<button type="button" class="tt-go" onclick="ttDone('new')"><span class="material-symbols-outlined">flag</span>Start my trail</button><button type="button" class="tt-no" onclick="ttDone('')">Maybe later</button>`);
   else if (!t.friends) _ttSay(`${_ttHead("Who will you read with this year?", `${hid}Ask a friend to read the Bible with you, and cheer each other on all the way up.`)}<button type="button" class="tt-go" onclick="ttDone('friend')"><span class="material-symbols-outlined">person_add</span>Add a friend</button><button type="button" class="tt-no" onclick="ttDone('trail')">See my trail</button>`);
   else _ttSay(`${_ttHead("See you on the trail!", `${hid}Read a little today, then cheer on a friend. They’ll show up as soon as they’ve heard the news too.`)}<button type="button" class="tt-go" onclick="ttDone('trail')"><span class="material-symbols-outlined">hiking</span>See my trail</button><button type="button" class="tt-no" onclick="ttDone('')">Maybe later</button>`);
@@ -220,13 +230,30 @@ function _ttBurst(at) {
   at.append(s);
   setTimeout(() => s.remove(), 1100);
 }
-// Fireworks over the hills (stars that only twinkle outside the new year).
+// Fireworks over the hills (stars that only twinkle outside the new year). The
+// new year's number goes up in lights, and a tap on the sky sets one off.
+function _ttYearDots(W) {
+  const c = document.createElement("canvas"), g = c.getContext("2d"), w = Math.min(W * .74, 340), h = w * .42, d = new Date(), out = [];
+  c.width = w; c.height = h;
+  g.font = `900 ${h * .92}px Inter, system-ui, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillText(String(d.getFullYear() + (d.getMonth() === 11 ? 1 : 0)), w / 2, h / 2, w);
+  const px = g.getImageData(0, 0, c.width, c.height).data, gap = 7;
+  for (let y = 2; y < c.height; y += gap) for (let x = 2; x < c.width; x += gap) if (px[(y * c.width + x) * 4 + 3] > 120) out.push([x - w / 2, y - h / 2]);
+  return out;
+}
 function _ttSparks() {
   const t = _tt, cv = t.el.querySelector(".tt-sky"), g = cv.getContext("2d");
   if (!g || _rptStill()) return;
   const dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight, party = _ttNewYear();
   cv.width = W * dpr; cv.height = H * dpr;
-  let next = 0, k = 0;
+  let next = 0, k = 0, year = 0;
+  const dots = party ? _ttYearDots(W) : [];
+  t.el.querySelector(".tt-eve").addEventListener("pointerdown", e => {
+    const r = cv.getBoundingClientRect();
+    t.el.querySelector(".tt-hint")?.classList.add("is-done");
+    if (e.target.closest(".tt-him")) { t.el.querySelector(".tt-him").animate?.([0, -30, 0, -14, 0].map(y => ({ transform: `translateY(${y}px)` })), { duration: 700, easing: "ease-in-out" }); }
+    if (live.length < 14) live.push({ t0: performance.now(), x: e.clientX - r.left, y: e.clientY - r.top, c: hue[++k % 5], n: 30, r: 76 });
+  });
   const live = [], hue = ["#ffd451", "#ff8fb4", "#8fd0ff", "#c6a6ff", "#9df0c0"];
   const draw = now => {
     if (_tt !== t || t.el.classList.contains("on-land") || !cv.isConnected) return;
@@ -240,6 +267,20 @@ function _ttSparks() {
       for (let j = 0; j < b.n; j++) {
         const a = j / b.n * 6.283, q = d * (j % 2 ? 1 : .66), x = b.x + Math.cos(a) * q, y = b.y + Math.sin(a) * q + 22 * p * p;
         g.beginPath(); g.moveTo(b.x + Math.cos(a) * q * .82, b.y + Math.sin(a) * q * .82 + 18 * p * p); g.lineTo(x, y); g.stroke();
+      }
+    }
+    // The year: sparks fly out from the middle, hang there twinkling, and fall.
+    if (dots.length) {
+      year ||= now + 900;
+      const p = (now - year) / 5200;
+      if (p >= 1.25) year = now;
+      else if (p > 0 && p < 1) {
+        const out = _rptEase.out(Math.min(1, p / .17)), fall = Math.max(0, (p - .74) / .26);
+        dots.forEach(([x, y], i) => {
+          g.globalAlpha = (1 - fall) * (.68 + .32 * Math.sin(now / 130 + i * 2.4));
+          g.fillStyle = i % 9 ? "#ffe08a" : "#fff";
+          g.beginPath(); g.arc(W / 2 + x * out, H * .2 + y * out + fall * fall * (46 + i * 13 % 40), 2.1, 0, 6.283); g.fill();
+        });
       }
     }
     g.globalAlpha = 1;

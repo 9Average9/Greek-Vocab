@@ -6,6 +6,7 @@ const { FieldValue, Timestamp, getFirestore } = require("firebase-admin/firestor
 const { getMessaging } = require("firebase-admin/messaging");
 const { getStorage } = require("firebase-admin/storage");
 const { getAuth } = require("firebase-admin/auth");
+const { trailNews, trailNewsCopy } = require("./trail-news");
 
 initializeApp();
 const db = getFirestore();
@@ -481,6 +482,8 @@ async function cleanupDeletedUserData(uid) {
   }
 
   await deleteQueryInBatches(db.collection("encouragements").doc(uid).collection("messages"));
+  await db.collection("trailNews").doc(uid).delete();
+  await userRef.collection("friendTrail").doc("me").delete();
 
   const authoredPosts = await db.collection("communityPosts")
     .where("authorUid", "==", uid)
@@ -867,6 +870,50 @@ async function backfillReminderNextSendAt(now) {
   }
 }
 
+// News from friends on the trail (trail-news.js): once a day at 6 in the
+// evening where they are, everything in one notification, nothing on days
+// with no news. trailNews/{uid} holds when they're next due and what was so
+// yesterday; the app adds their time zone and whether they want it.
+const TRAIL_NEWS_HOUR = 18;
+async function sendTrailNews(now) {
+  const due = await db.collection("trailNews").where("nextAt", "<=", now).limit(60).get();
+  if (due.empty) return;
+  const asked = new Map();                       // friends share friends: read each trail once
+  const trail = uid => {
+    if (!asked.has(uid)) asked.set(uid, db.collection("users").doc(uid).collection("friendTrail").doc("me").get().then(s => {
+      const d = (s.exists && s.data()) || {};
+      return d.hidden || !Array.isArray(d.plans) ? [] : d.plans.slice(0, 6).filter(p => p && typeof p.id === "string" && typeof p.f === "number" && typeof p.size === "number")
+        .map(p => ({ id: p.id.slice(0, 80), name: String(p.name || "").slice(0, 60), size: p.size, n: Number(p.n) || 0, f: p.f, at: String(p.at || ""), done: p.done === true, cur: p.cur === true }));
+    }));
+    return asked.get(uid);
+  };
+  const one = async snap => {
+    const uid = snap.id, d = snap.data();
+    let tz = d.tz || "America/New_York";
+    try { getLocalParts(now, tz); } catch { tz = "America/New_York"; }
+    const nextAt = calculateNextReminderDate({ time: `${TRAIL_NEWS_HOUR}:00`, timezone: tz }, now), hour = getLocalParts(now, tz).hour;
+    if (d.off) { await snap.ref.update({ nextAt, pairs: {} }); return; }
+    if (hour < TRAIL_NEWS_HOUR || hour > TRAIL_NEWS_HOUR + 2) { await snap.ref.update({ nextAt }); return; }
+    const user = await db.collection("users").doc(uid).get();
+    if (!user.exists) { await snap.ref.delete(); return; }
+    const ids = (user.data().friends || []).slice(0, 60), today = mercyDateKey(now.getTime(), tz);
+    const [me, ...theirs] = await Promise.all([uid, ...ids].map(trail));
+    const { news, state } = trailNews({ today, me, friends: ids.map((f, i) => ({ uid: f, plans: theirs[i] })).filter(f => f.plans.length), state: d.pairs || {} });
+    if (news.length) {
+      const about = [...new Set(news.map(x => x.uid))], who = await db.getAll(...about.map(f => db.collection("users").doc(f)));
+      const names = new Map(who.filter(s => s.exists && (s.data().friends || []).includes(uid)).map(s => [s.id, s.data().displayName || s.data().username || "A friend"]));
+      const told = news.filter(x => names.has(x.uid)).map(x => ({ ...x, name: names.get(x.uid) }));
+      if (told.length) {
+        const { title, body, text, lead } = trailNewsCopy(told);
+        await writeEventMessage(uid, "trailNews", lead.name, lead.uid, { title, body, text, kind: lead.kind }, `trailNews_${today}`);
+      }
+    }
+    await snap.ref.update({ nextAt, pairs: state });
+  };
+  const ran = await Promise.allSettled(due.docs.map(one));
+  ran.forEach((r, i) => { if (r.status === "rejected") console.error(`trail news ${due.docs[i].id}:`, r.reason?.message || r.reason); });
+}
+
 // Runs every minute, but only reads users whose reminder.nextSendAt is due.
 exports.sendScheduledReminders = functions.pubsub
   .schedule("every 1 minutes")
@@ -875,6 +922,7 @@ exports.sendScheduledReminders = functions.pubsub
     // Each kind of reminder runs on its own, side by side: one failing (a bad
     // document, a timeout) never holds back the others.
     const sections = {
+      trail: async () => { if (now.getUTCMinutes() % 5 === 2) await sendTrailNews(now); },
       backfill: async () => { await backfillReminderNextSendAt(now); await backfillMercyReminderNextSendAt(now); },
       study: async () => {
     const snap = await db.collection("users")
@@ -1298,6 +1346,11 @@ exports.onEncouragementCreated = functions.firestore
       title = fromName;
       body = "Cheered you on from the trail! 🎉";
       open = "open=inbox";
+    } else if (type === "trailNews") {
+      // Written by sendTrailNews (and the test tool); the rules keep anyone
+      // else from making one.
+      title = msg.title || fromName;
+      body = msg.body || "Has news from the trail";
     } else if (type === "encouragement") {
       title = fromName;
       body = "Is encouraging you to keep studying";
@@ -2929,9 +2982,9 @@ const TEST_PUSH_KINDS = new Set(["studyReminder", "habitReminder", "readingPlan"
 const TEST_INBOX_TYPES = new Set([
   "friendRequest", "friendAccepted", "encouragement", "habitCompleted", "habitEncouragement",
   "habitAccountabilityAdded", "habitSkipped", "studyInvite", "studyCollabRequest", "studyCollabApproved",
-  "communityPost", "postReaction", "postComment", "postPrayer", "mercyPostedTagged", "mercyComment", "trailCheer"
+  "communityPost", "postReaction", "postComment", "postPrayer", "mercyPostedTagged", "mercyComment", "trailCheer", "trailNews"
 ]);
-const TEST_INBOX_FIELDS = ["habitId", "habitName", "reason", "date", "sentOn", "studyId", "studyName", "postKind", "postTitle", "emoji", "planName"];
+const TEST_INBOX_FIELDS = ["habitId", "habitName", "reason", "date", "sentOn", "studyId", "studyName", "postKind", "postTitle", "emoji", "planName", "title", "body", "text", "kind"];
 exports.sendTestPush = functions.https.onCall(async (data, context) => {
   const uid = context.auth && context.auth.uid;
   if (!uid) throw new functions.https.HttpsError("unauthenticated", "Sign in first.");
@@ -2947,7 +3000,7 @@ exports.sendTestPush = functions.https.onCall(async (data, context) => {
     const extra = {};
     const src = (data && data.extra) || {};
     for (const k of TEST_INBOX_FIELDS) {
-      if (typeof src[k] === "string" && src[k].length <= 120) extra[k] = src[k];
+      if (typeof src[k] === "string" && src[k].length <= 200) extra[k] = src[k];
     }
     if (delay) await new Promise(r => setTimeout(r, delay * 1000));
     await db.collection("encouragements").doc(uid).collection("messages").add({

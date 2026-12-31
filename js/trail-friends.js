@@ -4,7 +4,7 @@
    plan is, never the plans themselves; "Keep me hidden" empties it.
    js/reading-trail.js draws the trail, js/guide-robe.js paints the robes. */
 
-const TF_SENT_KEY = "tf_sent_v1", TF_HIDE_KEY = "tf_hidden_v1", TF_SEEN_KEY = "tf_friends_v1", TF_CHEER_KEY = "tf_cheers_v1", TF_WAIT_KEY = "tf_hide_waiting_v1";
+const TF_SENT_KEY = "tf_sent_v1", TF_HIDE_KEY = "tf_hidden_v1", TF_SEEN_KEY = "tf_friends_v1", TF_CHEER_KEY = "tf_cheers_v1", TF_WAIT_KEY = "tf_hide_waiting_v1", TF_NEWS_KEY = "tf_news_v1";
 function _tfRead(key) { try { return JSON.parse(localStorage.getItem(key) || "null"); } catch { return null; } }
 function _tfWrite(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch {} }
 function _tfUid() { return (typeof _guestMode !== "undefined" && _guestMode) ? "" : window.Auth?.getCurrentUser?.()?.uid || ""; }
@@ -15,10 +15,12 @@ function _tfPlanShare(p) {
   const days = (p.history || []).filter(h => !h.sofar).map(h => h.date), start = _rpKeyOf(new Date(p.createdAt || Date.now()));
   const out = {
     id: p.id, name: String(p.name || "Reading plan").slice(0, 60), done: st.done,
+    n: a.idx < st.total ? Math.round(_rpDayCount(a, st.total) * st.total / (st.total - a.idx)) : 1,    // readings in all of it
     size: p.verses ? new Set(st.flat.map(x => x.code + x.ch)).size : st.total,
     f: st.total ? Math.round(st.read / st.total * 1e4) / 1e4 : 0,
     at: days.reduce((m, d) => d > m ? d : m, start)
   };
+  if (p.id === _rpActiveId()) out.cur = true;                    // the one your trail shows
   if (st.next) {
     const to = Math.min(st.total, Math.max(st.next.end + 1, _rpDayStart(a, st.flat, st.next.j + 2)));
     out.now = rpFmtReading(st.next.chapters);
@@ -60,6 +62,7 @@ async function tfShare() {
   const mine = await _tfAskMine(uid);
   if (!mine) return false;
   if (mine === "new" && !trailTourSeen()) return true;           // nobody is shown before the guide has told them (js/trail-tour.js)
+  tfNewsSync();
   const data = tfShareData(), key = uid + JSON.stringify(data), sent = _tfRead(TF_SENT_KEY);
   if (sent === key) return true;
   if (!data.plans.length && !data.hidden && !String(sent || "").startsWith(uid)) return true;    // nothing to show yet
@@ -76,7 +79,27 @@ async function tfSetHidden(on) {
   if (!ok && _tfUid()) { _showStudyToast("You’re offline. This will change as soon as you’re back online"); tfShareSoon(30000); }
   return ok;
 }
-function _tfSyncSwitch() { const el = document.getElementById("tfShareToggle"); if (el) el.checked = !tfHidden(); }
+// The evening news about friends (functions/trail-news.js): where you are, and
+// whether you want it. Asked once, then only when something changed.
+async function tfNewsSync(off) {
+  const uid = _tfUid(), tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  if (!uid || !window.Friends?.trailNews) return false;
+  const c = _tfRead(TF_NEWS_KEY), was = c?.uid === uid ? c : null;
+  if (off === undefined) { if (was && !was.wait && was.tz === tz) return true; if (was?.wait) off = was.off; }
+  else _tfWrite(TF_NEWS_KEY, { uid, tz, off, wait: true });
+  _tfSyncSwitch();
+  const got = await window.Friends.trailNews(uid, { tz, off });
+  if (!got) return false;
+  const now = _tfRead(TF_NEWS_KEY);
+  if (off === undefined || now?.off === off) _tfWrite(TF_NEWS_KEY, { uid, ...got });
+  _tfSyncSwitch();
+  return true;
+}
+function _tfSyncSwitch() {
+  const a = document.getElementById("tfShareToggle"), b = document.getElementById("tfNewsToggle");
+  if (a) a.checked = !tfHidden();
+  if (b) b.checked = _tfRead(TF_NEWS_KEY)?.off !== true;
+}
 
 /* ---------- what you see of friends ---------- */
 let _tf = { uid: "", at: 0, list: [], busy: null };               // [{ uid, name, color, plans }]
@@ -312,6 +335,22 @@ async function tfOther(uid, planId) {
   _tfPick[uid] = planId;
   if (_rptWhole) { tfWhole(); await tfGo(uid); } else { tfToday(); tfCard(uid); }
   _tfHop(uid);
+}
+
+/* ---------- from a notification ---------- */
+// Straight to the friend it was about, with a little party around them.
+async function tfVisit(uid) {
+  if (!rpActivePlan()) { openReadingPlanPage(); return; }
+  openReadingPlanPage("today");
+  await Promise.all([Promise.race([tfLoad(true), new Promise(r => setTimeout(r, 2500))]), rptSettled()]);
+  if (!_rpTodayShowing()) return;
+  if (!tfFriends().some(f => f.uid === uid)) { tfToday(); return; }
+  await tfGo(uid);
+  await new Promise(r => setTimeout(r, _rptStill() ? 0 : 450));
+  const them = document.querySelector(`#rpTrailView .tf-one[data-uid="${CSS.escape(uid)}"]`);
+  if (!them) return;
+  _tfHop(uid);
+  [0, 260, 560].forEach(ms => setTimeout(() => them.isConnected && _ttBurst(them), ms));
 }
 
 /* ---------- cheering ---------- */
