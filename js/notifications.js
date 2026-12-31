@@ -227,6 +227,11 @@ function _inboxView(n) {
     case 'trailCheer':
       return { icon: 'hiking', tone: 'habit', text: `${name} cheered you on from the trail${n.planName ? ` in ${q(n.planName)}` : ''}!`,
         actions: [{ label: 'See the trail', act: 'trail' }] };
+    case 'trailNews': {
+      const first = String(n.fromName || '').trim().split(/\s+/)[0] || 'them', text = _inboxEsc(n.text || `${first} has news from the trail`);
+      return { icon: { done: 'flag', side: 'diversity_3' }[n.kind] || 'hiking', tone: 'habit', text: text.replace(_inboxEsc(first), m => `<b>${m}</b>`),
+        actions: [{ label: n.kind === 'done' ? `Celebrate with ${first}` : `Go see ${first}`, act: 'trail-friend', primary: true }] };
+    }
     case 'encouragement':
       return { icon: 'favorite', tone: 'friend', text: `${name} is encouraging you to keep studying`,
         actions: [{ label: n.sentBack ? 'Sent back ✓' : 'Encourage back', act: 'encourage-back', primary: !n.sentBack, done: !!n.sentBack }] };
@@ -474,6 +479,10 @@ async function _inboxOnClick(e) {
       closeNotifications();
       openReadingPlanPage('today');
       return;
+    case 'trail-friend':
+      closeNotifications();
+      tfVisit(n.fromUid);
+      return;
     case 'habits':
       closeNotifications();
       showNavPage('habits');
@@ -687,6 +696,9 @@ const NOTIF_TESTS = [
     { id: 'habitEncourage', type: 'habitEncouragement', icon: 'volunteer_activism', label: 'Keep going', sample: 'Is encouraging you to keep going with “Bible reading”', extra: () => ({ habitId: 'test-habit', habitName: 'Bible reading', reason: 'encourage' }) },
     { id: 'habitAccountabilityAdded', icon: 'group', label: 'Accountability partner', sample: 'Added you as an accountability partner for “Bible reading”', extra: () => ({ habitId: 'test-habit', habitName: 'Bible reading' }) },
     { id: 'trailCheer', icon: 'hiking', label: 'Cheer on the trail', sample: 'Cheered you on from the trail!', extra: () => ({ planName: 'Bible in a Year' }) },
+    { id: 'trailCaught', type: 'trailNews', icon: 'hiking', label: 'Friend caught up', sample: 'Caught up to you in your Bible reading!', extra: () => ({ kind: 'caught', title: 'Test Friend', body: 'Caught up to you in your Bible reading! You’re both 60% through 🙌', text: 'Look who’s here! Test caught up to you in your Bible reading. You’re both 60% through. 🙌' }) },
+    { id: 'trailSide', type: 'trailNews', icon: 'diversity_3', label: '30 days side by side', sample: 'You two have read the Bible side by side for 30 days!', extra: () => ({ kind: 'side', title: 'Test Friend', body: 'You two have read the Bible side by side for 30 days! 👣', text: '30 days side by side! You and Test have been reading the Bible together all this time. 👣' }) },
+    { id: 'trailDone', type: 'trailNews', icon: 'flag', label: 'Friend finished a plan', sample: 'Made it to the top!', extra: () => ({ kind: 'done', title: 'Test Friend', body: 'Made it to the top! They finished Bible in a Year 🎉', text: 'Test made it to the top! They finished Bible in a Year. 🎉' }) },
     { id: 'habitSkipped', icon: 'bedtime', label: 'Planned rest', sample: 'Inbox only, no push', extra: () => ({ habitId: 'test-habit', habitName: 'Bible reading', date: _notifTestDay() }) },
   ]},
   { group: 'Studies', items: [

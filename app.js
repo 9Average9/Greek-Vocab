@@ -540,7 +540,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.745";
+const APP_VERSION = "3.0.746";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -564,6 +564,11 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.746 — News from your friends on the trail</div>
+<ul>
+<li>Your guide lets you know when a friend catches up to you in Bible reading, when you have read side by side for 30 or 100 days, and when a friend finishes a plan. Tap it to go celebrate with them on the trail.</li>
+<li>It is one notification a day at most, in the evening. Turn it off anytime: You, then Account.</li>
+</ul>
 <div class="un-version-label">v3.0.745 — Something for New Year's Day</div>
 <ul>
 <li>Your guide has something to show you about your Bible reading. Open Rhēma on New Year's Day!</li>

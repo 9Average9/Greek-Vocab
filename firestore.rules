@@ -38,7 +38,6 @@ service cloud.firestore {
           && request.auth.uid == uid;
       }
 
-      // Rhema verse highlights/notes — private to the owner.
       // Where they are in their plans, shown on their friends' trails. Empty
       // when they keep themselves hidden.
       match /friendTrail/{docId} {
@@ -125,6 +124,16 @@ service cloud.firestore {
       allow write: if request.auth != null;
     }
 
+    // When someone's next trail news is due and what it said before, kept by
+    // the server. The app only starts it and sets the time zone and on/off.
+    match /trailNews/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['tz', 'off', 'nextAt']);
+      allow update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tz', 'off']);
+    }
+
     // Inbox messages (each one also sends a push). Only the recipient reads
     // or deletes them; a message is written in the sender's own name; the
     // recipient marks it read, and the sender may rewrite their own message
@@ -132,7 +141,8 @@ service cloud.firestore {
     match /encouragements/{uid}/messages/{msgId} {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow create: if request.auth != null
-        && request.resource.data.fromUid == request.auth.uid;
+        && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.get('type', '') != 'trailNews';
       allow update: if request.auth != null
         && (request.auth.uid == uid
             || (resource.data.fromUid == request.auth.uid
