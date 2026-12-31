@@ -538,7 +538,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.740";
+const APP_VERSION = "3.0.741";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -562,6 +562,13 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.741 — The trail, easier to use</div>
+<ul>
+<li>Reading in your own Bible? Tap Mark done, pick the last reading you finished, and everything before it is marked too. The guide hops across every stone you passed. You can read ahead the same way, and Undo it that day.</li>
+<li>Press and drag the trail to look ahead. The card slides away and it turns into the whole trail.</li>
+<li>The quiz after a reading has a new look that matches the trail, with a stone for each question, and it always knows what you read.</li>
+<li>Checking off your reading plan in Habit Builder now takes you onto the trail. Your other habits work as before.</li>
+</ul>
 <div class="un-version-label">v3.0.740 — Delete a reading plan</div>
 <ul>
 <li>You can now delete a reading plan. Open Edit plan and tap Delete this plan, or use Delete in your list of plans. Your habit and streak stay.</li>

@@ -61,20 +61,23 @@ test('finishing a reading walks the guide to the next stone, and to the summit a
     await page.evaluate(() => setReadingPlanTab('today'));
     await page.waitForFunction(() => document.querySelector('#rptScene.is-in .rpt-stop.is-now')?.dataset.i === '0');
     assert.match(await page.locator('#rpTodayCard').innerText(), /TODAY'S READING\s+Ruth 1–2/i);
-    // "Mark done" needs a second tap.
-    const mark = page.locator('.rpt-mark');
-    await mark.tap();
+    // "Mark done" asks how far you've read before anything changes.
+    await page.locator('.rpt-mark').tap();
     assert.equal(await page.evaluate(() => rpActivePlan().read), 0);
-    await mark.tap();
+    await page.waitForTimeout(500);
+    await page.locator('.rpt-pick .rp-btn-primary').tap();
     await page.waitForSelector('#rptScene.is-hopping');
     await page.waitForFunction(() => !document.querySelector('#rptScene.is-hopping'));
     assert.equal(await page.evaluate(() => document.querySelector('.rpt-stop.is-now').dataset.i), '1');
     assert.match(await page.locator('#rpTodayCard:not(.is-down)').innerText(), /See you tomorrow/);
+    const skipQuiz = async () => { await page.waitForSelector('.bq-hm-show'); await page.waitForTimeout(600); await page.locator('.bq-hm-skip').tap(); await page.waitForFunction(() => !document.querySelector('.bq-hm-overlay')); };
+    await skipQuiz();
     // Reading ahead in the reader: nothing moves behind it, then the walk plays on the way back.
     await page.evaluate(() => rpStartReading());
     await page.waitForFunction(() => document.getElementById('rhemaModal').classList.contains('open') && document.querySelector('#rpReaderFoot button'));
     await page.evaluate(async () => { _rpSession.part = _rpSession.parts.length - 1; await rpMarkDone(); });
     assert.equal(await page.locator('#rptScene.is-hopping').count(), 0);
+    await skipQuiz();
     await page.evaluate(() => rpBackToPlan());
     await page.waitForSelector('#rptScene.is-hopping');
     await page.locator('#rptScene').tap({ position: { x: 40, y: 400 } });       // a tap skips to the end
@@ -155,6 +158,170 @@ test('a plan can be deleted from Edit plan and from Your plans', async () => {
     await page.locator('.rp-del', { hasText: 'Delete' }).tap();
     assert.deepEqual(await left(), []);
     assert.match(await page.locator('#rpSavedView').innerText(), /No saved plans yet/);
+    assert.deepEqual(errors, []);
+  } finally { await env.close(); }
+});
+
+test('marking far ahead: the guide lands on every stone on the way', async () => {
+  const env = await setup();
+  try {
+    const { page, errors } = await openApp(env);
+    await john(page);
+    await page.evaluate(() => setReadingPlanTab('today'));
+    await page.waitForSelector('#rptScene.is-in');
+    await page.evaluate(() => {
+      window.__on = new Set();
+      openRpMark(); rpMarkPick(9); rpMarkPicked();
+      (function look() {
+        const a = document.querySelector('#rptScene .rpt-gshade')?.getBoundingClientRect(), x = a && a.left + a.width / 2, y = a && a.top + a.height / 2;
+        document.querySelectorAll('#rptScene .rpt-stop').forEach(e => { const r = e.getBoundingClientRect(); if (Math.hypot(r.left + r.width / 2 - x, r.top + r.height / 2 - y) < 24) __on.add(+e.dataset.i); });
+        requestAnimationFrame(look);
+      })();
+    });
+    await page.waitForSelector('#rptScene.is-hopping');
+    await page.waitForFunction(() => !document.querySelector('#rptScene.is-hopping'));
+    assert.deepEqual(await page.evaluate(() => [...__on].sort((a, b) => a - b)), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    assert.equal(await page.evaluate(() => document.querySelector('.rpt-stop.is-now').dataset.i), '10');
+    assert.deepEqual(errors, []);
+  } finally { await env.close(); }
+});
+
+const john = page => page.evaluate(() => _rpAddDays(_rpTodayKeyLocal(), 14)).then(customDate => start(page, { scope: 'custom', customMode: 'browse', timeframe: 'custom', customDate }, ['JHN']));
+const drag = async (page, from, steps, dy, hold = 0) => {
+  const c = await page.context().newCDPSession(page), send = (type, y) => c.send('Input.dispatchTouchEvent', { type, touchPoints: y === undefined ? [] : [{ x: 200, y }] });
+  await send('touchStart', from);
+  for (let i = 1; i <= steps; i++) { await send('touchMove', from + i * dy); await page.waitForTimeout(16); }
+  await page.waitForTimeout(hold);
+  await send('touchEnd');
+};
+
+test('readings done in your own Bible: several at once, one quiz on them, and undo', async () => {
+  const env = await setup();
+  try {
+    const { page, errors } = await openApp(env);
+    await john(page);
+    await page.evaluate(() => { window.BibleQuizAI = { generate: async o => ({ reference: o.reference, questions: [0, 1, 2].map(i => ({ question: `Q${i} ${o.reference}`, reference: 'John 1:1', options: ['a', 'b', 'c', 'd'], answerIndex: 0 })) }) }; setReadingPlanTab('today'); });
+    await page.waitForSelector('#rptScene.is-in');
+    const plan = () => page.evaluate(() => { const p = rpActivePlan(); return { read: p.read, hist: (p.history || []).map(h => [h.start, h.end]), anchor: p.anchor, end: _rpKeyOf(_rpPlanStatus(p).finish), log: Object.keys(p.log || {}).length }; });
+    const before = await plan();
+    await page.locator('.rpt-mark').tap();
+    await page.waitForTimeout(500);
+    await page.locator('.rpt-pick-row').nth(2).tap();
+    assert.equal(await page.locator('.rpt-pick-row.on').count(), 3);
+    await page.locator('.rpt-pick .rp-btn-primary').tap();
+    await page.waitForSelector('#rptScene.is-hopping');
+    assert.equal(await page.locator('.bq-hm-overlay').count(), 0, 'the quiz waits for the guide');
+    await page.waitForSelector('.bq-hm-show');
+    const after = await plan();
+    assert.equal(after.read, 5); assert.deepEqual(after.hist, [[0, 5]]); assert.equal(after.log, 1);
+    assert.ok(after.end < before.end, 'the rest of the plan moved up');
+    assert.match(await page.locator('.bq-hm-card').innerText(), /3 readings done\s+Quick quiz on John 1–5\?/i);
+    await page.waitForTimeout(600);
+    assert.equal(await page.evaluate(() => !!document.elementFromPoint(200, innerHeight - 40).closest('.bq-hm-card')), true, 'the offer is on top of the plan');
+    // The quiz walks its own trail and folds back into the plan.
+    await page.locator('.bq-hm-go').tap();
+    await page.waitForSelector('#bibleQuizPage.bq-trail .rpt-strip .rpt-stop.is-now');
+    for (let i = 0; i < 3; i++) {
+      await page.waitForFunction(i => document.querySelector('.bq-walk-count')?.textContent.startsWith(`Question ${i + 1} `), i);
+      await page.locator('.bq-opt').first().tap();
+      await page.locator('.bq-next').tap();
+      await page.waitForTimeout(80);
+      await page.locator('.bq-next').tap();
+    }
+    await page.locator('.bq-next', { hasText: 'Back to the trail' }).tap();
+    await page.waitForFunction(() => document.getElementById('bibleQuizPage').classList.contains('bq-hidden'));
+    await page.locator('.rpt-undo').tap();
+    assert.deepEqual(await plan(), before);
+    assert.equal(await page.locator('.rpt-undo').count(), 0);
+    // Undone while the guide is still walking: no quiz on it.
+    await page.evaluate(() => { openRpMark(); rpMarkPicked(); });
+    await page.waitForSelector('#rptScene.is-hopping');
+    await page.evaluate(() => rpUndoMark());
+    await page.waitForTimeout(4500);
+    assert.equal(await page.locator('.bq-hm-overlay').count(), 0);
+    assert.deepEqual(await plan(), before);
+    assert.deepEqual(errors, []);
+  } finally { await env.close(); }
+});
+
+test('dragging the trail opens the whole trail; a nudge springs back', async () => {
+  const env = await setup();
+  try {
+    const { page, errors } = await openApp(env);
+    await john(page);
+    await page.evaluate(() => setReadingPlanTab('today'));
+    await page.waitForSelector('#rptScene.is-in');
+    const hidden = () => page.evaluate(() => document.getElementById('rpTrailView').classList.contains('hidden'));
+    const clean = () => page.evaluate(() => [document.getElementById('rpTodayCard').style.transform, document.getElementById('rpTodayTop').style.opacity, document.getElementById('rptScene').className].join('|'));
+    const was = await clean();
+    await drag(page, 250, 4, 9, 150);
+    await page.waitForFunction(() => document.getElementById('rpTrailView').classList.contains('hidden'));
+    assert.equal(await clean(), was);
+    // The guide stays under the finger as the view pulls back, then the trail glides on.
+    await drag(page, 180, 32, 12);
+    await page.waitForFunction(() => !document.getElementById('rpTrailView').matches('.hidden, .is-morph'));
+    await page.waitForTimeout(1500);
+    const s = await page.evaluate(() => { const e = document.querySelector('.rpt-scroll'); return { op: getComputedStyle(e.firstElementChild).opacity, tf: e.style.transform, stops: [...e.querySelectorAll('.rpt-stop')].filter(x => { const r = x.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; }).map(x => +x.dataset.i) }; });
+    assert.equal(s.op, '1'); assert.equal(s.tf, ''); assert.ok(Math.max(...s.stops) >= 6, 'further up the trail');
+    assert.equal(await page.locator('#rpViewOverlay.hidden').count(), 1, 'letting go does not count as a tap');
+    await page.locator('.rpt-here').tap();
+    await page.waitForTimeout(700);
+    await page.locator('#rpTrailView [aria-label="Back"]').tap();
+    await page.waitForFunction(() => document.getElementById('rpTrailView').classList.contains('hidden'));
+    assert.equal(await clean(), was);
+    assert.equal(await hidden(), true);
+    assert.deepEqual(errors, []);
+  } finally { await env.close(); }
+});
+
+test('a plan checked off in Habit Builder carries on along its trail; other habits stay', async () => {
+  const env = await setup();
+  try {
+    const { page, errors } = await openApp(env);
+    await john(page);
+    await page.evaluate(() => {
+      window.__set = [];
+      window.Auth = new Proxy({ getCurrentUser: () => ({ uid: 'u1' }) }, { get: (t, k) => t[k] || (async () => null) });
+      window.Habits = new Proxy({ setEntry: async (u, id, e) => { __set.push([id, e.date, e.status, e.comment]); return true; }, setEntriesBulk: async () => true }, { get: (t, k) => t[k] || (() => () => {}) });
+      _habitItems = [['h1', 'John Reading Plan'], ['h2', 'Read my Bible'], ['h3', 'Exercise']].map(([id, name]) => ({ id, name, color: '#7a1f3d', icon: 'menu_book', entries: {}, createdAtMs: 1 }));
+      _habitsLoaded = true;
+      const p = rpActivePlan(); p.habitId = 'h1'; _rpWritePlan(p);
+      showNavPage('home'); showNavPage('habits'); renderHabits();
+    });
+    const on = () => page.evaluate(() => document.querySelector('.screen.active').id), done = i => page.locator('#habitsList .hb-done').nth(i);
+    // No plan: the page stays, with the usual offer only for Bible reading.
+    await done(2).tap();
+    await page.waitForTimeout(1200);
+    assert.equal(await on(), 'habitsPage'); assert.equal(await page.locator('.bq-hm-overlay').count(), 0);
+    await done(1).tap();
+    await page.waitForSelector('.bq-hm-show .bq-hm-input');
+    assert.equal(await on(), 'habitsPage');
+    await page.waitForTimeout(600);
+    await page.locator('.bq-hm-skip').tap();
+    await page.waitForFunction(() => !document.querySelector('.bq-hm-overlay'));
+    // The plan's habit: marked once, the trail opens, the guide walks, then the quiz.
+    await done(0).tap();
+    await page.waitForSelector('#readingPlanPage.active #rptScene.is-hopping');
+    await page.waitForSelector('.bq-hm-show');
+    assert.match(await page.locator('.bq-hm-card').innerText(), /Quick quiz on John 1–2\?/);
+    const mine = () => page.evaluate(() => __set.filter(x => x[0] === 'h1').map(x => x.slice(2)));
+    assert.deepEqual(await mine(), [['success', '📖 John 1–2']]);
+    assert.equal(await page.evaluate(() => rpActivePlan().read), 2);
+    await page.waitForTimeout(600);
+    await page.locator('.bq-hm-skip').tap();
+    await page.waitForTimeout(600);
+    // Back goes to Habit Builder, and unchecking takes the reading back.
+    await page.locator('[aria-label="Back to Habit Builder"]').tap();
+    await page.waitForTimeout(700);
+    assert.equal(await on(), 'habitsPage');
+    await done(0).tap();
+    await page.waitForFunction(() => rpActivePlan().read === 0);
+    assert.equal(await on(), 'habitsPage');
+    // Behind: it asks how far instead of guessing.
+    await page.evaluate(() => { const p = rpActivePlan(); p.anchor.date = p.startDate = _rpAddDays(_rpTodayKeyLocal(), -2); _rpWritePlan(p); renderHabits(); });   // the live list redraws itself
+    await done(0).tap();
+    await page.waitForSelector('.rpt-pick.is-in');
+    assert.equal(await page.evaluate(() => rpActivePlan().read), 0);
     assert.deepEqual(errors, []);
   } finally { await env.close(); }
 });

@@ -1085,197 +1085,86 @@ body.dark #bibleQuizPage {
 }
 .bq-toast.bq-show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-/* ═══════════════════════ HABIT KNOWLEDGE-CHECK MODAL ═══════════════════════
-   Shown over the habits screen when a completed habit's note contains a Bible
-   reference. Lives outside #bibleQuizPage, so it re-declares the theme vars. */
+/* ═══════════════════════ QUIZ AFTER A READING ═══════════════════════
+   The offer card (outside #bibleQuizPage, so it names the theme colours again)
+   and the quiz it opens share the reading trail's look: css/reading-trail.css. */
+.bq-hm-overlay, #bibleQuizPage.bq-trail { --rpt-ink: #172554; --rpt-soft: #475569; --rpt-face: #fff; --rpt-serif: 'Playfair Display', Georgia, 'Times New Roman', serif; }
+html.is-dark .bq-hm-overlay, body.dark .bq-hm-overlay, html.is-dark #bibleQuizPage.bq-trail, body.dark #bibleQuizPage.bq-trail { --rpt-ink: #eef3ff; --rpt-soft: #b6c2d9; --rpt-face: #1c273b; }
 .bq-hm-overlay {
-  --bq-primary: var(--secondary-color, #6d4bd8);
-  --bq-accent: var(--accent-color, #f59e0b);
-  --bq-ink: var(--font-color, #1b1e28);
-  --bq-muted: var(--muted-color, #6b7280);
-  --bq-card: var(--card-solid-color, #ffffff);
-  --bq-line: color-mix(in srgb, var(--bq-primary) 34%, rgba(15, 23, 42, 0.12));
-  --bq-line-soft: color-mix(in srgb, var(--bq-primary) 20%, rgba(15, 23, 42, 0.08));
-  --bq-primary-ink: var(--btn-text-color, #ffffff);
+  --bq-primary: var(--secondary-color, #6d4bd8); --bq-accent: var(--accent-color, #f59e0b); --bq-ink: var(--rpt-ink); --bq-muted: var(--rpt-soft); --bq-card: var(--rpt-face);
+  --bq-line: color-mix(in srgb, var(--bq-primary) 26%, transparent); --bq-line-soft: color-mix(in srgb, var(--bq-primary) 14%, transparent);
+  --bq-primary-ink: var(--btn-text-color, #fff); --bq-primary-soft: color-mix(in srgb, var(--bq-primary) 14%, var(--rpt-face));
+  position: fixed; left: 0; right: 0; top: 0; height: var(--app-vh, var(--screen-h, 100dvh)); z-index: 965; overflow: hidden;
+  display: flex; align-items: flex-end; justify-content: center; padding: 0 12px calc(env(safe-area-inset-bottom, 0px) * .6 + 12px);
+  background: rgba(15, 22, 48, 0); transition: background .32s ease; }
+.bq-hm-overlay.bq-hm-show { background: rgba(15, 22, 48, .42); }
+.bq-hm-overlay.bq-on-trail.bq-hm-show { background: rgba(15, 22, 48, 0); }
+.bq-hm-card { position: relative; box-sizing: border-box; width: 100%; max-width: 536px; padding: 18px; border-radius: 28px; background: var(--rpt-face); color: var(--rpt-ink);
+  box-shadow: 0 14px 34px rgba(30, 25, 5, .3); transform: translate3d(0, 130%, 0); transition: transform .4s cubic-bezier(.5, 0, .75, .4); }
+.bq-hm-show .bq-hm-card { transform: none; transition: transform .55s cubic-bezier(.2, 1.1, .3, 1); }
+/* Today's card steps aside for the offer and comes back after it. */
+body.bq-offer-on #rpTodayCard { transform: translateY(130%); }
+.bq-hm-guide { position: absolute; right: 20px; bottom: calc(100% - 14px); height: 96px; width: auto; filter: drop-shadow(0 6px 8px rgba(20, 15, 5, .3)); z-index: -1; }
+.bq-hm-card .rpt-kick { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bq-hm-card h3 { margin: 3px 0 0; font-family: var(--rpt-serif); font-weight: 800; font-size: 1.5rem; line-height: 1.18; letter-spacing: -.01em; font-variant-numeric: lining-nums; color: var(--rpt-ink); text-align: left; }
+.bq-hm-card p { margin: 6px 0 0; font-size: .87rem; font-weight: 600; line-height: 1.4; color: var(--rpt-soft); text-align: left; }
+.bq-hm-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px; min-height: 44px; }
+.bq-hm-sum { font-size: .87rem; font-weight: 650; color: var(--rpt-soft); }
+.bq-hm-change { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin: 0 -4px 0 0; padding: 0 4px 0 12px; border: 0; background: none; box-shadow: none; font: inherit; font-size: .87rem; font-weight: 800; color: var(--secondary-color); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.bq-hm-change .material-symbols-outlined { font-size: 20px; color: inherit !important; transition: transform .28s; }
+.bq-hm-change[aria-expanded="true"] .material-symbols-outlined { transform: rotate(180deg); }
+html.is-dark .bq-hm-change, html.is-dark .bq-hm-card .rpt-kick, html.is-dark .bq-hm-skip, html.is-dark .bq-trail .rpt-kick { color: color-mix(in srgb, var(--secondary-color) 55%, #fff); }
+.bq-hm-more { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .32s cubic-bezier(.3, 0, .2, 1), opacity .24s; }
+.bq-hm-more.bq-open { grid-template-rows: 1fr; opacity: 1; }
+.bq-hm-more > div { overflow: hidden; min-height: 0; }
+.bq-hm-opts { text-align: left; padding: 4px 0 2px; }
+.bq-hm-optlabel, .bq-hm-countrow > span { display: inline-flex; align-items: center; gap: 6px; font-size: .84rem; font-weight: 750; color: var(--rpt-soft); }
+.bq-hm-optlabel { margin: 0 2px 8px; }
+.bq-hm-optlabel .material-symbols-outlined, .bq-hm-countrow > span .material-symbols-outlined { font-size: 17px; }
+.bq-hm-opts .bq-seg-desc { margin-bottom: 10px; color: var(--rpt-soft); }
+.bq-hm-countrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 2px; }
+.bq-hm-countrow .bq-mini-step b { color: var(--rpt-ink); }
+.bq-hm-input { box-sizing: border-box; width: 100%; min-height: 50px; margin: 13px 0 0; padding: 0 16px; border-radius: 16px; border: 2px solid color-mix(in srgb, var(--secondary-color) 24%, transparent); background: color-mix(in srgb, var(--secondary-color) 6%, var(--rpt-face)); color: var(--rpt-ink); font: inherit; font-size: 1rem; font-weight: 650; }
+.bq-hm-input::placeholder { color: var(--rpt-soft); opacity: .85; font-weight: 550; }
+.bq-hm-input:focus { outline: none; border-color: var(--secondary-color); }
+.bq-hm-btns { display: flex; gap: 9px; margin-top: 8px; }
+.bq-hm-btns button { flex: 1; min-height: 52px; margin: 0; padding: 0 12px; border: 0; border-radius: 17px; box-shadow: none; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font: inherit; font-size: .97rem; font-weight: 800; white-space: nowrap; cursor: pointer; transition: transform .14s; -webkit-tap-highlight-color: transparent; }
+.bq-hm-btns button:active { transform: scale(.97); }
+.bq-hm-btns .bq-hm-go { flex: 1.5; background: var(--secondary-color); color: var(--btn-text-color, #fff); }
+.bq-hm-go .material-symbols-outlined { font-size: 21px; color: inherit !important; }
+.bq-hm-skip { background: color-mix(in srgb, var(--secondary-color) 12%, var(--rpt-face)); color: var(--secondary-color); }
 
-  position: fixed;
-  inset: 0;
-  z-index: 965;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  background: color-mix(in srgb, #0b0d16 52%, transparent);
-  backdrop-filter: blur(7px);
-  -webkit-backdrop-filter: blur(7px);
-  opacity: 0;
-  transition: opacity .26s ease;
-}
-.bq-hm-overlay.bq-hm-show { opacity: 1; }
-.bq-hm-card {
-  width: min(400px, 100%);
-  text-align: center;
-  padding: 28px 24px 18px;
-  border-radius: 28px;
-  border: 1px solid var(--bq-line-soft);
-  background:
-    radial-gradient(120% 50% at 50% -8%, color-mix(in srgb, var(--bq-primary) 20%, transparent), transparent 70%),
-    linear-gradient(180deg,
-      color-mix(in srgb, var(--bq-primary) 7%, var(--bq-card)),
-      var(--bq-card));
-  color: var(--bq-ink);
-  box-shadow:
-    0 34px 80px rgba(8, 10, 20, .4),
-    inset 0 1px 0 rgba(255, 255, 255, .6);
-  transform: translateY(30px) scale(.93);
-  opacity: 0;
-  transition: transform .38s cubic-bezier(.3, 1.35, .45, 1), opacity .3s ease;
-}
-.bq-hm-overlay.bq-hm-show .bq-hm-card { transform: translateY(0) scale(1); opacity: 1; }
-.bq-hm-badge {
-  width: 68px;
-  height: 68px;
-  margin: 0 auto 14px;
-  border-radius: 22px;
-  display: grid;
-  place-items: center;
-  color: var(--bq-primary-ink);
-  background:
-    radial-gradient(circle at 30% 18%, rgba(255,255,255,0.3), transparent 36%),
-    linear-gradient(150deg, var(--bq-primary), color-mix(in srgb, var(--bq-primary) 66%, var(--bq-accent)));
-  box-shadow:
-    0 16px 34px color-mix(in srgb, var(--bq-primary) 40%, transparent),
-    inset 0 1px 0 rgba(255,255,255,0.36);
-  animation: bqBreathe 2.2s ease-in-out infinite;
-}
-.bq-hm-badge .material-symbols-outlined { font-size: 34px; }
-.bq-hm-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 10px;
-  padding: 6px 13px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--bq-primary) 14%, transparent);
-  color: var(--bq-primary);
-  font-size: .74rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: .06em;
-  max-width: 100%;
-}
-.bq-hm-kicker .material-symbols-outlined { font-size: 15px; }
-.bq-hm-card h3 {
-  margin: 0 0 8px;
-  font-size: 1.35rem;
-  font-weight: 850;
-  letter-spacing: -.015em;
-  line-height: 1.2;
-}
-.bq-hm-card p {
-  margin: 0 auto 20px;
-  max-width: 30ch;
-  font-size: .93rem;
-  line-height: 1.5;
-  color: var(--bq-muted);
-}
-.bq-hm-card p strong { color: var(--bq-primary); font-weight: 800; }
-.bq-hm-go {
-  width: 100%;
-  padding: 16px;
-  border: none;
-  border-radius: 16px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  background:
-    linear-gradient(135deg,
-      var(--bq-primary),
-      color-mix(in srgb, var(--bq-primary) 70%, var(--bq-accent)));
-  color: var(--bq-primary-ink);
-  font-size: 1rem;
-  font-weight: 800;
-  cursor: pointer;
-  box-shadow:
-    0 14px 30px color-mix(in srgb, var(--bq-primary) 42%, transparent),
-    inset 0 1px 0 rgba(255,255,255,0.28);
-  transition: transform .14s ease, filter .2s ease;
-}
-.bq-hm-go:active { transform: scale(.975); filter: brightness(.96); }
-.bq-hm-skip {
-  width: 100%;
-  margin-top: 6px;
-  padding: 13px;
-  border: none;
-  background: transparent;
-  color: var(--bq-muted);
-  font-size: .9rem;
-  font-weight: 700;
-  cursor: pointer;
-  border-radius: 12px;
-  transition: color .18s ease, transform .12s ease;
-}
-.bq-hm-skip:active { transform: scale(.97); color: var(--bq-ink); }
+.bq-hm-card button { font-family: inherit; }
+.bq-hm-card .bq-seg-opt.bq-sel strong { color: var(--btn-text-color, #fff) !important; }
 
-/* Ask-variant: reference input + questions stepper */
-.bq-hm-input {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 14px 16px;
-  margin-bottom: 12px;
-  border-radius: 14px;
-  border: 1px solid var(--bq-line);
-  background: var(--bq-card);
-  color: var(--bq-ink);
-  font-size: 1rem;
-  font-family: inherit;
-  text-align: center;
-  transition: border-color .18s ease, box-shadow .18s ease;
-}
-.bq-hm-input::placeholder { color: var(--bq-muted); opacity: .8; }
-.bq-hm-input:focus {
-  outline: none;
-  border-color: var(--bq-primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bq-primary) 26%, transparent);
-}
-.bq-hm-countrow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 0 2px 18px;
-}
-.bq-hm-countrow > span {
-  font-size: .88rem;
-  font-weight: 700;
-  color: var(--bq-muted);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.bq-hm-countrow > span .material-symbols-outlined { font-size: 17px; opacity: .8; }
-.bq-hm-countrow .bq-mini-step b { color: var(--bq-ink); }
-
-/* Habit prompt options — difficulty + question count, right in the prompt. */
-.bq-hm-opts {
-  text-align: left;
-  margin: 6px 0 18px;
-  padding-top: 16px;
-  border-top: 1px solid var(--bq-line-soft);
-}
-.bq-hm-optlabel {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: .88rem;
-  font-weight: 700;
-  color: var(--bq-muted);
-  margin: 0 2px 8px;
-}
-.bq-hm-optlabel .material-symbols-outlined { font-size: 17px; opacity: .8; }
-.bq-hm-opts .bq-seg-desc { margin-bottom: 14px; }
-.bq-hm-opts .bq-hm-countrow { margin-bottom: 0; }
+/* ───────── The quiz on the trail ───────── */
+#bibleQuizPage.bq-trail { bottom: auto; height: var(--app-vh, var(--screen-h, 100dvh)); background: var(--rpt-face); color: var(--rpt-ink); --bq-ink: var(--rpt-ink); --bq-muted: var(--rpt-soft); --bq-card: var(--rpt-face); --bq-bg: var(--rpt-face); --bq-correct: #15803d; }
+body.dark #bibleQuizPage.bq-trail { --bq-correct: #22a55b; --bq-bg: var(--rpt-face); }
+.bq-trail .bq-topbar { position: absolute; inset: 0 0 auto; z-index: 3; padding: calc(env(safe-area-inset-top, 0px) + 14px) 16px 0; }
+.bq-trail .bq-iconbtn { border: 0; border-radius: 50%; background: color-mix(in srgb, var(--rpt-face) 95%, transparent); color: var(--secondary-color); box-shadow: 0 6px 16px rgba(23, 50, 110, .18); }
+html.is-dark .bq-trail .bq-iconbtn { color: var(--rpt-ink); }
+.rpt-strip { position: relative; flex: 0 0 auto; height: calc(env(safe-area-inset-top, 0px) + 232px); pointer-events: none; }
+.rpt-strip > * { position: absolute; inset: 0; }
+.rpt-strip .rpt-gfig { transition: none; }
+.rpt-strip.is-waiting .rpt-gfig { animation: bqWait 1.05s ease-in-out infinite; }
+.rpt-strip .is-miss > img { filter: grayscale(.5) brightness(.8); }
+@keyframes bqWait { 0%, 100% { transform: translate3d(0, 0, 0); } 45% { transform: translate3d(0, -14px, 0); } }
+.bq-trail .bq-scroll { position: relative; z-index: 2; margin-top: -26px; padding: 20px 18px 20px; border-radius: 28px 28px 0 0; background: var(--rpt-face); }
+#bibleQuizPage.bq-trail button { font-family: inherit; }
+.bq-trail .bq-qcard, body.dark .bq-trail .bq-qcard { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.bq-trail .bq-qcat { display: none; }
+.bq-trail .bq-question { margin-top: 4px; text-align: left; font-family: var(--rpt-serif); font-weight: 800; font-size: 1.42rem; line-height: 1.24; font-variant-numeric: lining-nums; color: var(--rpt-ink); }
+.bq-trail .bq-qref { text-align: left; }
+.bq-trail .bq-opt { box-shadow: none; }
+.bq-trail .bq-opt:not(.bq-picked):not(.bq-right):not(.bq-wrong) { background: var(--rpt-face); }
+.bq-trail .bq-footer { background: var(--rpt-face); }
+.bq-trail :is(.bq-next, .bq-cta) { min-height: 54px; padding: 0 16px; border-radius: 17px; background: var(--secondary-color); box-shadow: none; }
+.bq-trail .bq-orb { box-shadow: none; }
+.bq-walk-wait { padding-top: 6px; text-align: left; }
+.bq-walk-wait h2, .bq-trail .bq-result-title { margin: 4px 0 6px; font-family: var(--rpt-serif); font-weight: 800; font-size: 1.62rem; line-height: 1.16; letter-spacing: -.01em; color: var(--rpt-ink); }
+.bq-walk-wait p { margin: 0 0 20px; font-size: .95rem; font-weight: 600; line-height: 1.45; color: var(--rpt-soft); }
+.bq-trail .bq-result-hero { padding-top: 6px; }
+@media (max-height: 700px) { .rpt-strip { height: calc(env(safe-area-inset-top, 0px) + 176px); } .bq-trail .bq-question { font-size: 1.24rem; } }
 @keyframes bqShake {
   0%, 100% { transform: translateX(0); }
   25% { transform: translateX(-6px); }
@@ -1283,19 +1172,11 @@ body.dark #bibleQuizPage {
 }
 .bq-hm-shake { animation: bqShake .3s ease; border-color: #e5484d !important; }
 
-body.dark .bq-hm-overlay {
-  --bq-line-soft: color-mix(in srgb, #ffffff 10%, transparent);
-  background: color-mix(in srgb, #05060c 66%, transparent);
-}
-body.dark .bq-hm-card {
-  box-shadow: 0 34px 80px rgba(0, 0, 0, .6);
-}
-
 @media (prefers-reduced-motion: reduce) {
   #bibleQuizPage, .bq-anim-in, .bq-anim-out, .bq-reveal, .bq-hint,
   .bq-ring, .bq-orb, .bq-orb .material-symbols-outlined, .bq-dots span, .bq-pop,
   .bq-rise, .bq-help, .bq-habit-count, .bq-hero-badge, .bq-desc-swap,
-  .bq-hm-overlay, .bq-hm-card, .bq-hm-badge, .bq-hm-shake {
+  .bq-hm-overlay, .bq-hm-card, .bq-hm-more, .bq-hm-shake, .rpt-strip .rpt-gfig {
     animation: none !important;
     transition: none !important;
   }
@@ -1303,3 +1184,6 @@ body.dark .bq-hm-card {
 
 /* Offered at the end of a Reading Plan day while Rhēma is open: show it above the reader. */
 body:has(#rhemaModal.open) .bq-hm-overlay { z-index: 1300; }
+/* The reading plan is a screen of its own at 1000: the offer and its quiz go over it. */
+body.reading-plan-active #bibleQuizPage { z-index: 1005; }
+body.reading-plan-active:not(:has(#rhemaModal.open)) .bq-hm-overlay { z-index: 1010; }
