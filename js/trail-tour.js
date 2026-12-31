@@ -6,17 +6,19 @@
    so nothing in it touches your plan and no cheer is really sent.
    Uses js/reading-trail.js, js/trail-friends.js and js/guide-robe.js. */
 
-const TT_KEY = "trailTourSeenV1";
+const TT_KEY = "trailTourSeenV2";
 let _tt = null;                                                  // the open show
 function trailTourSeen() { try { return localStorage.getItem(TT_KEY) === "1"; } catch { return true; } }
 // The days people are wishing each other a happy new year.
 function _ttNewYear(d = new Date()) { return (d.getMonth() === 11 && d.getDate() >= 29) || (d.getMonth() === 0 && d.getDate() <= 20); }
 
 /* ---------- when ---------- */
+// It opens on New Year's Day, by the phone's own clock.
+function trailTourOpen(now = new Date()) { return now >= new Date(2027, 0, 1); }
 // Soon after opening the app, with nothing else on screen and any earlier news
 // already seen on another day; otherwise the next time.
 function trailTourWait() {
-  if (window.top !== window || window.RHEMA_MV_SLOT || document.documentElement.classList.contains("mv-embed") || trailTourSeen()) return;
+  if (window.top !== window || window.RHEMA_MV_SLOT || document.documentElement.classList.contains("mv-embed") || trailTourSeen() || !trailTourOpen()) return;
   const news = window.RhemaGuideNews;
   if (!news?.seen?.()) return;
   let tries = 0, calm = 0;

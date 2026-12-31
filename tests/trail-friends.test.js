@@ -123,12 +123,12 @@ test('friends on one stone hang out in different poses, one asleep', async () =>
 test('nothing is shared before the news, only the summary after, and hiding empties it', async () => {
   const { page, ctx, errors } = await openApp(env, { storage: { tf_none: '1' } });
   await friends(page, [], null);
-  await page.evaluate(() => { localStorage.removeItem('trailTourSeenV1'); _tfMine = null; });
+  await page.evaluate(() => { localStorage.removeItem('trailTourSeenV2'); _tfMine = null; });
   await plan(page, 30);
   await page.evaluate(() => tfShare());
   assert.strictEqual(await page.evaluate(() => window.__saved.length), 0);
   const r = await page.evaluate(async () => {
-    localStorage.setItem('trailTourSeenV1', '1');
+    localStorage.setItem('trailTourSeenV2', '1');
     await tfShare(); await tfShare();
     const one = window.__saved.slice();
     await tfSetHidden(true);
@@ -222,7 +222,10 @@ test('the color sheet: presets, a custom color, and it opens from the You page',
 test('the guide’s news: plays through once, sends nothing, and asks before sharing', async () => {
   const { page, ctx, errors } = await openApp(env);
   await friends(page, [{ uid: 'a', name: 'Maya Torres', color: '#ec4899', plans: [{ f: .2 }] }], null);
-  await page.evaluate(() => { localStorage.removeItem('trailTourSeenV1'); _tfMine = null; trailTourWait(); });
+  await page.evaluate(() => { localStorage.removeItem('trailTourSeenV2'); _tfMine = null; trailTourOpen = () => false; trailTourWait(); });
+  await page.waitForTimeout(3500);
+  assert.ok(!(await page.$('.tt')), 'waits for New Year’s Day');
+  await page.evaluate(() => { trailTourOpen = () => true; trailTourWait(); });
   await page.waitForSelector('.tt', { timeout: 15000 });
   const says = re => page.waitForFunction(s => new RegExp(s).test(document.querySelector('.tt-card')?.textContent || ''), re.source, { timeout: 8000 });
   await says(/Notice anything new about me/);
@@ -244,11 +247,17 @@ test('the guide’s news: plays through once, sends nothing, and asks before sha
   await ctx.close();
 });
 
+test('the news opens at midnight on New Year’s Day', async () => {
+  const { page, ctx } = await openApp(env);
+  assert.deepStrictEqual(await page.evaluate(() => [new Date(2026, 11, 31, 23, 59), new Date(2027, 0, 1), new Date(2027, 1, 9)].map(d => trailTourOpen(d))), [false, true, true]);
+  await ctx.close();
+});
+
 test('skipping the news goes to the one question', async () => {
   const { page, ctx, errors } = await openApp(env);
   await friends(page, [], null);
   await plan(page, 30);
-  await page.evaluate(() => { localStorage.removeItem('trailTourSeenV1'); _tfMine = null; openTrailTour(); });
+  await page.evaluate(() => { localStorage.removeItem('trailTourSeenV2'); _tfMine = null; openTrailTour(); });
   await page.click('.tt-skip');
   await page.waitForFunction(() => /read the Bible together this year/.test(document.querySelector('.tt-card').textContent));
   await page.click('.tt-go');
