@@ -924,8 +924,8 @@ function renderHabits() {
     const week = _habitWeekTilesHtml(habit, true);
     const noteLabel = todayComment ? "Note saved" : "Add note";
     return `
-      <article class="hb-card" style="--c:${_habitCardColor(habit)};--c-ink:${_habitInk(habit.color || accent)}">
-        ${_habitCardTopHtml(habit, streak, `openHabitDetailModal('${hid}')`)}
+      <article class="hb-card" data-habit="${hid}" style="--c:${_habitCardColor(habit)};--c-ink:${_habitInk(habit.color || accent)}">
+        ${_habitCardTopHtml(habit, streak, `openHabitActions('${hid}')`)}
         ${catchUp}
         ${week.html}
         <div class="hb-meta">
@@ -933,6 +933,7 @@ function renderHabits() {
           <span class="hb-chip gold"><span class="material-symbols-outlined">emoji_events</span>${count} completions</span>
           ${_habitPlanDays(habit).length < 7 ? `<span class="hb-chip plan"><span class="material-symbols-outlined">event_repeat</span>${_habitEsc(_habitPlanLabel(habit))}</span>` : ""}
           ${skipChip}
+          ${trailInviteFits(habit) ? `<button class="hb-chip trail" onclick="openTrailInvite('${hid}')"><span class="material-symbols-outlined">map</span>Turn into a trail</button>` : ""}
         </div>
         <div class="hb-row">
           <button class="hb-done${doneCls}${restToday ? " rest" : ""}" onclick="toggleHabitToday('${hid}', ${doneAction})"><span class="material-symbols-outlined">${doneIcon}</span>${doneLabel}</button>
@@ -1300,22 +1301,102 @@ async function deleteHabitFromWizard() {
   const habitId = _habitWizardEditId;
   const habit = _habitItems.find(h => h.id === habitId);
   if (!habitId || !confirm(`Delete "${habit?.name || "this habit"}" and its calendar history?`)) return;
+  if (await _habitDelete(habitId)) closeHabitCreateModal();
+}
+async function _habitDelete(habitId) {
   const uid = window.Auth?.getCurrentUser()?.uid;
-  if (!uid) return;
+  if (!uid) return false;
   const ok = await window.Habits?.delete?.(uid, habitId);
-  if (!ok) { alert("Could not delete that habit."); return; }
+  if (!ok) { alert("Could not delete that habit."); return false; }
   // Drop any cached reminder settings for the deleted habit so the reminder
   // modal doesn't resurrect a slot for a habit that no longer exists.
   if (_habitReminderSettings?.[habitId]) delete _habitReminderSettings[habitId];
-  closeHabitCreateModal();
+  rpHabitDeleted(habitId);
   _showStudyToast("Habit deleted");
+  return true;
+}
+
+/* Tapping a habit: Edit or Delete. Delete asks once, in place, then the card
+   folds away and the ones below it move up. */
+let _habitActs = null;
+function openHabitActions(habitId) {
+  const habit = _habitItems.find(h => h.id === habitId);
+  if (!habit || _habitActs) return;
+  const streak = _habitCurrentStreak(habit.entries, habit), count = Object.values(habit.entries || {}).filter(e => e.status === "success").length;
+  const name = _habitEsc(habit.name), color = habit.color || _habitAccent();
+  const lose = count ? `Its ${streak > 1 ? `${streak}-day streak` : `${count} completion${count > 1 ? "s" : ""}`} and notes will be gone for good.` : "It will be gone for good.";
+  const plan = rpLoadPlans().some(p => p.habitId === habitId) ? " Your reading plan stays." : "";
+  const el = document.createElement("div");
+  el.className = "ha";
+  el.style.setProperty("--c", _habitCardColor(habit));
+  el.style.setProperty("--c-ink", _habitInk(color));
+  el.innerHTML = `<div class="ha-sheet" role="dialog" aria-modal="true" aria-label="${name}" tabindex="-1">
+      <div class="ha-top"><span class="ha-ico"><span class="material-symbols-outlined">${_habitEsc(habit.icon || "menu_book")}</span></span>
+        <span class="ha-t"><b>${name}</b><small>${_habitEsc(_habitPlanLabel(habit))}${streak ? ` · ${streak} day streak` : ""}</small></span>
+        <button class="ha-x" type="button" onclick="closeHabitActions()" aria-label="Close"><span class="material-symbols-outlined">close</span></button></div>
+      <div class="ha-tiles">
+        <button class="ha-tile edit" type="button" onclick="habitActionsEdit()"><span class="ha-orb"><span class="material-symbols-outlined">edit</span></span>Edit habit</button>
+        <button class="ha-tile del" type="button" onclick="habitActionsAsk(true)"><span class="ha-orb"><span class="material-symbols-outlined">delete</span></span>Delete habit</button>
+        <div class="ha-ask" inert><strong>Delete this habit?</strong><p>${lose}${plan}</p>
+          <div><button type="button" class="ha-keep" onclick="habitActionsAsk(false)">Keep it</button><button type="button" class="ha-yes" onclick="habitActionsDelete()"><span class="material-symbols-outlined">delete</span>Delete</button></div></div>
+      </div>
+    </div>`;
+  el.addEventListener("click", e => { if (e.target === el) closeHabitActions(); });
+  _habitActs = { el, habitId };
+  document.body.append(el);
+  void el.offsetWidth;
+  el.classList.add("is-in");
+  el.firstElementChild.focus({ preventScroll: true });
+}
+function closeHabitActions() {
+  const a = _habitActs;
+  if (!a) return;
+  _habitActs = null;
+  a.el.classList.remove("is-in");
+  setTimeout(() => a.el.remove(), 320);
+}
+function habitActionsEdit() {
+  const a = _habitActs;
+  if (!a) return;
+  closeHabitActions();
+  openHabitDetailModal(a.habitId);
+}
+function habitActionsAsk(on) {
+  const el = _habitActs?.el;
+  if (!el) return;
+  el.classList.toggle("is-asking", on);
+  el.querySelector(".ha-ask").inert = !on;
+  el.querySelectorAll(".ha-tile").forEach(b => { b.inert = on; });
+}
+async function habitActionsDelete() {
+  const a = _habitActs;
+  if (!a) return;
+  closeHabitActions();
+  const card = document.querySelector(`#habitsList .hb-card[data-habit="${CSS.escape(a.habitId)}"]`);
+  if (card && !_appReduceMotion()) {
+    const h = card.offsetHeight, gap = parseFloat(getComputedStyle(card).marginBottom) || 0;
+    card.style.pointerEvents = "none";
+    card.style.overflow = "hidden";
+    const ease = "cubic-bezier(.3, 0, .2, 1)";
+    try {
+      await card.animate([{ transform: "none", opacity: 1 }, { transform: "scale(1.02)", opacity: 1, offset: .3 }, { transform: "scale(.86)", opacity: 0 }], { duration: 300, delay: 120, easing: ease, fill: "forwards" }).finished;
+      await card.animate([{ height: `${h}px`, marginBottom: `${gap}px`, paddingTop: "", paddingBottom: "" }, { height: 0, marginBottom: `-${parseFloat(getComputedStyle(card.parentElement).rowGap) || 0}px`, paddingTop: 0, paddingBottom: 0, borderWidth: 0 }], { duration: 260, easing: ease, fill: "forwards" }).finished;
+    } catch {}
+  }
+  const items = _habitItems, list = document.getElementById("habitsList");
+  const draw = () => { if (list) list._hbHtml = null; renderHabits(); };
+  _habitItems = items.filter(h => h.id !== a.habitId);
+  draw();
+  if (!await _habitDelete(a.habitId)) { _habitItems = items; draw(); }
 }
 
 // A habit day was just completed: a reading plan's habit carries on along its
-// trail; any other gets the quiz offer here if it was Bible reading.
+// trail; a Bible reading habit without one is offered a trail once (js/trail-invite.js);
+// then the quiz offer, if it was Bible reading.
 function _habitDone(habit, dateKey, note, again) {
-  if (!again && rpHabitDone(habit.id, dateKey)) return;
-  window.BibleQuiz?.maybeOfferHabitQuiz?.({ habitId: habit.id, habitName: habit.name, dateKey, note });
+  const quiz = () => { window.BibleQuiz?.maybeOfferHabitQuiz?.({ habitId: habit.id, habitName: habit.name, dateKey, note }); };
+  if (!again && (rpHabitDone(habit.id, dateKey) || offerTrailInvite(habit, dateKey, note, quiz))) return;
+  quiz();
 }
 
 async function toggleHabitToday(habitId, status) {

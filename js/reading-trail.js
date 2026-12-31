@@ -377,9 +377,9 @@ function _rptMakeDays(plan, st) {
   _rpScheduleRows(plan, st).forEach(r => {
     const h = r.done && (plan.history || []).find(x => x.date === r.date && x.start === r.start);
     const cuts = [r.start, ...(h?.cuts || []).filter(c => c > r.start && c < r.end), r.end];
-    for (let i = 0; i < cuts.length - 1; i++) out.push({ date: r.date, start: cuts[i], end: cuts[i + 1], done: r.done });
+    for (let i = 0; i < cuts.length - 1; i++) out.push({ date: r.date, start: cuts[i], end: cuts[i + 1], done: r.done, sofar: !!h?.sofar });
   });
-  out.forEach(s => { s.items = st.flat.slice(s.start, s.end); s.code = s.items[0]?.code || "GEN"; s.title = _rptShortRef(s.items, mixed); s.when = _rptDayLabel(s.date); });
+  out.forEach(s => { s.items = st.flat.slice(s.start, s.end); s.code = s.items[s.sofar ? s.items.length - 1 : 0]?.code || "GEN"; s.title = _rptShortRef(s.items, mixed); s.when = s.sofar ? "Read so far" : _rptDayLabel(s.date); });
   return out;
 }
 // The land each stone is in: its book's. Mixed plans jump between books every
@@ -414,21 +414,22 @@ function _rptChunks(plan, st, days) {
   const books = st.flat.reduce((n, it, i) => n + (i && st.flat[i - 1].code === it.code ? 0 : 1), 0);
   const how = days.length <= 31 ? "days" : !mixed && (books >= 20 || books >= weeks / 2) ? "books" : weeks <= 60 ? "weeks" : "months";
   let out;
-  if (how === "days") out = days.map(d => ({ ...d, sub: d.done ? `Done ${_rptDate(d.date)}` : _rptDate(d.date) }));
+  if (how === "days") out = days.map(d => ({ ...d, sub: d.sofar ? d.when : d.done ? `Done ${_rptDate(d.date)}` : _rptDate(d.date) }));
   else if (how === "books") {
     out = [];
     st.flat.forEach((it, i) => {
       const b = out[out.length - 1];
       if (b && b.code === it.code) b.end = i + 1; else out.push({ code: it.code, title: it.name, start: i, end: i + 1 });
     });
-    const last = i => days.find(d => i >= d.start && i < d.end)?.date || days[days.length - 1].date;
-    out.forEach(b => { b.done = b.end <= st.read; b.date = last(b.end - 1); b.sub = `${b.done ? "Done " : ""}${_rptDate(b.date)}`; });
+    const last = i => days.find(d => i >= d.start && i < d.end) || days[days.length - 1];
+    out.forEach(b => { b.done = b.end <= st.read; const d = last(b.end - 1); b.date = d.date; b.sub = d.sofar ? "Read" : `${b.done ? "Done " : ""}${_rptDate(b.date)}`; });
   } else {
-    const by = new Map();
-    days.forEach((d, i) => { const k = how === "weeks" ? Math.floor(i / 7) : d.date.slice(0, 7); by.has(k) ? by.get(k).push(d) : by.set(k, [d]); });
+    const by = new Map(), so = days[0]?.sofar ? 1 : 0;           // what was read before the trail is a stone of its own
+    days.forEach((d, i) => { const k = d.sofar ? "" : how === "weeks" ? Math.floor((i - so) / 7) : d.date.slice(0, 7); by.has(k) ? by.get(k).push(d) : by.set(k, [d]); });
     out = [...by.values()].map((ds, i) => {
       const a = ds[0], z = ds[ds.length - 1], items = st.flat.slice(a.start, z.end);
-      const span = how === "months" ? _rpStartOfDay(a.date + "T00:00:00").toLocaleDateString(undefined, { month: "long", year: "numeric" }) : `Week ${i + 1}`;
+      if (a.sofar) return { ...a, sub: a.when };
+      const span = how === "months" ? _rpStartOfDay(a.date + "T00:00:00").toLocaleDateString(undefined, { month: "long", year: "numeric" }) : `Week ${i + 1 - so}`;
       return { code: a.code, start: a.start, end: z.end, date: z.date, done: ds.every(d => d.done), title: mixed ? span : _rptShortRef(items), sub: mixed ? `${_rptDate(a.date)} – ${_rptDate(z.date)}` : `${span} · ${_rptDate(z.date)}` };
     });
   }
@@ -486,7 +487,7 @@ function rptRenderScene(host, plan, st) {
   const finished = i => i >= days.length;
   const label = (d, i, state) => {
     const today = d.date === st.today;
-    const k = state === 'done' ? (today ? "Done today" : _rptDayLabel(d.date)) : _rptDayLabel(d.date);
+    const k = d.sofar ? d.when : state === 'done' ? (today ? "Done today" : _rptDayLabel(d.date)) : _rptDayLabel(d.date);
     return { html: `<i>${_rpEsc(k)}</i><b>${_rpEsc(d.title)}</b>`, cls: state === 'todo' ? 'up' : state === 'done' && today ? 'fresh' : '', hide: state === 'now' && d.date <= st.today };
   };
   const trail = new RptTrail(ground, front, days, from, { width, unit: u, stone: 67, lead: 4, left: -ox, right: W - ox, label, tap: d => rpViewPlan(plan.id, d.start) });

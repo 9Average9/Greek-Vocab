@@ -538,7 +538,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.741";
+const APP_VERSION = "3.0.742";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -562,6 +562,12 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.742 — Turn your habit into a trail</div>
+<ul>
+<li>Have a Bible reading habit without a reading plan? Check it off and the guide hops in to offer you a trail. Tell him the last chapter you finished and it starts right there. Your habit, streak and notes stay the same.</li>
+<li>You can also tap Turn into a trail on the habit any time.</li>
+<li>Tap a habit to edit or delete it right away. No more going through every step to delete.</li>
+</ul>
 <div class="un-version-label">v3.0.741 — The trail, easier to use</div>
 <ul>
 <li>Reading in your own Bible? Tap Mark done, pick the last reading you finished, and everything before it is marked too. The guide hops across every stone you passed. You can read ahead the same way, and Undo it that day.</li>

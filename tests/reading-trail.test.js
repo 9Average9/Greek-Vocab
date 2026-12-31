@@ -294,6 +294,9 @@ test('a plan checked off in Habit Builder carries on along its trail; other habi
     await page.waitForTimeout(1200);
     assert.equal(await on(), 'habitsPage'); assert.equal(await page.locator('.bq-hm-overlay').count(), 0);
     await done(1).tap();
+    await page.waitForSelector('.ti.is-talking');                  // the guide's invitation comes first (trail-invite.test.js)
+    await page.waitForTimeout(600);
+    await page.locator('.ti-no').tap();
     await page.waitForSelector('.bq-hm-show .bq-hm-input');
     assert.equal(await on(), 'habitsPage');
     await page.waitForTimeout(600);
