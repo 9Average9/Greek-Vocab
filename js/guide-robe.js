@@ -85,7 +85,7 @@ function guideRobe(key, hex) {
     p = _robeLine.then(async () => {
       const cv = document.createElement('canvas');
       await guideRobePaint(cv, key, hex);
-      const blob = await new Promise(r => key === 'habit' || key === 'picker' ? cv.toBlob(r, 'image/jpeg', .92) : cv.toBlob(r, 'image/webp', .92));
+      const blob = await new Promise(r => cv.toBlob(r, key === 'picker' ? 'image/jpeg' : 'image/webp', .92));   // JPEG can't be see-through: only for a picture with no clear parts
       if (key === 'habit' || key === 'picker') _robeParts.delete(key);   // large, and only ever needed once a color
       cv.width = cv.height = 0;
       const url = URL.createObjectURL(blob);

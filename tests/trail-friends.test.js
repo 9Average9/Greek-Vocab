@@ -198,6 +198,27 @@ test('the guide wears the profile color everywhere, and changes with it', async 
   await ctx.close();
 });
 
+test('a recolored picture is as see-through as the original', async () => {
+  const { page, ctx, errors } = await openApp(env);
+  const off = await page.evaluate(async () => {
+    const alpha = async src => {
+      const im = new Image(); im.src = src; await im.decode();
+      const c = document.createElement('canvas'); c.width = 60; c.height = 40;
+      const g = c.getContext('2d'); g.drawImage(im, 0, 0, 60, 40);
+      return g.getImageData(0, 0, 60, 40).data.filter((_, i) => i % 4 === 3);
+    };
+    const bad = [];
+    for (const key of Object.keys(GUIDE_ROBES)) {
+      const [a, b] = await Promise.all([alpha(guideRobeSrc(key)), guideRobe(key, '#39404d').then(alpha)]);
+      if (a.some((v, i) => Math.abs(v - b[i]) > 12)) bad.push(key);
+    }
+    return bad;
+  });
+  assert.deepStrictEqual(off, []);
+  assert.deepStrictEqual(errors, []);
+  await ctx.close();
+});
+
 test('the color sheet: presets, a custom color, and it opens from the You page', async () => {
   const { page, ctx, errors } = await openApp(env);
   await page.evaluate(() => showNavPage('profile'));

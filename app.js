@@ -540,7 +540,7 @@ let achievements =
 /* =========================
    PWA INSTALL + UPDATE LOGIC
 ========================= */
-const APP_VERSION = "3.0.747";
+const APP_VERSION = "3.0.748";
 
 // Per-file versions for Rhema data bundles - only update a file's entry here
 // when its data actually changes, so app version bumps don't invalidate 15 MB+ of caches.
@@ -564,6 +564,10 @@ const RHEMA_DATA_VERSIONS = {
 };
 
 const UPDATE_NOTES_HTML = `
+<div class="un-version-label">v3.0.748 — The Habits picture is bright again</div>
+<ul>
+<li>The picture at the top of Habits fades softly into the page again instead of turning black.</li>
+</ul>
 <div class="un-version-label">v3.0.747 — Read together with friends</div>
 <ul>
 <li>Friends can now see where you are in your Bible reading plan, and you can see them on your trail. Only friends can see it. To stay hidden: You, then Account.</li>
